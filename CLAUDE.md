@@ -1,13 +1,14 @@
-# CLAUDE.md: outbound CLI
+# CLAUDE.md: outbounder CLI
 
-This repo builds `outbound`, a command-line tool that checks a repository against the CMS OSPO outbound checklist and returns the checklist with results filled in.
+This repo builds `outbounder`, a command-line tool that checks a repository against the CMS OSPO outbound checklist and returns the checklist with results filled in.
 
 Read these before doing anything:
 
 - `docs/SPEC.md` describes **what** to build. It's the agreed product spec.
 - `docs/BUILD_PLAN.md` describes **how** to build it, chunk by chunk, with the technical details and data contracts.
+- `docs/LESSONS_LEARNED.md` lists gotchas and quirks found while building. Read it so you don't trip over the same thing twice.
 
-If the two disagree, SPEC.md wins on behavior and BUILD_PLAN.md wins on implementation detail. Point out any conflict in your handoff.
+If SPEC.md and BUILD_PLAN.md disagree, SPEC.md wins on behavior and BUILD_PLAN.md wins on implementation detail. Point out any conflict in your handoff. LESSONS_LEARNED.md never overrides either one. If a lesson means the spec or plan should change, propose that in the handoff.
 
 ## Working agreement (most important)
 
@@ -26,7 +27,8 @@ The maintainer reviews and commits every chunk by hand. Follow these rules exact
    - If you think the plan is missing something, propose it in the handoff instead of building it.
 7. **Ask before adding a dependency** that the chunk doesn't list.
 8. **Pass all checks before handing off:** `npm run lint`, `npm run typecheck` and `npm test`. Also, from chunk 06 on, the "good fixture" test must still report a clear result.
-9. **Hand off and stop.** Use the template below, then wait. If the maintainer asks for changes during review, make them inside the same chunk and hand off again.
+9. **Record only important lessons.** If you find something important and non-obvious, something that would cost the next person real time or quietly lead to a wrong result, add it to `docs/LESSONS_LEARNED.md` in the same chunk. Don't force it: most chunks add nothing, and the file must not be padded. Follow "What belongs here" at the top of that file, and update an existing entry rather than adding a near-duplicate. Never put secrets, PII or real internal hostnames in an entry.
+10. **Hand off and stop.** Use the template below, then wait. If the maintainer asks for changes during review, make them inside the same chunk and hand off again.
 
 ### Handoff template
 
@@ -42,6 +44,9 @@ The maintainer reviews and commits every chunk by hand. Follow these rules exact
 
 **Decisions I made that the plan didn't specify:**
 - … (or "None")
+
+**Lessons learned added:**
+- titles of new `docs/LESSONS_LEARNED.md` entries (or "None")
 
 **Worth a closer look / deferred:**
 - … (or "None")
@@ -80,7 +85,7 @@ chunk NN: <short title>
 
 **Build fixture repos with `test/helpers/fixture-repo.ts`.** It creates them in temp directories with fixed author and committer names, emails and dates, and with isolated git config. That keeps commit SHAs stable and makes golden files possible.
 
-**Tests never use the network** unless `OUTBOUND_NETWORK_TESTS=1` is set. All GitHub API access goes through an injectable client.
+**Tests never use the network** unless `OUTBOUNDER_NETWORK_TESTS=1` is set. All GitHub API access goes through an injectable client.
 
 **Tests that need gitleaks:** locally, they skip with a visible warning if gitleaks isn't installed. In CI (`CI=true`), a missing gitleaks fails the test run.
 

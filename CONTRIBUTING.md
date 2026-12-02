@@ -1,8 +1,4 @@
-<!--- # NOTE: Modify sections marked with `TODO`-->
-
 # How to Contribute
-
-<!-- Basic instructions about where to send patches, check out source code, and get development support.-->
 
 We're so thankful you're considering contributing to an [open source project of
 the U.S. government](https://code.gov/)! If you're unsure about anything, just
@@ -12,65 +8,112 @@ contributions.
 
 We encourage you to read this project's CONTRIBUTING policy (you are here), its
 [LICENSE](LICENSE), and its [README](README.md).
--->
 
 ## Getting Started
 
-<!--- TODO: If you have 'good-first-issue' or 'easy' labels for newcomers, mention them here.-->
+Start with these two documents:
 
-<!--
+- [docs/SPEC.md](docs/SPEC.md) describes **what** the tool does. It's the agreed product spec.
+- [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) describes **how** it's built, step by step, with the technical details and data contracts.
+
+If the two disagree, SPEC.md wins on behavior and BUILD_PLAN.md wins on implementation details. Please point out any conflict you find in an issue.
+
+Good ways to help:
+
+- Try the tool on a repository and report results that look wrong, especially a "Pass" a reviewer would have failed, or a false alarm.
+- Suggest hosts for the public-hosts list, or words for the internal-host-words list, under `rules/`.
+- Improve the wording of messages and fix instructions so they're easier to follow.
+
+Changes to the Tier 1 rules and checklist themselves belong in [repo-scaffolder](https://github.com/DSACMS/repo-scaffolder). This repo keeps a copy of them that's refreshed for each release.
+
 ### Team Specific Guidelines
 
-TODO: This section helps contributors understand any team structure in the project (formal or informal.) Encouraged to point towards the COMMUNITY.md file for further details.
--->
+For anything bigger than a bug fix or a wording change, please open an issue first so we can agree on the approach before you write code. New checks in particular should match the spec, so they may need a spec change first. See [COMMUNITY.md](COMMUNITY.md) for who maintains the project.
+
+Before you start, read [docs/LESSONS_LEARNED.md](docs/LESSONS_LEARNED.md). It lists gotchas and quirks we've already run into. If you find something important and non-obvious while working, something that would cost the next person real time, add an entry in the same pull request. Most changes won't need one. The top of the file explains what belongs there. Never put secrets, PII or real internal hostnames in an entry.
 
 ### Building dependencies
 
-<!--- TODO: This step is often skipped, so don't forget to include the steps needed to install on your platform. If you project can be multi-platform, this is an excellent place for first time contributors to send patches!-->
+You need:
+
+- [Node.js](https://nodejs.org/) 26 or later. The repo includes an `.nvmrc`, so `nvm use` picks the right version.
+- [git](https://git-scm.com/)
+- [gitleaks](https://github.com/gitleaks/gitleaks) 8.30.1. The history tests need it. Locally, those tests are skipped with a visible warning if gitleaks isn't installed. In CI, a missing gitleaks fails the run. `outbounder doctor --install-gitleaks` downloads the pinned version and checks its checksum.
+
+CI runs on Linux and macOS.
 
 ### Building the Project
 
-<!--- TODO: Be sure to include build scripts and instructions, not just the source code itself! -->
+```
+git clone https://github.com/DSACMS/outbounder.git
+cd outbounder
+npm ci
+npm run build
+node dist/cli/main.js check . --tier 1
+```
+
+All the project's commands:
+
+```
+npm run build        # compile to dist/
+npm run typecheck    # type-check src, test and scripts
+npm run lint         # eslint
+npm run format       # prettier --write
+npm test             # vitest run
+npm run sync-rules   # refresh the copied repo-scaffolder rules
+npm run gen-schema   # regenerate schema/report.schema.json
+```
+
+Scripts in `scripts/` run directly with `node scripts/<name>.ts`, without a build step.
 
 ### Workflow and Branching
 
-<!--- TODO: Workflow Example
-We follow the [GitHub Flow Workflow](https://guides.github.com/introduction/flow/)
+We follow the [GitHub Flow Workflow](https://guides.github.com/introduction/flow/):
 
 1.  Fork the project
 2.  Check out the `main` branch
 3.  Create a feature branch
 4.  Write code and tests for your change
-5.  From your branch, make a pull request against `DSACMS/outbounder/main`
-6.  Work with repo maintainers to get your change reviewed
-7.  Wait for your change to be pulled into `DSACMS/outbounder/main`
-8.  Delete your feature branch
--->
+5.  Run `npm run lint`, `npm run typecheck` and `npm test`
+6.  From your branch, make a pull request against `DSACMS/outbounder/main`
+7.  Work with repo maintainers to get your change reviewed
+8.  Wait for your change to be pulled into `DSACMS/outbounder/main`
+9.  Delete your feature branch
 
-<!--
 ### Testing Conventions
 
-TODO: Discuss where tests can be found, how they are run, and what kind of tests/coverage strategy and goals the project has.
--->
+- Tests use [Vitest](https://vitest.dev/) and live in `test/`, mirroring the layout of `src/`.
+- **Golden files** live in `test/golden/`. When a change is meant to alter output, refresh them with `UPDATE_GOLDEN=1 npm test`, and call out the golden changes in your pull request.
+- **Fixture repos** are built with `test/helpers/fixture-repo.ts`. It creates them in temp folders with fixed author and committer names, emails and dates, and with isolated git config. That keeps commit SHAs stable, so golden files stay the same on every machine.
+- **The good fixture** (`test/helpers/good-fixture.ts`) is a fully compliant Tier 1 repo. It must always come out clear. If your change makes it blocked, either the change or the fixture needs fixing.
+- **No network.** Tests never use the network unless `OUTBOUNDER_NETWORK_TESTS=1` is set. All GitHub API access goes through an injectable client, and tests use the fake in `test/helpers/fake-github.ts`.
+- **gitleaks.** Tests that need gitleaks skip locally, with a warning, if it isn't installed. In CI (`CI=true`), a missing gitleaks fails the run.
+- **Never write realistic secrets or PII as literals** anywhere: source, tests or fixtures. Build them at runtime from pieces using `test/helpers/fake-data.ts`. Otherwise GitHub push protection and secret scanners would flag this repo.
+- Tests may create and change git repos in temp folders, but never the repo being checked. The tool itself must never write to the repo it's checking.
 
 ### Coding Style and Linters
 
-<!--- TODO: HIGHLY ENCOURAGED. Specific tools will vary between different languages/frameworks (e.g. Black for python, eslint for JavaScript, etc...)
-
-1. Mention any style guides you adhere to (e.g. pep8, etc...)
-2. Mention any linters your project uses (e.g. flake8, jslint, etc...)
-3. Mention any naming conventions your project uses (e.g. Semantic Versioning, CamelCasing, etc...)
-4. Mention any other content guidelines the project adheres to (e.g. plainlanguage.gov, etc...)
--->
+1. **Language:** TypeScript in strict mode, ES modules, Node 26 or later. Use only erasable syntax (no enums, namespaces or parameter properties).
+2. **Linters and formatters:** [ESLint](https://eslint.org/) (flat config with typescript-eslint) and [Prettier](https://prettier.io/). Run `npm run lint` and `npm run format` before you commit.
+3. **Dependencies:** pin exact versions and commit `package-lock.json`. Please ask in an issue before adding a new dependency.
+4. **External tools:** spawn them with argument arrays, never a shell string. Run git and gitleaks only through the wrappers in `src/git/exec.ts`, which isolate git config.
+5. **Same input, same result.** Code that produces results must:
+   - never use `Date.now()`, `new Date()` or `Math.random()`
+   - sort with code-point comparison (`src/core/sort.ts`), never `localeCompare`
+   - format numbers with an explicit `'en-US'` locale
+   - never put absolute paths, usernames or hostnames of the machine running the tool into outputs
+   - avoid data that changes between runs (for example, linguist-js always runs with `offline: true`)
+6. **Never fake a pass.** A missing tool, missing access, missing history or an error inside a check means "Couldn't check," never "Pass."
+7. **Never show secrets.** Secret and PII values must never appear in logs, error messages, test snapshots or output files. The only exception is the secret preview rule in [docs/BUILD_PLAN.md §5.4](docs/BUILD_PLAN.md). Error messages from git or gitleaks may include their stderr, but never their stdout or report contents.
+8. **No AI or LLM calls** anywhere in the tool.
+9. **Plain language.** Write all user-facing text in plain language, following [plainlanguage.gov](https://www.plainlanguage.gov/) and the voice of [docs/SPEC.md](docs/SPEC.md).
+10. **Versioning:** the project uses [Semantic Versioning](https://semver.org/).
 
 ### Writing Issues
 
-<!---
-TODO: Example Issue Guides
-
 When creating an issue please try to adhere to the following format:
 
-    module-name: One line summary of the issue (less than 72 characters)
+    area: One line summary of the issue (less than 72 characters)
 
     ### Expected behavior
 
@@ -82,15 +125,14 @@ When creating an issue please try to adhere to the following format:
 
     ### Steps to reproduce the behavior
 
-    List all relevant steps to reproduce the observed behavior.
+    List all relevant steps to reproduce the observed behavior. Include the
+    `outbounder` version and the command you ran.
 
-    see our .github/ISSUE_TEMPLATE.md for more examples.
--->
+Use an area that matches the part of the tool, such as `hygiene`, `codejson`, `history`, `decisions`, `render`, `doctor` or `docs`.
 
-<!---
+**Never paste secrets, PII or internal hostnames into an issue.** If the tool found something sensitive in a repo, describe the check ID and the kind of finding, not its value. To report a vulnerability in the tool itself, follow [SECURITY.md](SECURITY.md).
+
 ### Writing Pull Requests
-
-TODO: Pull request example
 
 Comments should be formatted to a width no greater than 80 columns.
 
@@ -100,7 +142,7 @@ We adhere to a specific format for commit messages. Please write your commit
 messages along these guidelines. Please keep the line width no greater than 80
 columns (You can use `fmt -n -p -w 80` to accomplish this).
 
->    module-name: One line description of your change (less than 72 characters)
+>    area: One line description of your change (less than 72 characters)
 >
 >    Problem
 >
@@ -126,269 +168,52 @@ Some important notes regarding the summary line:
 * Do not end in a period — this is a title/subject
 * Prefix the subject with its scope
 
-    see our .github/PULL_REQUEST_TEMPLATE.md for more examples.
--->
+See our [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md) for the full template, including the AI usage questions.
 
-<!---
 ## Code Review
 
-TODO: Code Review Example
+A maintainer reviews every pull request. Reviewers look closely at:
 
-The repository on GitHub is kept in sync with an internal repository at
-github.cms.gov. For the most part this process should be transparent to the
-project users, but it does have some implications for how pull requests are
-merged into the codebase.
-
-When you submit a pull request on GitHub, it will be reviewed by the project
-community (both inside and outside of github.cms.gov), and once the changes are
-approved, your commits will be brought into github.cms.gov's internal system for
-additional testing. Once the changes are merged internally, they will be pushed
-back to GitHub with the next sync.
-
-This process means that the pull request will not be merged in the usual way.
-Instead a member of the project team will post a message in the pull request
-thread when your changes have made their way back to GitHub, and the pull
-request will be closed.
-
-The changes in the pull request will be collapsed into a single commit, but the
-authorship metadata will be preserved.
--->
+- whether the change keeps the three rules: same input, same result; never fake a pass; never show secrets
+- whether any secret, PII or machine-specific data could reach an output, a log or a test snapshot
+- golden file changes, which should match what the change intends
+- plain, consistent wording in messages and fix instructions
 
 ## Shipping Releases
 
-<!-- TODO: What cadence does your project ship new releases? (e.g. one-time, ad-hoc, periodically, upon merge of new patches) Who does so? Below is a sample template you can use to provide this information.
+outbounder is published on npm as `outbounder`, and the command it installs is also `outbounder`. A maintainer cuts releases as needed. Contributors never publish.
 
-outbounder will see regular updates and new releases. This section describes the general guidelines around how and when a new release is cut.
+### Versioning
 
--->
+outbounder uses [Semantic Versioning](https://semver.org/). Each release is associated with a [`git tag`](https://github.com/DSACMS/outbounder/tags) of the form `X.Y.Z`.
 
-<!-- ### Table of Contents
+- **MAJOR** version: breaking changes to the command line or to the `report.json` schema (`outbounder-report/v1`)
+- **MINOR** version: new checks, new options, or an update to the bundled Tier 1 rules
+- **PATCH** version: backwards-compatible bug fixes and wording fixes
 
-- [Versioning](#versioning)
-  - [Breaking vs. non-breaking changes](#breaking-vs-non-breaking-changes)
-  - [Ongoing version support](#ongoing-version-support)
-- [Release Process](#release-process)
-  - [Goals](#goals)
-  - [Schedule](#schedule)
-  - [Communication and Workflow](#communication-and-workflow)
-  - [Beta Features](#beta-features)
-- [Preparing a Release Candidate](#preparing-a-release-candidate)
-  - [Incorporating feedback from review](#incorporating-feedback-from-review)
-- [Making a Release](#making-a-release)
-- [Auto Changelog](#auto-changelog)
-- [Hotfix Releases](#hotfix-releases) -->
+A change that can turn a passing check into a failing one on the same repo is called out in the release notes, even in a minor release.
 
-<!-- ### Versioning
+### Release Process
 
-outbounder uses [Semantic Versioning](https://semver.org/). Each release is associated with a [`git tag`](github.com/DSACMS/outbounder/tags) of the form `X.Y.Z`.
+Each release ships with a fixed copy of the Tier 1 rules and checklist from [repo-scaffolder](https://github.com/DSACMS/repo-scaffolder), so everyone running that release gets the same result. Before a release, a maintainer:
 
-Given a version number in the `MAJOR.MINOR.PATCH` (eg., `X.Y.Z`) format, here are the differences in these terms:
+1. Runs `npm run sync-rules -- --ref <repo-scaffolder sha>` to refresh the rules under `rules/`, and refreshes golden files with `UPDATE_GOLDEN=1 npm test` if needed.
+2. Confirms `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` pass, and that the good fixture still comes out clear.
+3. Updates the version in `package.json`.
+4. Publishes a [GitHub Release](https://github.com/DSACMS/outbounder/releases/new) with the tag `X.Y.Z`, then publishes the package to npm.
 
-- **MAJOR** version - make breaking/incompatible API changes
-- **MINOR** version - add functionality in a backwards compatible manner
-- **PATCH** version - make backwards compatible bug fixes -->
+This follows the [OSPO Release Guidelines](https://dsacms.github.io/ospo-guide/outbound/release-guidelines/).
 
-<!-- ### Breaking vs. non-breaking changes
+### Auto Changelog
 
-TODO: Examples and protocol for breaking changes
+The [auto changelog workflow](.github/workflows/auto-changelog.yml) fills in `CHANGELOG.md` with the changes included in each release. It runs when a new GitHub release is created.
 
-Definitions for breaking changes will vary depending on the use-case and project but generally speaking if changes break standard workflows in any way then they should be put in a major version update.
--->
+For best practices on writing changelogs, see: https://keepachangelog.com/en/1.1.0/#how
 
-<!-- #### Ongoing version support
-
-TODO: Explanation of general thought process
-
-Explain the project’s thought process behind what versions will and won’t be supported in the future.
--->
-
-<!-- TODO: List of supported releases
-
-This section should make clear which versions of the project are considered actively supported.
--->
-
-<!-- ### Release Process
-
-The sections below define the release process itself, including timeline, roles, and communication best practices. -->
-
-<!-- #### Goals
-
-TODO: Explain the goals of your project’s release structure
-
-This should ideally be a bulleted list of what your regular releases will deliver to key users and stakeholders
--->
-
-<!-- #### Schedule
-
-TODO: Communicate the timing of the regular release structure
-
-For example, if you plan on creating regular releases on a weekly basis you should communicate that as well as the typical days upcoming releases will become tagged.
-
-You should also communicate special cases such as security updates or critical bugfixes and how they would likely be released earlier than what is usually scheduled.
--->
-
-<!-- #### Communication and Workflow
-
-TODO: Communicate proper channels to be notified about releases
-
-Communicate the slack channels, mailing lists, or other means of pushing out release notifications.
--->
-
-<!-- TODO: (OPTIONAL) Support beta feature testing
-## Beta Features
-
-When a new beta feature is created for a release, make sure to create a new Issue with a '[Feature Name] - Beta [X.X.x] - Feedback' title and a 'beta' label. Update the spec text for the beta feature with 'Beta feature: Yes (as of X.X.x). Leave feedback' with a link to the new feature Issue.
-
-Once an item is moved out of beta, close its Issue and change the text to say 'Beta feature: No (as of X.X.x)'.
--->
-
-<!-- ### Preparing a Release Candidate
-
-The following steps outline the process to prepare a Release Candidate of outbounder. This process makes public the intention and contents of an upcoming release, while allowing work on the next release to continue as usual in `dev`.
-
-1. Create a _Release branch_ from the tip of `dev` named `release-x.y.z`, where `x.y.z` is the intended version of the release. This branch will be used to prepare the Release Candidate. For example, to prepare a Release Candidate for `0.5.0`:
-
-   ```bash
-   git fetch
-   git checkout origin/dev
-   git checkout -b release-0.5.0
-   git push -u origin release-0.5.0
-   ```
-
-   Changes generated by the steps below should be committed to this branch later.
-
-2. Create a tag like `x.y.z-rcN` for this Release Candidate. For example, for the first `0.5.0` Release Candidate:
-
-   ```bash
-   git fetch
-   git checkout origin/release-0.5.0
-   git tag 0.5.0-rc1
-   git push --tags
-   ```
-
-3. Publish a [pre-Release in GitHub](proj-releases-new):
-
-   ```md
-   Tag version: [tag you just pushed]
-   Target: [release branch]
-   Release title: [X.Y.Z Release Candidate N]
-   Description: [copy in ReleaseNotes.md created earlier]
-   This is a pre-release: Check
-   ```
-
-4. Open a Pull Request to `main` from the release branch (eg. `0.5.0-rc1`). This pull request is where review comments and feedback will be collected.
-
-5. Conduct Review of the Pull Request that was opened. -->
-
-<!-- #### Incorporating feedback from review
-
-The review process may result in changes being necessary to the release candidate.
-
-For example, if the second Release Candidate for `0.5.0` is being prepared, after committing necessary changes, create a tag on the tip of the release branch like `0.5.0-rc2` and make a new [GitHub pre-Release](proj-releases-new) from there:
-
-```bash
-git fetch
-git checkout origin/release-0.5.0
-# more commits per OMF review
-git tag 0.5.0-rc2
-git push --tags
-```
-
-Repeat as-needed for subsequent Release Candidates. Note the release branch will be pushed to `dev` at key points in the approval process to ensure the community is working with the latest code. -->
-
-<!-- ### Making a Release
-
-The following steps describe how to make an approved [Release Candidate](#preparing-a-release-candidate) an official release of outbounder:
-
-1. **Approved**. Ensure review has been completed and approval granted.
-
-2. **Main**. Merge the Pull Request created during the Release Candidate process to `main` to make the release official.
-
-3. **Dev**. Open a Pull Request from the release branch to `dev`. Merge this PR to ensure any changes to the Release Candidate during the review process make their way back into `dev`.
-
-4. **Release**. Publish a [Release in GitHub](proj-releases-new) with the following information
-
-   - Tag version: [X.Y.Z] (note this will create the tag for the `main` branch code when you publish the release)
-   - Target: main
-   - Release title: [X.Y.Z]
-   - Description: copy in Release Notes created earlier
-   - This is a pre-release: DO NOT check
-
-5. **Branch**. Finally, keep the release branch and don't delete it. This allows easy access to a browsable spec. -->
-
-<!-- ### Auto Changelog
-
-It is recommended to use the provided auto changelog github workflow to populate the project’s CHANGELOG.md file:
-
-```yml
-name: Changelog
-on:
-  release:
-    types:
-      - created
-jobs:
-  changelog:
-    runs-on: ubuntu-latest
-    steps:
-      - name: "Auto Generate changelog"
-        uses: heinrichreimer/action-github-changelog-generator@v2.3
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-```
-
-This provided workflow will automatically populate the CHANGELOG.md with all of the associated changes created since the last release that are included in the current release.
-
-This workflow will be triggered when a new release is created.
-
-If you do not wish to use automatic changelogs, you can delete the workflow and update the CHANGELOG.md file manually. Although, this is not recommended.
-
-For best practices on writing changelogs, see: https://keepachangelog.com/en/1.1.0/#how -->
-
-<!-- ### Hotfix Releases
-
-In rare cases, a hotfix for a prior release may be required out-of-phase with the normal release cycle. For example, if a critical bug is discovered in the `0.3.x` line after `0.4.0` has already been released.
-
-1. Create a _Support branch_ from the tag in `main` at which the hotfix is needed. For example if the bug was discovered in `0.3.2`, create a branch from this tag:
-
-   ```bash
-   git fetch
-   git checkout 0.3.2
-   git checkout -b 0.3.x
-   git push -u origin 0.3.x
-   ```
-
-2. Merge (or commit directly) the hotfix work into this branch.
-
-3. Tag the support branch with the hotfix version. For example if `0.3.2` is the version being hotfixed:
-
-   ```bash
-   git fetch
-   git checkout 0.3.x
-   git tag 0.3.3
-   git push --tags
-   ```
-
-4. Create a [GitHub Release](proj-releases-new) from this tag and the support branch. For example if `0.3.3` is the new hotfix version:
-
-   ```md
-   Tag version: 0.3.3
-   Target: 0.3.x
-   Release title: 0.3.3
-   Description: [copy in ReleaseNotes created earlier]
-   This is a pre-release: DO NOT check
-   ```
-
-[proj-releases-new]: https://github.com/DSACMS/outbounder/releases/new
--->
-
-<!---
 ## Documentation
 
-TODO: Documentation Example
-
-We also welcome improvements to the project documentation or to the existing
-docs. Please file an [issue](DSACMS/outbounder/issues).
--->
+We also welcome improvements to the project documentation. Please file an
+[issue](https://github.com/DSACMS/outbounder/issues) or open a pull request.
 
 ## AI Usage
 

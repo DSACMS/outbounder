@@ -1,6 +1,6 @@
-# Outbound CLI: Build Plan
+# outbounder: Build Plan
 
-This plan turns `docs/SPEC.md` (spec v3, agreed) into ordered chunks that Claude Code builds one at a time. The maintainer reviews and commits each chunk by hand. `CLAUDE.md` has the working agreement.
+This plan turns `docs/SPEC.md` (spec v3, agreed) into ordered chunks that Claude Code builds one at a time. The maintainer reviews and commits each chunk by hand. `CLAUDE.md` has the working agreement. `docs/LESSONS_LEARNED.md` collects the gotchas found along the way.
 
 ## 1. Chunk overview
 
@@ -20,7 +20,7 @@ This plan turns `docs/SPEC.md` (spec v3, agreed) into ordered chunks that Claude
 | 11 | PII numbers and rude language | 10 | |
 | 12 | Internal URLs and IP addresses | 10 | |
 | 13 | File inventory, data files, emails, suppressions | 09 | **M3: SPEC §5 detections complete** |
-| 14 | Decisions file and `outbound decide` | 13 | |
+| 14 | Decisions file and `outbounder decide` | 13 | |
 | 15 | Remediation plan and remaining Results sections | 14 | **M4: feature-complete per SPEC** |
 | 16 | `doctor` and gitleaks install | 10 | |
 | 17 | Accuracy and determinism suite | 15, 16 | |
@@ -34,6 +34,7 @@ This plan turns `docs/SPEC.md` (spec v3, agreed) into ordered chunks that Claude
 - From chunk 06 on, the good-fixture test still reports a clear result.
 - No dependencies were added beyond the chunk's list without asking.
 - No realistic secrets or PII appear as literals anywhere.
+- If something important and non-obvious came up, it's in `docs/LESSONS_LEARNED.md`. Most chunks add nothing there.
 - The handoff has been posted.
 
 ## 2. Decisions this plan adds to the spec
@@ -42,7 +43,7 @@ The spec doesn't settle these. The maintainer should confirm them before chunk 0
 
 | # | Decision | Why |
 |---|---|---|
-| D1 | The npm package is named **`ospo-outbound`**, but the command is still **`outbound`**. | `outbound` is already taken on npm. codejson-core sets the precedent of an unscoped package published by `cmsopensource`. |
+| D1 | The npm package and the command are both named **`outbounder`**. | It matches the repo name, and it's free on npm (`outbound` is taken). codejson-core sets the precedent of an unscoped package published by `cmsopensource`. |
 | D2 | The tool always works on a **temporary mirror clone**, even when you point it at a local repo. | This guarantees the CLI never writes to your repo, and gives one pipeline for local and GitHub repos. Uncommitted files are ignored automatically. |
 | D3 | git and gitleaks run with **isolated git config**: no global or system config, plus fixed settings. | A user's personal git config (signing, URL rewrites, quoting) can't change results. |
 | D4 | linguist-js always runs with **`offline: true`**. | Without it, linguist-js downloads fresh language data on every run, so results could change between runs. |
@@ -51,8 +52,8 @@ The spec doesn't settle these. The maintainer should confirm them before chunk 0
 | D7 | A finding's fingerprint is built from its **location only**. It never includes a hash of the value. | A hash of a 9-digit SSN or a short password can be reversed by brute force. Fingerprints appear in the PR description. |
 | D8 | A secret preview (its first 4 characters) is shown only for secrets **16 or more characters long**. | For short secrets, 4 characters gives away too much. |
 | D9 | The first version checks **IPv4 addresses only**. | SPEC §5 lists IPv4 ranges. IPv6 is noted for later. |
-| D10 | One **review folder**, `./outbound-review/` by default, holds `checklist.md`, `report.json` and `decisions.yaml`. | Everything for one review sits in one place, and the user decides whether to commit it. |
-| D11 | An `outbound decide` command records decisions. Its `--suggest` flag writes unconfirmed entries for agents. | SPEC §8 says the agent can suggest a decision but only a person can confirm it. |
+| D10 | One **review folder**, `./outbounder-review/` by default, holds `checklist.md`, `report.json` and `decisions.yaml`. | Everything for one review sits in one place, and the user decides whether to commit it. |
+| D11 | An `outbounder decide` command records decisions. Its `--suggest` flag writes unconfirmed entries for agents. | SPEC §8 says the agent can suggest a decision but only a person can confirm it. |
 | D12 | A **`codejson.complete`** warning lists required code.json fields that are still blank. | The checklist's Tracking item asks for a *completed* code.json. |
 | D13 | Checklist sections the tool doesn't check are **left exactly as they are** for a person to fill in. | Nothing is faked. The summary at the top lists which sections weren't checked. |
 | D14 | Findings in files that may hold real data are marked **`sensitiveContent: true`**. | The agent uses this flag to know which files it must not open (SPEC §8). |
@@ -86,7 +87,7 @@ Pin exact versions. Use the version below where one is given. Otherwise pin the 
 
 ```
 CLAUDE.md
-docs/SPEC.md  docs/BUILD_PLAN.md
+docs/SPEC.md  docs/BUILD_PLAN.md  docs/LESSONS_LEARNED.md
 rules/                      # vendored + curated data (shipped in the npm package)
   SOURCE.json               # repo-scaffolder ref + sha + file hashes
   tier1/repolinter.json     # fully resolved (tier0 + tier1), no "extends"
@@ -150,7 +151,7 @@ test/
 
 The token must never appear in the command arguments or in a URL.
 
-**Temp folders** are created with mode 0700 under the OS temp dir, with the prefix `outbound-`. They're removed on normal exit, on errors, and on SIGINT and SIGTERM.
+**Temp folders** are created with mode 0700 under the OS temp dir, with the prefix `outbounder-`. They're removed on normal exit, on errors, and on SIGINT and SIGTERM.
 
 ## 4. Checklist mapping
 
@@ -255,14 +256,14 @@ How `location` is decided:
 
 Raw values exist only in memory during a run. The `Finding` object never holds them. gitleaks' report file lives inside the run's 0700 temp folder next to the mirror, which already holds the same data. It's deleted right after parsing.
 
-### 5.5 `report.json` (schema `outbound-report/v1`)
+### 5.5 `report.json` (schema `outbounder-report/v1`)
 
 Every object's keys are written sorted, with 2-space indent and a trailing newline.
 
 ```json
 {
-  "schema": "outbound-report/v1",
-  "tool": { "name": "ospo-outbound", "version": "0.1.0" },
+  "schema": "outbounder-report/v1",
+  "tool": { "name": "outbounder", "version": "0.1.0" },
   "versions": {
     "rules": "repo-scaffolder@1a2b3c4d5e6f",
     "gitleaks": "8.30.1", "gitleaksPinned": true,
@@ -352,7 +353,7 @@ Decisions are applied in this order:
 
 ### 5.7 `checklist.md` rendering
 
-- **Markers.** Every block the tool owns is wrapped in `<!-- outbound:begin ID -->` … `<!-- outbound:end ID -->`. The IDs are the section ids from §4 plus `review-content`.
+- **Markers.** Every block the tool owns is wrapped in `<!-- outbounder:begin ID -->` … `<!-- outbounder:end ID -->`. The IDs are the section ids from §4 plus `review-content`.
 - **Results blocks.** They replace the `_Insert Review Here_` line under that section's `#### Results`, but only for sections in §4.
 - **Review Content block.** It replaces the body of `#### Review Content`, up to the next `####` heading, with the same text, transformed:
   - `- [ ] **FILE**` is ticked if that file's existence rule passes.
@@ -360,18 +361,18 @@ Decisions are applied in this order:
 - **Inside a Results block.** Checks are grouped as Blocking, Warnings, For your information, then Passed. Each non-passing check shows its message and fix steps, and its snippet in a ```` ```markdown ```` fence. During rollout, hygiene checks also show "repolinter said: Pass/Fail."
 - **Re-rendering.** If `<out>/checklist.md` already exists, only the marker blocks are replaced, and everything else is kept as is.
   - **Missing markers:** if a marker is missing from the file, the tool warns in the terminal and leaves that spot alone.
-  - **No markers at all:** if the file has no markers, the tool writes `checklist.outbound.md` instead and warns.
+  - **No markers at all:** if the file has no markers, the tool writes `checklist.outbounder.md` instead and warns.
 - **Formatting.** Numbers are formatted with en-US and dates are never shown. Commits are shown as 12-character prefixes.
 
 ### 5.8 Command line and exit codes
 
 ```
-outbound check <target> --tier <n> [--out <dir>] [--decisions <file>] [--allow-partial]
-outbound decide false-positive <fingerprint> | --rule <id> --path <glob>  --reason <text> --by <name> [--suggest] [--decisions <file>]
-outbound decide host <host> --public|--internal  --reason <text> --by <name> [--suggest] [--decisions <file>]
-outbound decide override <check-id> --status pass|fail  --reason <text> --by <name> [--suggest] [--decisions <file>]
-outbound doctor [--install-gitleaks]
-outbound --version | --help
+outbounder check <target> --tier <n> [--out <dir>] [--decisions <file>] [--allow-partial]
+outbounder decide false-positive <fingerprint> | --rule <id> --path <glob>  --reason <text> --by <name> [--suggest] [--decisions <file>]
+outbounder decide host <host> --public|--internal  --reason <text> --by <name> [--suggest] [--decisions <file>]
+outbounder decide override <check-id> --status pass|fail  --reason <text> --by <name> [--suggest] [--decisions <file>]
+outbounder doctor [--install-gitleaks]
+outbounder --version | --help
 ```
 
 **Targets.** `<target>` is one of:
@@ -401,19 +402,19 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
 
 **Build:**
 - **`package.json`:**
-  - `name: "ospo-outbound"`, `version: "0.0.0"`, `type: "module"`, `license: "CC0-1.0"`
+  - `name: "outbounder"`, `version: "0.0.0"`, `type: "module"`, `license: "CC0-1.0"`
   - `engines.node: ">=26"`
-  - `bin: { "outbound": "dist/cli/main.js" }`
+  - `bin: { "outbounder": "dist/cli/main.js" }`
   - the scripts listed in CLAUDE.md (stub `sync-rules` and `gen-schema` until their chunks)
 - **TypeScript config:**
   - `tsconfig.json`: strict, `module`/`moduleResolution: nodenext`, `target: es2024`, `rootDir: src`, `outDir: dist`, `verbatimModuleSyntax`, `erasableSyntaxOnly`
   - `tsconfig.check.json`: typechecks `src`, `test` and `scripts`
 - **Lint, format and test config:** ESLint flat config with typescript-eslint, Prettier config, Vitest config.
 - **`src/cli/main.ts`:**
-  - `outbound --version` reads the version from package.json.
+  - `outbounder --version` reads the version from package.json.
   - A `check <target>` command with `--tier` (required) validates its arguments only. A missing `--tier` exits 2 with "Add --tier. This version supports Tier 1." Tier ≠ 1 exits 2 with "Tier N isn't supported yet. This version supports Tier 1." A valid call prints "Checks aren't built yet." and exits 2.
 - **Repo files:**
-  - `.gitignore`: `node_modules/`, `dist/`, `coverage/`, `outbound-review/`
+  - `.gitignore`: `node_modules/`, `dist/`, `coverage/`, `outbounder-review/`
   - `.nvmrc`: `26`
 - **CI:** `.github/workflows/ci.yml` runs `npm ci`, lint, typecheck, test and build on Node 26, on ubuntu-latest and macos-latest.
 - **Don't** create README, LICENSE or community files. The maintainer scaffolds those from the DSACMS template.
@@ -482,7 +483,7 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
 - The source repo is unchanged afterwards (refs, config and `status --porcelain` are identical).
 - The temp folder is removed.
 - The clone command builder never puts the token in the arguments or the URL.
-- A network test, run only with `OUTBOUND_NETWORK_TESTS=1`, clones `octocat/Hello-World` and finds PR refs.
+- A network test, run only with `OUTBOUNDER_NETWORK_TESTS=1`, clones `octocat/Hello-World` and finds PR refs.
 
 **Commit:** `chunk 02: git layer and repo acquisition`
 
@@ -602,14 +603,14 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
   - what the exit code means
 
   Use color only when stdout is a TTY and `NO_COLOR` isn't set.
-- **The real `check` command:** add `--out` (default `./outbound-review`) and `--allow-partial`, and run the pipeline from §3.3 with the modules built so far.
+- **The real `check` command:** add `--out` (default `./outbounder-review`) and `--allow-partial`, and run the pipeline from §3.3 with the modules built so far.
 - **`test/helpers/good-fixture.ts`:** builds a fully compliant Tier 1 repo. Every required file and section is filled in, from the rules' `file-content` with placeholders replaced and comments removed. Later chunks extend it so it always stays clear.
 
 **Tests:**
 - Golden `report.json` and `checklist.md` for one "messy" fixture, byte for byte.
 - The good fixture exits 0 and the messy one exits 1.
 - A re-render keeps a human edit outside the markers and updates the blocks inside.
-- A file with no markers produces `checklist.outbound.md`.
+- A file with no markers produces `checklist.outbounder.md`.
 - Two runs give identical bytes.
 
 **Done when:** the maintainer can run `node dist/cli/main.js check <real repo> --tier 1` and get hygiene results.
@@ -714,7 +715,7 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
 
 **Build:**
 - **`src/tools/gitleaks.ts`:**
-  - **Finding the binary:** `OUTBOUND_GITLEAKS`, then the cache directory (hook for chunk 16), then PATH.
+  - **Finding the binary:** `OUTBOUNDER_GITLEAKS`, then the cache directory (hook for chunk 16), then PATH.
   - **Version:** read from `gitleaks version`, then normalized. The pinned version is `8.30.1`.
   - **gitleaks missing:** the checks that depend on it are `couldnt_check`, with install instructions.
   - **A different version:** run anyway and set `gitleaksPinned: false`.
@@ -734,9 +735,9 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
 
   | Rule ID | Check |
   |---|---|
-  | `outbound-pii-*` | `history.pii` |
-  | `outbound-host-*` | `history.internal-hosts` |
-  | `outbound-impolite` | `history.impolite` |
+  | `outbounder-pii-*` | `history.pii` |
+  | `outbounder-host-*` | `history.internal-hosts` |
+  | `outbounder-impolite` | `history.impolite` |
   | anything else | `history.secrets` |
 
 - **Deduplication:** remove exact duplicates of (rule, path, commit, line).
@@ -757,7 +758,7 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
 **Goal:** the `history.pii` and `history.impolite` checks.
 
 **Build:**
-- **`src/history/pii.ts`:** pure validators. Each also has a gitleaks rule `outbound-pii-<type>` with a `secretGroup`, and is post-filtered in JavaScript. Matches that fail validation are dropped. Known test values are counted ("N known test values ignored") but not reported as findings.
+- **`src/history/pii.ts`:** pure validators. Each also has a gitleaks rule `outbounder-pii-<type>` with a `secretGroup`, and is post-filtered in JavaScript. Matches that fail validation are dropped. Known test values are counted ("N known test values ignored") but not reported as findings.
 
   | Type | Pattern | Validation | Known test values ignored |
   |---|---|---|---|
@@ -776,7 +777,7 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
   - Leaves out words with common innocent meanings in code, such as kill, execute, dummy, master, hack and abort.
   - The maintainer reviews the list in this chunk.
 - **`src/history/impolite.ts`:**
-  - The gitleaks rule `outbound-impolite` matches the words at word boundaries.
+  - The gitleaks rule `outbounder-impolite` matches the words at word boundaries.
   - A commit-message pass runs `git log --all` with explicit record separators and checks messages against the same list.
 - **`history.impolite`** (warning): matches are `needs_person`, showing the word and where it is.
 
@@ -794,7 +795,7 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
 
 **Build:** `src/history/hosts.ts`
 
-- **What gets extracted.** The same patterns run in gitleaks rules (`outbound-host-*`) and in the commit-message pass:
+- **What gets extracted.** The same patterns run in gitleaks rules (`outbounder-host-*`) and in the commit-message pass:
   - **URL hosts:** the scheme list includes http(s), ws(s), ftp, sftp, ssh, ldap(s), redis, mongodb(+srv), postgres(ql), mysql, amqp(s) and jdbc:*. Skip any `user:pass@` part.
   - **Bare hostnames with internal endings:**
     - `.corp`, `.lan`, `.intranet`, `.localdomain` and `.home.arpa` with 2 or more labels
@@ -880,7 +881,7 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
 
 **Commit:** `chunk 13: file inventory, emails and suppressions`
 
-### Chunk 14: Decisions file and `outbound decide`
+### Chunk 14: Decisions file and `outbounder decide`
 
 **Goal:** a person can override results, dismiss false positives, and mark hosts (§5.6).
 
@@ -888,7 +889,7 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
 - **Schema and loading:** `src/decisions/{schema,load,apply}.ts` for loading, validation (exit 3 with the field and line on error) and the application order in §5.6.
 - **`check --decisions <file>`:** default `<out>/decisions.yaml`. The report records `inputs.decisions` as the file's sha256, or null if there's no file.
 - **The `decisions` report object:** applied, suggested and stale entries. The summary block lists overrides and dismissed findings with their reasons.
-- **`outbound decide`** subcommands (§5.8):
+- **`outbounder decide`** subcommands (§5.8):
   - `--reason` and `--by` are required.
   - `--suggest` writes `confirmed: false`.
   - Writing uses the `yaml` Document API so comments are kept. Entries are upserted and sorted, so diffs stay stable.
@@ -945,7 +946,7 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
 **Goal:** an easy setup check and pinned installation (SPEC §9).
 
 **Build:**
-- **`outbound doctor`** checks:
+- **`outbounder doctor`** checks:
   - Node is version 26 or later
   - git is installed, and its version
   - gitleaks: its path and version compared with 8.30.1
@@ -955,7 +956,7 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
   - Download the pinned v8.30.1 release asset for this platform.
   - Verify its sha256 against the table below. Cross-check the table against `gitleaks_8.30.1_checksums.txt` in this chunk.
   - Extract it with the system `tar` (on Windows, `tar.exe` handles `.zip`).
-  - Install to `<cache>/outbound/bin/gitleaks-8.30.1/`: `XDG_CACHE_HOME` or `~/.cache`, and `%LOCALAPPDATA%` on Windows.
+  - Install to `<cache>/outbounder/bin/gitleaks-8.30.1/`: `XDG_CACHE_HOME` or `~/.cache`, and `%LOCALAPPDATA%` on Windows.
   - If the checksum doesn't match, abort and delete the download. Never touch binaries on PATH.
 
 | Asset | sha256 |
@@ -996,9 +997,9 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
   - Two runs give identical `report.json` bytes.
   - A different `--out` folder and working directory gives the same fingerprint.
   - `TZ=Pacific/Kiritimati LANG=tr_TR.UTF-8` and `TZ=UTC LANG=C` give the same bytes.
-- **Canary test:** plant a unique secret and SSN, both built at runtime. After a full run, neither appears in any file in the output folder, in stdout or in stderr, and no `outbound-*` temp folders are left behind.
+- **Canary test:** plant a unique secret and SSN, both built at runtime. After a full run, neither appears in any file in the output folder, in stdout or in stderr, and no `outbounder-*` temp folders are left behind.
 - **"Never fake a pass" tests:**
-  - `OUTBOUND_GITLEAKS=/nonexistent` → the dependent checks are `couldnt_check` and the exit code is 1.
+  - `OUTBOUNDER_GITLEAKS=/nonexistent` → the dependent checks are `couldnt_check` and the exit code is 1.
   - A shallow clone with `--allow-partial` → the history checks are `couldnt_check`.
   - An unreachable API → `codejson.tags` is `couldnt_check`, and so is `history.pull-request-refs` for a local repo without refs.
 - **`scripts/accuracy-run.ts`:** takes a list of `<path or ORG/REPO>@<commit>` lines, runs `check` on each into its own folder, and writes a CSV with the repo, the result and each check's status.
@@ -1011,12 +1012,12 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
 **Goal:** ready for the maintainer to publish.
 
 **Build:**
-- **README content sections** (keep the template's policy text as is):
-  - **Installing:** `npm install -g ospo-outbound` or `npx ospo-outbound`.
-  - **Running:** `outbound check`, with a local path or a GitHub repo.
+- **README check.** The README is already written for the finished tool. Check every section against what was actually built and fix any drift (keep the template's policy text as is). It should cover:
+  - **Installing:** `npm install -g outbounder` or `npx outbounder`.
+  - **Running:** `outbounder check`, with a local path or a GitHub repo.
   - **What you get back:** the outputs and the statuses.
-  - **Decisions:** `outbound decide`.
-  - **Setup:** `outbound doctor`.
+  - **Decisions:** `outbounder decide`.
+  - **Setup:** `outbounder doctor`.
   - **How it works:** it's read-only, works on a temp mirror, and gives the same result for everyone.
   - **Limits:** what this version doesn't check yet.
 - **`docs/REPORT.md`:** the `report.json` contract for agents. It covers each field, the statuses, `sensitiveContent`, fix objects, and the promise that the v1 schema follows semver.
@@ -1024,9 +1025,10 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
   - `files`: dist, rules, schema, README, LICENSE
   - `prepublishOnly`: lint, typecheck, test, build
   - `repository`, `homepage` and `keywords`
-- **Package check:** `npm pack`, install the tarball into a temp folder, and run `outbound --version` and a check against a fixture. Make this a test behind `OUTBOUND_PACK_TEST=1`.
+- **Package check:** `npm pack`, install the tarball into a temp folder, and run `outbounder --version` and a check against a fixture. Make this a test behind `OUTBOUNDER_PACK_TEST=1`.
 - **`CHANGELOG.md`:** an entry for 0.1.0.
-- **Smoke test:** run `outbound check . --tier 1` on this repo and paste the summary into the handoff. Don't commit the output.
+- **Smoke test:** run `outbounder check . --tier 1` on this repo and paste the summary into the handoff. Don't commit the output.
+- **Lessons learned:** read through `docs/LESSONS_LEARNED.md`. Mark entries that are now fixed or no longer apply, and propose plan or spec changes for any that still matter.
 
 **Commit:** `chunk 18: docs and release readiness`
 
@@ -1046,7 +1048,7 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
   6. Put the final `checklist.md` in the PR description. If it's over 60,000 characters, use the summary block and attach the file.
 - **Hard rules from SPEC §8:**
   - Never open findings marked `sensitiveContent: true`.
-  - Never confirm decisions; use `outbound decide --suggest`.
+  - Never confirm decisions; use `outbounder decide --suggest`.
   - Never make up facts; leave placeholders.
   - Never force-push, change repo settings or make the repo public.
   - Remove secrets only after a person confirms the key was rotated.

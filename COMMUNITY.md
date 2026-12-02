@@ -4,18 +4,11 @@ outbounder is supported by a dedicated team of individuals fulfilling various ro
 
 ## Project Members
 
-<!-- TODO: Who are the points of contact in your project who are responsible/accountable for the project? This can often be an engineering or design manager or leader, who may or may not be the primary maintainers of the project.
-
-Roles to include, but not limited to: Project Owner, Technical Lead, Developers/Contributors, Community Manager, Security Team, Policy Advisor, Contracting Officer's Representative, Compliance Officer, Procurement Officer -->
-
-| Role   | Name    | Affiliation    |
-| :----- | :------ | :------------- |
-| {role} | {names} | {affiliations} |
-
-<!-- TODO: A CODEOWNERS.md file is available in .github to define individuals responsible for specific parts of the codebase. Provide a reference to this file if used:
+| Role       | Name                              | Affiliation                     |
+| :--------- | :-------------------------------- | :------------------------------ |
+| Maintainer | Sachin Panayil (@sachin-panayil)  | Digital Service at CMS (DSAC)   |
 
 See [CODEOWNERS.md](.github/CODEOWNERS.md) for a list of those responsible for the code and documentation in this repository.
--->
 
 <!--
 ## Roles & Responsibilities
@@ -49,10 +42,7 @@ TODO: Who are the project reviewers? List out @USERNAMES where possible so they 
 
 -->
 
-<!-- TODO: If the repository's release process is outlined in CONTRIBUTING.md, provide a reference to it:
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for more details on the release process.
--->
+See [CONTRIBUTING.md](CONTRIBUTING.md#shipping-releases) for more details on the release process.
 
 <!--
 ## Contributors

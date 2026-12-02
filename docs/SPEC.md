@@ -1,4 +1,4 @@
-# Outbound CLI: Spec v3
+# outbounder: Spec v3
 
 *Builds on v2. Earlier versions are kept for reference.*
 
@@ -31,9 +31,9 @@
 A command-line tool, published on npm, that checks a repository against the CMS OSPO outbound checklist. It returns a copy of the checklist with the results filled in.
 
 ```
-outbound check ./my-repo --tier 1               # a copy on your computer (the usual case)
-outbound check DSACMS/my-repo --tier 1          # a public repo on GitHub
-outbound check DSACMS/private-repo --tier 1     # a private repo, using your GitHub token
+outbounder check ./my-repo --tier 1             # a copy on your computer (the usual case)
+outbounder check DSACMS/my-repo --tier 1        # a public repo on GitHub
+outbounder check DSACMS/private-repo --tier 1   # a private repo, using your GitHub token
 ```
 
 The tier is always required, so there's never any doubt about which checklist was used.
