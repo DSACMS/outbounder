@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+import { readFileSync } from "node:fs";
+import { Command, CommanderError } from "commander";
+import { registerCheckCommand } from "./commands/check.ts";
+import type { CliIo } from "./io.ts";
+import { EXIT_COULDNT_RUN, processIo } from "./io.ts";
+
+/**
+ * Reads the version from package.json. The relative path is the same from
+ * src/cli/ and dist/cli/, and in an installed package.
+ */
+export function readVersion(): string {
+  const url = new URL("../../package.json", import.meta.url);
+  const pkg = JSON.parse(readFileSync(url, "utf8")) as { version: string };
+  return pkg.version;
+}
+
+/** Runs the CLI with the given arguments and returns the exit code. */
+export async function main(
+  args: readonly string[],
+  io: CliIo = processIo,
+): Promise<number> {
+  let exitCode = 0;
+  const setExitCode = (code: number): void => {
+    exitCode = code;
+  };
+
+  // exitOverride and configureOutput must come before any .command() call,
+  // so subcommands inherit them.
+  const program = new Command()
+    .name("outbounder")
+    .description(
+      "Check a repository against the CMS OSPO outbound checklist and get the checklist back with results filled in.",
+    )
+    .version(readVersion(), "-V, --version", "Show the version number.")
+    .helpOption("-h, --help", "Show help.")
+    .exitOverride()
+    .configureOutput({
+      writeOut: (text) => io.out(text),
+      writeErr: (text) => io.err(text),
+    });
+
+  registerCheckCommand(program, io, setExitCode);
+
+  try {
+    await program.parseAsync([...args], { from: "user" });
+  } catch (error) {
+    if (error instanceof CommanderError) {
+      // --version and --help exit 0. Every other parse error is bad arguments.
+      return error.exitCode === 0 ? 0 : EXIT_COULDNT_RUN;
+    }
+    throw error;
+  }
+  return exitCode;
+}
+
+if (import.meta.main) {
+  process.exitCode = await main(process.argv.slice(2));
+}

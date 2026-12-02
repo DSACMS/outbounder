@@ -67,3 +67,6 @@ target/
 .terraform/
 *.tfstate
 *.tfstate.*
+
+# outbounder review output from local runs
+outbounder-review/

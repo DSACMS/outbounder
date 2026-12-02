@@ -1,0 +1,20 @@
+# Build output and installed packages
+dist/
+coverage/
+node_modules/
+package-lock.json
+
+# Review output from local runs
+outbounder-review/
+
+# Byte-exact files: vendored rules (hashed in rules/SOURCE.json),
+# the generated report schema, and golden test files
+rules/
+schema/
+test/golden/
+
+# Prose and repo metadata written by people or other workflows
+*.md
+code.json
+.github/
+.claude/

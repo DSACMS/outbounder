@@ -1,0 +1,86 @@
+import { execFile } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { describe, expect, it } from "vitest";
+import { main } from "../../src/cli/main.ts";
+
+const execFileAsync = promisify(execFile);
+
+const packageVersion = (
+  JSON.parse(
+    readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
+  ) as { version: string }
+).version;
+
+async function run(
+  ...args: string[]
+): Promise<{ code: number; out: string; err: string }> {
+  let out = "";
+  let err = "";
+  const code = await main(args, {
+    out: (text) => {
+      out += text;
+    },
+    err: (text) => {
+      err += text;
+    },
+  });
+  return { code, out, err };
+}
+
+describe("outbounder CLI", () => {
+  it("prints the package.json version for --version", async () => {
+    const result = await run("--version");
+    expect(result).toEqual({ code: 0, out: `${packageVersion}\n`, err: "" });
+  });
+
+  it("exits 2 and asks for --tier when it's missing", async () => {
+    const result = await run("check", ".");
+    expect(result.code).toBe(2);
+    expect(result.err).toBe("Add --tier. This version supports Tier 1.\n");
+  });
+
+  it("exits 2 for a tier that isn't supported", async () => {
+    const result = await run("check", ".", "--tier", "2");
+    expect(result.code).toBe(2);
+    expect(result.err).toBe(
+      "Tier 2 isn't supported yet. This version supports Tier 1.\n",
+    );
+  });
+
+  it("exits 2 with the stub message for --tier 1", async () => {
+    const result = await run("check", ".", "--tier", "1");
+    expect(result.code).toBe(2);
+    expect(result.err).toBe("Checks aren't built yet.\n");
+    expect(result.out).toBe("");
+  });
+
+  it("exits 2 when check has no target", async () => {
+    const result = await run("check", "--tier", "1");
+    expect(result.code).toBe(2);
+    expect(result.err).toContain("missing required argument 'target'");
+  });
+
+  it("exits 2 for an unknown command", async () => {
+    const result = await run("nope");
+    expect(result.code).toBe(2);
+  });
+
+  it("exits 0 for --help", async () => {
+    const result = await run("--help");
+    expect(result.code).toBe(0);
+    expect(result.out).toContain("Usage: outbounder");
+  });
+
+  it("runs as a script with Node and no build step", async () => {
+    const entry = fileURLToPath(
+      new URL("../../src/cli/main.ts", import.meta.url),
+    );
+    const { stdout } = await execFileAsync(process.execPath, [
+      entry,
+      "--version",
+    ]);
+    expect(stdout).toBe(`${packageVersion}\n`);
+  });
+});

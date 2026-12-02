@@ -16,6 +16,7 @@ These don't belong here:
 - anything already written in SPEC.md, BUILD_PLAN.md or CLAUDE.md, or a restatement of a decision
 - confirming that something works the way the plan already says
 - one-off problems with a single machine's setup
+- general tooling quirks (compiler, linter, test runner or package versions) that have nothing to do with what outbounder checks, unless they're very important
 
 If a new finding is close to an existing entry, update that entry instead of adding another.
 

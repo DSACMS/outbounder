@@ -92,6 +92,7 @@ chunk NN: <short title>
 ## Conventions
 
 - TypeScript, strict mode, ESM, Node 26 or later. Use only erasable syntax (no enums, namespaces or parameter properties), so `node scripts/*.ts` runs without a build step.
+- Write relative imports with `.ts` (`./x.ts`), never `.js`. The build rewrites them, but Node can't run a `.js` import of a `.ts` file directly.
 - Pin exact versions of every dependency. Commit `package-lock.json`.
 - Spawn external tools with argument arrays. Never use a shell string.
 - Write all user-facing text in plain language, in the same voice as SPEC.md.

@@ -1,0 +1,33 @@
+{
+  "name": "outbounder",
+  "version": "0.0.0",
+  "description": "Checks a repository against the CMS OSPO outbound checklist and returns the checklist with results filled in.",
+  "license": "CC0-1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "bin": {
+    "outbounder": "dist/cli/main.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "sync-rules": "node -e \"console.error('sync-rules arrives in chunk 03.'); process.exit(1)\"",
+    "gen-schema": "node -e \"console.error('gen-schema arrives in chunk 01.'); process.exit(1)\""
+  },
+  "dependencies": {
+    "commander": "15.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "eslint": "10.16.0",
+    "prettier": "3.10.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}
