@@ -16,7 +16,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "sync-rules": "node -e \"console.error('sync-rules arrives in chunk 03.'); process.exit(1)\"",
+    "sync-rules": "node scripts/sync-rules.ts",
     "gen-schema": "node scripts/gen-report-schema.ts"
   },
   "dependencies": {

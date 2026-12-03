@@ -1,0 +1,10 @@
+{
+  "repo": "DSACMS/repo-scaffolder",
+  "ref": "main",
+  "sha": "172e445ce022d98d06b457ca03a0a5cb8e4b1dad",
+  "files": {
+    "tier1/repolinter.json": "d9728608a7b1295ec85e7e8585ff25eec332cf2db55e384c4e416fbdf291346d",
+    "tier1/checklist.md": "2db11127ebd16a19074f23bfb7c3317e81168925860801292a927ee9a6e45c79",
+    "cms-gitleaks.toml": "c8ddb82f6aa6c24c10aec39f0bbd7e2ff1f2a5eeff5ba02de4223c44af058114"
+  }
+}
