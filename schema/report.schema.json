@@ -1,0 +1,1024 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The results of one outbounder check run (schema outbounder-report/v1).",
+  "properties": {
+    "checks": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "findings": {
+            "items": {
+              "pattern": "^F[0-9]{4,}$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "fix": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "file": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "snippet": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "steps": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "summary": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "summary",
+                  "steps",
+                  "file",
+                  "snippet"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "legacy": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "verdict": {
+                    "enum": [
+                      "pass",
+                      "fail"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "verdict"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "level": {
+            "enum": [
+              "blocking",
+              "warning",
+              "info"
+            ],
+            "type": "string"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "override": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "type": "string"
+                  },
+                  "originalStatus": {
+                    "enum": [
+                      "pass",
+                      "fail",
+                      "needs_person",
+                      "couldnt_check"
+                    ],
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "pass",
+                      "fail"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status",
+                  "originalStatus",
+                  "reason",
+                  "by"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "section": {
+            "enum": [
+              "prerequisites",
+              "questions",
+              "code-analysis",
+              "licensing",
+              "commit-history",
+              "hygiene",
+              "metadata",
+              "tracking"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pass",
+              "fail",
+              "needs_person",
+              "couldnt_check"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "section",
+          "title",
+          "level",
+          "status",
+          "message",
+          "findings",
+          "fix",
+          "legacy",
+          "override"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "coverage": {
+      "additionalProperties": false,
+      "properties": {
+        "branches": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "commits": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fullHistory": {
+          "type": "boolean"
+        },
+        "pullRequestRefs": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "tags": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "commits",
+        "branches",
+        "tags",
+        "pullRequestRefs",
+        "fullHistory"
+      ],
+      "type": "object"
+    },
+    "decisions": {
+      "additionalProperties": false,
+      "properties": {
+        "applied": {
+          "items": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "type": "string"
+                  },
+                  "finding": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "kind": {
+                    "const": "false_positive",
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "rule": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "finding",
+                  "rule",
+                  "path",
+                  "reason",
+                  "by"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "type": "string"
+                  },
+                  "decision": {
+                    "enum": [
+                      "internal",
+                      "public"
+                    ],
+                    "type": "string"
+                  },
+                  "host": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "host",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "host",
+                  "decision",
+                  "reason",
+                  "by"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "type": "string"
+                  },
+                  "check": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "override",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "pass",
+                      "fail"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "check",
+                  "status",
+                  "reason",
+                  "by"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "stale": {
+          "items": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "type": "string"
+                  },
+                  "finding": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "kind": {
+                    "const": "false_positive",
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "rule": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "finding",
+                  "rule",
+                  "path",
+                  "reason",
+                  "by"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "type": "string"
+                  },
+                  "decision": {
+                    "enum": [
+                      "internal",
+                      "public"
+                    ],
+                    "type": "string"
+                  },
+                  "host": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "host",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "host",
+                  "decision",
+                  "reason",
+                  "by"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "type": "string"
+                  },
+                  "check": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "override",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "pass",
+                      "fail"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "check",
+                  "status",
+                  "reason",
+                  "by"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "type": "array"
+        },
+        "suggested": {
+          "items": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "type": "string"
+                  },
+                  "finding": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "kind": {
+                    "const": "false_positive",
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "rule": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "finding",
+                  "rule",
+                  "path",
+                  "reason",
+                  "by"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "type": "string"
+                  },
+                  "decision": {
+                    "enum": [
+                      "internal",
+                      "public"
+                    ],
+                    "type": "string"
+                  },
+                  "host": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "host",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "host",
+                  "decision",
+                  "reason",
+                  "by"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "type": "string"
+                  },
+                  "check": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "override",
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "pass",
+                      "fail"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "check",
+                  "status",
+                  "reason",
+                  "by"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "applied",
+        "suggested",
+        "stale"
+      ],
+      "type": "object"
+    },
+    "findings": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "commit": {
+            "pattern": "^[0-9a-f]{40}$",
+            "type": "string"
+          },
+          "dismissed": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "by": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "false_positive",
+                      "host"
+                    ],
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "reason",
+                  "by"
+                ],
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fingerprint": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "host": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "pattern": "^F[0-9]{4,}$",
+            "type": "string"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "location": {
+            "enum": [
+              "head",
+              "history_only",
+              "pr_ref_only"
+            ],
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "preview": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rule": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "sensitiveContent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "check",
+          "rule",
+          "path",
+          "line",
+          "commit",
+          "location",
+          "preview",
+          "sensitiveContent",
+          "host",
+          "fingerprint",
+          "dismissed"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "fingerprint": {
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "hosts": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "flagged": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "host": {
+                    "type": "string"
+                  },
+                  "occurrences": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "host",
+                  "occurrences",
+                  "reason"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "ignored": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "skim": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "host": {
+                    "type": "string"
+                  },
+                  "occurrences": {
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "host",
+                  "occurrences"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "flagged",
+            "skim",
+            "ignored"
+          ],
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "inputs": {
+      "additionalProperties": false,
+      "properties": {
+        "decisions": {
+          "anyOf": [
+            {
+              "pattern": "^sha256:[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "decisions"
+      ],
+      "type": "object"
+    },
+    "notCovered": {
+      "items": {
+        "enum": [
+          "prerequisites",
+          "benefits",
+          "risks",
+          "questions",
+          "code-review",
+          "code-analysis",
+          "licensing",
+          "commit-history",
+          "hygiene",
+          "metadata",
+          "repository-details",
+          "additional-notes",
+          "sign-off",
+          "flipping-the-switch",
+          "tracking"
+        ],
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "platform": {
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "pullRequests": {
+          "anyOf": [
+            {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "topics": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "available",
+        "reason",
+        "topics",
+        "pullRequests"
+      ],
+      "type": "object"
+    },
+    "remediation": {
+      "type": "null"
+    },
+    "schema": {
+      "const": "outbounder-report/v1",
+      "type": "string"
+    },
+    "subject": {
+      "additionalProperties": false,
+      "properties": {
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "head": {
+          "pattern": "^[0-9a-f]{40}$",
+          "type": "string"
+        },
+        "repo": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tier": {
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "repo",
+        "head",
+        "branch",
+        "tier"
+      ],
+      "type": "object"
+    },
+    "summary": {
+      "additionalProperties": false,
+      "properties": {
+        "blocking": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "couldntCheck": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fail": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "needsPerson": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pass": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "result": {
+          "enum": [
+            "clear",
+            "blocked"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "result",
+        "blocking",
+        "pass",
+        "fail",
+        "needsPerson",
+        "couldntCheck"
+      ],
+      "type": "object"
+    },
+    "tool": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "const": "outbounder",
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "type": "object"
+    },
+    "versions": {
+      "additionalProperties": false,
+      "properties": {
+        "codejsonCore": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "gitleaks": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "gitleaksPinned": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "impoliteWords": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "linguist": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "publicSuffixList": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rules": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "rules",
+        "gitleaks",
+        "gitleaksPinned",
+        "codejsonCore",
+        "linguist",
+        "publicSuffixList",
+        "impoliteWords"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema",
+    "tool",
+    "versions",
+    "subject",
+    "coverage",
+    "platform",
+    "inputs",
+    "summary",
+    "checks",
+    "findings",
+    "hosts",
+    "remediation",
+    "decisions",
+    "notCovered",
+    "fingerprint"
+  ],
+  "title": "outbounder report",
+  "type": "object"
+}

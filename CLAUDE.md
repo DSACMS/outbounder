@@ -79,6 +79,22 @@ chunk NN: <short title>
 
 **No AI or LLM calls** anywhere in this tool.
 
+## Write lean code
+
+Write the least code that does the job correctly and reads clearly. A line has to earn its place: if deleting it changes no behavior, no test and no reader's understanding, delete it.
+
+- **Fix bugs you can see coming.** If you know something will cause a bug later (a wrong result, a crash, a silent mismatch), add the guard or fix now, even if it costs lines. This beats every other rule in this section.
+- **Validate at the edges, trust the inside.** Check input where it enters: CLI arguments, files, git and gitleaks output, API responses. Don't re-check what the types or an earlier step already guarantee.
+- **Use what exists before writing your own.** Reach for Node, commander or zod first. Write custom code only when the spec needs behavior they can't give, and say why in one line.
+- **Build for this chunk, not for later ones.** No options, parameters, layers or helpers "for when we need them." Pull out a helper when it's used more than once _and_ its name says more than its body.
+- **Handle errors that can happen.** No try/catch around code that can't throw, and no fallbacks for states that can't occur.
+- **Comments say why, not what.** Don't restate the code. Add a doc comment only when the name and types don't say enough.
+- **Keep control flow flat.** Use early returns. No nested ternaries, and no clever one-liners that need a second read.
+- **Efficient by default, not by trickery.** Pick the obviously right structure (a Map lookup, not a nested loop). Don't make code harder to read for speed nobody measured.
+- **Lean tests too.** Use table tests (`it.each`) instead of copy-pasted cases. Test behavior, not every permutation.
+
+The rules in the section above always win over brevity.
+
 ## Test-data safety
 
 **Never write realistic secrets or PII as literals** anywhere: source, tests or fixtures. Build them at runtime from pieces using `test/helpers/fake-data.ts`. GitHub push protection and secret scanners would otherwise flag this repo.

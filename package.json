@@ -17,10 +17,11 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "sync-rules": "node -e \"console.error('sync-rules arrives in chunk 03.'); process.exit(1)\"",
-    "gen-schema": "node -e \"console.error('gen-schema arrives in chunk 01.'); process.exit(1)\""
+    "gen-schema": "node scripts/gen-report-schema.ts"
   },
   "dependencies": {
-    "commander": "15.1.0"
+    "commander": "15.1.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "26.6.11",

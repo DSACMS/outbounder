@@ -12,6 +12,3 @@ export const processIo: CliIo = {
     process.stderr.write(text);
   },
 };
-
-/** Couldn't run: bad arguments, an unsupported tier, and so on (§5.8). */
-export const EXIT_COULDNT_RUN = 2;

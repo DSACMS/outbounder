@@ -1,6 +1,6 @@
 import type { Command } from "commander";
 import type { CliIo } from "../io.ts";
-import { EXIT_COULDNT_RUN } from "../io.ts";
+import { EXIT_CODES } from "../../core/summary.ts";
 
 const SUPPORTED_TIER = 1;
 
@@ -53,11 +53,11 @@ export function registerCheckCommand(
       const tier = parseTier(options.tier);
       if (!tier.ok) {
         io.err(`${tier.message}\n`);
-        setExitCode(EXIT_COULDNT_RUN);
+        setExitCode(EXIT_CODES.couldntRun);
         return;
       }
       // Temporary until chunk 02 (acquire) and chunk 06 (the real pipeline).
       io.err("Checks aren't built yet.\n");
-      setExitCode(EXIT_COULDNT_RUN);
+      setExitCode(EXIT_CODES.couldntRun);
     });
 }

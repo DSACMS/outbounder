@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { Command, CommanderError } from "commander";
 import { registerCheckCommand } from "./commands/check.ts";
 import type { CliIo } from "./io.ts";
-import { EXIT_COULDNT_RUN, processIo } from "./io.ts";
+import { processIo } from "./io.ts";
+import { EXIT_CODES } from "../core/summary.ts";
 
 /**
  * Reads the version from package.json. The relative path is the same from
@@ -47,7 +48,7 @@ export async function main(
   } catch (error) {
     if (error instanceof CommanderError) {
       // --version and --help exit 0. Every other parse error is bad arguments.
-      return error.exitCode === 0 ? 0 : EXIT_COULDNT_RUN;
+      return error.exitCode === 0 ? 0 : EXIT_CODES.couldntRun;
     }
     throw error;
   }
