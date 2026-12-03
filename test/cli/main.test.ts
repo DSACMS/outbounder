@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { main } from "../../src/cli/main.ts";
+import { createFixtureRepo } from "../helpers/fixture-repo.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -49,11 +50,30 @@ describe("outbounder CLI", () => {
     );
   });
 
-  it("exits 2 with the stub message for --tier 1", async () => {
-    const result = await run("check", ".", "--tier", "1");
+  it("acquires a local repo and prints its facts for --tier 1", async () => {
+    const repo = await createFixtureRepo({
+      commits: [{ id: "a", message: "a", files: { "a.txt": "a\n" } }],
+      branches: { main: "a" },
+      checkout: { branch: "main" },
+    });
+    try {
+      const result = await run("check", repo.path, "--tier", "1");
+      expect(result).toEqual({
+        code: 0,
+        out: `Local repo with no GitHub origin at ${repo.shas.a?.slice(0, 12)} (main): commits 1, branches 1, tags 0, old pull requests 0\n`,
+        err: "",
+      });
+    } finally {
+      await repo.cleanup();
+    }
+  });
+
+  it("exits 2 for a target it can't use", async () => {
+    const result = await run("check", "not/a/target", "--tier", "1");
     expect(result.code).toBe(2);
-    expect(result.err).toBe("Checks aren't built yet.\n");
-    expect(result.out).toBe("");
+    expect(result.err).toContain(
+      "isn't a folder on this computer or a GitHub repo",
+    );
   });
 
   it("exits 2 when check has no target", async () => {

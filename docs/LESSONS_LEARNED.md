@@ -58,6 +58,16 @@ If a new finding is close to an existing entry, update that entry instead of add
 - **Why it matters:** This is the same rule as the README entry above. The contributors workflow depends on these markers, so the agent must not "fix" them.
 - **What to do:** Leave the markers as they are when editing COMMUNITY.md.
 
+## git
+
+### With isolated config, git looks up the hostname whenever it writes a reflog
+
+- **Found in:** chunk 02
+- **Status:** Applies
+- **What happens:** With `GIT_CONFIG_GLOBAL` pointing at an empty file, git has no `user.email`. Any command that writes a reflog (`checkout`, `update-ref` in a non-bare repo, `worktree add`, …) then guesses an identity from the machine's hostname with a DNS lookup. On macOS that lookup can block for 5 seconds or more, and the guessed email ends up in the reflog.
+- **Why it matters:** Runs hang or time out with no error. In tests it looks like a flaky timeout that only shows up when several test files run in parallel.
+- **What to do:** Keep `user.name` and `user.email` in the fixed settings in `src/git/exec.ts`. Any other code that runs git with isolated config needs the same.
+
 ## gitleaks
 
 ### repo-scaffolder's gitleaks config can let leaks through
@@ -77,6 +87,14 @@ If a new finding is close to an existing entry, update that entry instead of add
 - **What happens:** For a repo with no topics, the REST API (`GET /repos/{owner}/{repo}`) returns `"topics": []`, but `gh repo view --json repositoryTopics` returns `null`.
 - **Why it matters:** The GitHub client (chunk 08) uses the REST API. Code that copies the `gh` output shape could treat "no topics" as "unavailable" and turn `codejson.tags` into "Couldn't check."
 - **What to do:** Treat an empty or missing topic list as zero topics, not as a failure.
+
+### A GitHub mirror clone includes synthetic merge refs
+
+- **Found in:** chunk 02
+- **Status:** Applies
+- **What happens:** `git clone --mirror` from GitHub fetches `refs/pull/N/merge` as well as `refs/pull/N/head`. The merge refs point at test-merge commits GitHub creates itself. `octocat/Hello-World` has about 2,300 head refs and 1,900 merge refs. The local fetch command the tool suggests (`+refs/pull/*/head:refs/remotes/origin/pull/*`) brings in head refs only.
+- **Why it matters:** `rev-list --all` counts the synthetic merge commits, so the same repo reports a different commit count, and a different report fingerprint, when checked from GitHub than from a local copy with PR refs fetched.
+- **What to do:** Decide in chunk 09 whether to drop the merge refs from the mirror or leave them out of every `--all` walk. Don't count them as PR refs.
 
 ## Naming and packaging
 
