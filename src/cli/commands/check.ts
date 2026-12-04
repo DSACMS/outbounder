@@ -1,12 +1,21 @@
 import type { Command } from "commander";
 import type { CliIo } from "../io.ts";
-import { formatCount } from "../../core/format.ts";
-import { EXIT_CODES } from "../../core/summary.ts";
+import type { CheckInput } from "../../core/report.ts";
+import { buildReport } from "../../core/report.ts";
+import { EXIT_CODES, exitCodeFor } from "../../core/summary.ts";
+import type { ChecklistSectionId, Report } from "../../core/types.ts";
+import { CHECKLIST_SECTION_IDS } from "../../core/types.ts";
 import { acquire, AcquireError } from "../../git/acquire.ts";
 import { GitError } from "../../git/exec.ts";
-import type { RepoFacts } from "../../git/repo.ts";
+import type { Target } from "../../git/target.ts";
 import { parseTarget } from "../../git/target.ts";
 import { findGitHubToken } from "../../github/token.ts";
+import { activeRules, evaluateHygiene } from "../../hygiene/evaluate.ts";
+import type { WrittenOutputs } from "../../render/report-writer.ts";
+import { writeOutputs } from "../../render/report-writer.ts";
+import { renderTerminal } from "../../render/terminal.ts";
+import type { TierRules } from "../../rules/load.ts";
+import { loadTierRules } from "../../rules/load.ts";
 import { withRunDir } from "../../run/tempdir.ts";
 
 const SUPPORTED_TIER = 1;
@@ -36,25 +45,96 @@ export function parseTier(raw: string | undefined): TierResult {
   return { ok: true, tier };
 }
 
-/** One line of repo facts. Temporary until chunk 06 prints real results. */
-function describeFacts(facts: RepoFacts): string {
-  const where = facts.origin ?? "Local repo with no GitHub origin";
-  const branch = facts.branch ?? "detached";
-  return (
-    `${where} at ${facts.headSha.slice(0, 12)} (${branch}): ` +
-    `commits ${formatCount(facts.commitCount)}, branches ${formatCount(facts.branches)}, ` +
-    `tags ${formatCount(facts.tags)}, old pull requests ${formatCount(facts.pullRequestRefs)}`
-  );
+/** The checklist sections this version fills in. Later chunks add theirs. */
+const COVERED_SECTIONS: readonly ChecklistSectionId[] = ["hygiene"];
+
+function hygieneCrashed(rules: TierRules, error: unknown): CheckInput[] {
+  const detail = error instanceof Error ? error.message : String(error);
+  return activeRules(rules.rules).map(({ checkId, title, level }) => ({
+    id: checkId,
+    section: "hygiene",
+    title,
+    level,
+    status: "couldnt_check",
+    message: `outbounder hit an internal error while checking this: ${detail}`,
+    fix: null,
+    legacy: null,
+    override: null,
+  }));
+}
+
+/** Runs the pipeline in BUILD_PLAN §3.3 with the modules built so far. */
+async function runCheck(
+  target: Target,
+  tier: number,
+  options: { allowPartial: boolean; version: string },
+): Promise<{ report: Report; rules: TierRules }> {
+  const rules = loadTierRules(1);
+  const token = target.kind === "github" ? await findGitHubToken() : null;
+  return withRunDir(async (runDir) => {
+    const repo = await acquire(target, runDir, {
+      allowPartial: options.allowPartial,
+      token,
+    });
+    const checks = await evaluateHygiene(repo, rules.rules).catch(
+      (error: unknown) => hygieneCrashed(rules, error),
+    );
+    const { facts } = repo;
+    const report = buildReport({
+      tool: { name: "outbounder", version: options.version },
+      versions: {
+        rules: rules.rulesVersion,
+        gitleaks: null,
+        gitleaksPinned: null,
+        codejsonCore: null,
+        linguist: null,
+        publicSuffixList: null,
+        impoliteWords: null,
+      },
+      subject: {
+        repo: facts.origin,
+        head: facts.headSha,
+        branch: facts.branch,
+        tier,
+      },
+      coverage: {
+        commits: facts.commitCount,
+        branches: facts.branches,
+        tags: facts.tags,
+        pullRequestRefs: facts.pullRequestRefs,
+        fullHistory: repo.fullHistory,
+      },
+      platform: {
+        available: false,
+        reason: "This version doesn't read GitHub yet.",
+        topics: null,
+        pullRequests: null,
+      },
+      inputs: { decisions: null },
+      checks,
+      findings: [],
+      hosts: null,
+      remediation: null,
+      decisions: { applied: [], suggested: [], stale: [] },
+      notCovered: CHECKLIST_SECTION_IDS.filter(
+        (id) => !COVERED_SECTIONS.includes(id),
+      ),
+    });
+    return { report, rules };
+  });
 }
 
 interface CheckOptions {
   tier?: string;
+  out: string;
+  allowPartial: boolean;
 }
 
 export function registerCheckCommand(
   program: Command,
   io: CliIo,
   setExitCode: (code: number) => void,
+  version: string,
 ): void {
   program
     .command("check")
@@ -66,6 +146,16 @@ export function registerCheckCommand(
     .option(
       "--tier <n>",
       `the checklist tier to review against (this version supports ${SUPPORTED_TIER})`,
+    )
+    .option(
+      "--out <dir>",
+      "the folder for checklist.md and report.json",
+      "./outbounder-review",
+    )
+    .option(
+      "--allow-partial",
+      "run even when the local copy is a shallow or partial clone; history checks show Couldn't check",
+      false,
     )
     .action(async (rawTarget: string, options: CheckOptions) => {
       const tier = parseTier(options.tier);
@@ -80,23 +170,35 @@ export function registerCheckCommand(
         setExitCode(EXIT_CODES.couldntRun);
         return;
       }
-      const { target } = parsed;
+
+      let result: { report: Report; rules: TierRules };
       try {
-        const token = target.kind === "github" ? await findGitHubToken() : null;
-        // Temporary until chunk 06 runs the real pipeline.
-        const line = await withRunDir(async (runDir) =>
-          describeFacts(
-            (await acquire(target, runDir, { allowPartial: false, token }))
-              .facts,
-          ),
-        );
-        io.out(`${line}\n`);
+        result = await runCheck(parsed.target, tier.tier, {
+          allowPartial: options.allowPartial,
+          version,
+        });
       } catch (error) {
         if (!(error instanceof AcquireError || error instanceof GitError)) {
           throw error;
         }
         io.err(`${error.message}\n`);
         setExitCode(EXIT_CODES.couldntRun);
+        return;
       }
+
+      let outputs: WrittenOutputs;
+      try {
+        outputs = await writeOutputs(options.out, result.report, result.rules);
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code === undefined) throw error;
+        io.err(
+          `Couldn't write the results to ${options.out} (${code}). Check that the folder can be written to, or pick another one with --out.\n`,
+        );
+        setExitCode(EXIT_CODES.couldntRun);
+        return;
+      }
+      io.out(renderTerminal(result.report, outputs, io.color));
+      setExitCode(exitCodeFor(result.report.summary.result));
     });
 }

@@ -1,0 +1,921 @@
+{
+  "checks": [
+    {
+      "findings": [],
+      "fix": {
+        "file": "COMMUNITY.md",
+        "snippet": "## Project Members \n<!-- TODO: Who are the points of contact in your project who are responsible/accountable for the project? This can often be an engineering or design manager or leader, who may or may not be the primary maintainers of the project. \n Roles to include, but not limited to: Project Owner, Technical Lead, Developers/Contributors, Community Manager, Security Team, Policy Advisor, Contracting Officer's Representative, Compliance Officer, Procurement Officer --> \n\n{{ cookiecutter.project_repo_name }} is supported by a dedicated team of individuals fulfilling various roles to ensure its success, security, and alignment with government standards and agency goals.\n\n| Role   | Name    | Affiliation    |\n| :----- | :------ | :------------- |\n| {role} | {names} | {affiliations} |\n",
+        "steps": [
+          "Create COMMUNITY.md at the top of the repo, with the section below."
+        ],
+        "summary": "Create COMMUNITY.md."
+      },
+      "id": "hygiene.community-contains-table-of-project-members",
+      "legacy": {
+        "verdict": "pass"
+      },
+      "level": "blocking",
+      "message": "COMMUNITY.md is missing.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "COMMUNITY.md has a Project Members section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "COMMUNITY.md",
+        "snippet": null,
+        "steps": [
+          "Create COMMUNITY.md at the top of the repo."
+        ],
+        "summary": "Create COMMUNITY.md."
+      },
+      "id": "hygiene.community-file-exists",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "blocking",
+      "message": "COMMUNITY.md is missing.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "COMMUNITY.md exists"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "CONTRIBUTING.md",
+        "snippet": "### Building Dependencies \n<!--- TODO: This step is often skipped, so don't forget to include the steps needed to install on your platform. If you project can be multi-platform, this is an excellent place for first time contributors to send patches!-->\n",
+        "steps": [
+          "In CONTRIBUTING.md, write the Building Dependencies section under its heading (line 6). The template below says what belongs there."
+        ],
+        "summary": "Fill in the Building Dependencies section in CONTRIBUTING.md."
+      },
+      "id": "hygiene.contributing-contains-building-dependencies",
+      "legacy": {
+        "verdict": "pass"
+      },
+      "level": "blocking",
+      "message": "The Building Dependencies section has a heading but nothing under it.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "CONTRIBUTING.md has a Building Dependencies section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "CONTRIBUTING.md",
+        "snippet": "### Building the Project \n<!--- TODO: Be sure to include build scripts and instructions, not just the source code itself! -->\n",
+        "steps": [
+          "Add the section below to CONTRIBUTING.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `### Building the Project` section to CONTRIBUTING.md."
+      },
+      "id": "hygiene.contributing-contains-building-the-project",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "blocking",
+      "message": "Add a `### Building the Project` section to CONTRIBUTING.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "CONTRIBUTING.md has a Building the Project section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "CONTRIBUTING.md",
+        "snippet": "### Coding Style and Linters \n<!--- TODO: HIGHLY ENCOURAGED. Specific tools will vary between different languages/frameworks (e.g. Black for python, eslint for JavaScript, etc...)\n1. Mention any style guides you adhere to (e.g. pep8, etc...)\n2. Mention any linters your project uses (e.g. flake8, jslint, etc...)\n3. Mention any naming conventions your project uses (e.g. Semantic Versioning, CamelCasing, etc...)\n4. Mention any other content guidelines the project adheres to (e.g. plainlanguage.gov, etc...)\n-->\n",
+        "steps": [
+          "Add the section below to CONTRIBUTING.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `### Coding Style and Linters` section to CONTRIBUTING.md."
+      },
+      "id": "hygiene.contributing-contains-coding-style-and-linters",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `### Coding Style and Linters` section to CONTRIBUTING.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "CONTRIBUTING.md has a Coding Style and Linters section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "CONTRIBUTING.md",
+        "snippet": "## Documentation \n<!-- TODO: Documentation Example \nWe also welcome improvements to the project documentation or to the existing docs. Please file an [issue](https://github.com/{{ cookiecutter.project_org }}/{{ cookiecutter.project_repo_name }}/issues).\n -->\n",
+        "steps": [
+          "Add the section below to CONTRIBUTING.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Documentation` section to CONTRIBUTING.md."
+      },
+      "id": "hygiene.contributing-contains-documentation",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `## Documentation` section to CONTRIBUTING.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "CONTRIBUTING.md has a Documentation section"
+    },
+    {
+      "findings": [],
+      "fix": null,
+      "id": "hygiene.contributing-contains-getting-started",
+      "legacy": {
+        "verdict": "pass"
+      },
+      "level": "blocking",
+      "message": null,
+      "override": null,
+      "section": "hygiene",
+      "status": "pass",
+      "title": "CONTRIBUTING.md has a Getting Started section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "CONTRIBUTING.md",
+        "snippet": "We're so thankful you're considering contributing to an [open source project of the U.S. government](https://code.gov/)! If you're unsure about anything, just ask -- or submit the issue or pull request anyway. The worst that can happen is you'll be politely asked to change something. We appreciate all friendly contributions.\n \n We encourage you to read this project's CONTRIBUTING policy (you are here), its [LICENSE](LICENSE.md), and its [README](README.md).\n",
+        "steps": [
+          "Add the section below to CONTRIBUTING.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## How to Contribute` section to CONTRIBUTING.md."
+      },
+      "id": "hygiene.contributing-contains-how-to-contribute",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `## How to Contribute` section to CONTRIBUTING.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "CONTRIBUTING.md has a How to Contribute section"
+    },
+    {
+      "findings": [],
+      "fix": null,
+      "id": "hygiene.contributing-contains-open-source-policy",
+      "legacy": {
+        "verdict": "pass"
+      },
+      "level": "blocking",
+      "message": null,
+      "override": null,
+      "section": "hygiene",
+      "status": "pass",
+      "title": "CONTRIBUTING.md has an Open Source Policy section"
+    },
+    {
+      "findings": [],
+      "fix": null,
+      "id": "hygiene.contributing-contains-policies",
+      "legacy": {
+        "verdict": "pass"
+      },
+      "level": "blocking",
+      "message": null,
+      "override": null,
+      "section": "hygiene",
+      "status": "pass",
+      "title": "CONTRIBUTING.md has a Policies section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "CONTRIBUTING.md",
+        "snippet": "## Public Domain \nThis project is in the public domain within the United States, and copyright and related rights in the work worldwide are waived through the [CC0 1.0 Universal public domain dedication](https://creativecommons.org/publicdomain/zero/1.0/) as indicated in [LICENSE](LICENSE).\n All contributions to this project will be released under the CC0 dedication. By submitting a pull request or issue, you are agreeing to comply with this waiver of copyright interest.\n",
+        "steps": [
+          "Add the section below to CONTRIBUTING.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Public Domain` section to CONTRIBUTING.md."
+      },
+      "id": "hygiene.contributing-contains-public-domain",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "blocking",
+      "message": "Add a `## Public Domain` section to CONTRIBUTING.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "CONTRIBUTING.md has a Public Domain section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "CONTRIBUTING.md",
+        "snippet": "### Security and Responsible Disclosure Policy \n*Submit a vulnerability:* Vulnerability reports can be submitted through [Bugcrowd](https://bugcrowd.com/cms-vdp). Reports may be submitted anonymously. If you share contact information, we will acknowledge receipt of your report within 3 business days.\n For more information about our Security, Vulnerability, and Responsible Disclosure Policies, see [SECURITY.md](SECURITY.md).\n",
+        "steps": [
+          "Add the section below to CONTRIBUTING.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `### Security and Responsible Disclosure Policy` section to CONTRIBUTING.md."
+      },
+      "id": "hygiene.contributing-contains-security-and-responsible-disclosure-policy",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "blocking",
+      "message": "Add a `### Security and Responsible Disclosure Policy` section to CONTRIBUTING.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "CONTRIBUTING.md has a Security and Responsible Disclosure Policy section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "CONTRIBUTING.md",
+        "snippet": "### Testing Conventions \n<!--- TODO: Discuss where tests can be found, how they are run, and what kind of tests/coverage strategy and goals the project has. -->\n",
+        "steps": [
+          "Add the section below to CONTRIBUTING.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `### Testing Conventions` section to CONTRIBUTING.md."
+      },
+      "id": "hygiene.contributing-contains-testing-conventions",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `### Testing Conventions` section to CONTRIBUTING.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "CONTRIBUTING.md has a Testing Conventions section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "CONTRIBUTING.md",
+        "snippet": "### Workflow and Branching \n<!--- TODO: Workflow Example\nWe follow the [GitHub Flow Workflow](https://guides.github.com/introduction/flow/)\n1.  Fork the project\n2.  Check out the `main` branch\n3.  Create a feature branch\n4.  Write code and tests for your change\n5.  From your branch, make a pull request against `{{ cookiecutter.project_org }}/{{ cookiecutter.project_repo_name }}/main`\n6.  Work with repo maintainers to get your change reviewed\n7.  Wait for your change to be pulled into `{{ cookiecutter.project_org }}/{{ cookiecutter.project_repo_name }}/main`\n8.  Delete your feature branch\n-->\n",
+        "steps": [
+          "Add the section below to CONTRIBUTING.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `### Workflow and Branching` section to CONTRIBUTING.md."
+      },
+      "id": "hygiene.contributing-contains-workflow-and-branching",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `### Workflow and Branching` section to CONTRIBUTING.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "CONTRIBUTING.md has a Workflow and Branching section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "CONTRIBUTING.md",
+        "snippet": "### Writing Issues \n<!--- TODO: Example Issue Guides\n When creating an issue please try to adhere to the following format:\n module-name: One line summary of the issue (less than 72 characters)\n ### Expected behavior\n As concisely as possible, describe the expected behavior.\n ### Actual behavior\n As concisely as possible, describe the observed behavior.\n ### Steps to reproduce the behavior\n List all relevant steps to reproduce the observed behavior.\n see our .github/ISSUE_TEMPLATE.md for more examples.\n -->\n",
+        "steps": [
+          "Add the section below to CONTRIBUTING.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `### Writing Issues` section to CONTRIBUTING.md."
+      },
+      "id": "hygiene.contributing-contains-writing-issues",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "blocking",
+      "message": "Add a `### Writing Issues` section to CONTRIBUTING.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "CONTRIBUTING.md has a Writing Issues section"
+    },
+    {
+      "findings": [],
+      "fix": null,
+      "id": "hygiene.contributing-file-exists",
+      "legacy": {
+        "verdict": "pass"
+      },
+      "level": "warning",
+      "message": null,
+      "override": null,
+      "section": "hygiene",
+      "status": "pass",
+      "title": "CONTRIBUTING.md exists"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "LICENSE",
+        "snippet": "# License \nRemove this line and attach the license that is being used for this project. For helping choosing a license, visit this website: https://choosealicense.com/\n",
+        "steps": [
+          "Create LICENSE at the top of the repo, with the section below."
+        ],
+        "summary": "Create LICENSE."
+      },
+      "id": "hygiene.license-contains-license",
+      "legacy": {
+        "verdict": "pass"
+      },
+      "level": "blocking",
+      "message": "LICENSE is missing.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "LICENSE includes \"license\""
+    },
+    {
+      "findings": [],
+      "fix": null,
+      "id": "hygiene.license-file-exists",
+      "legacy": {
+        "verdict": "pass"
+      },
+      "level": "blocking",
+      "message": null,
+      "override": null,
+      "section": "hygiene",
+      "status": "pass",
+      "title": "LICENSE exists"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## About the Project \n<!-- This should be a longer-form description of the project. It can include history, background, details, problem statements, links to design documents or other supporting materials, or any other information/context that a user or contributor might be interested in. -->\n",
+        "steps": [
+          "In README.md, write the About the Project section under its heading (line 4). The template below says what belongs there."
+        ],
+        "summary": "Fill in the About the Project section in README.md."
+      },
+      "id": "hygiene.readme-contains-about-the-project",
+      "legacy": {
+        "verdict": "pass"
+      },
+      "level": "blocking",
+      "message": "The About the Project section has a heading but nothing under it.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has an About the Project section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## Agency Mission \n<!-- Provide the mission of the agency and how this project aligns. -->\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Agency Mission` section to README.md."
+      },
+      "id": "hygiene.readme-contains-agency-mission",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `## Agency Mission` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has an Agency Mission section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## Branching Model \n <!-- TODO - with example below:\n This project follows [trunk-based development](https://trunkbaseddevelopment.com/), which means:\n\n* Make small changes in [short-lived feature branches](https://trunkbaseddevelopment.com/short-lived-feature-branches/) and merge to `main` frequently.\n* Be open to submitting multiple small pull requests for a single ticket (i.e. reference the same ticket across multiple pull requests).\n* Treat each change you merge to `main` as immediately deployable to production. Do not merge changes that depend on subsequent changes you plan to make, even if you plan to make those changes shortly.\n* Ticket any unfinished or partially finished work.\n* Tests should be written for changes introduced, and adhere to the text percentage threshold determined by the project.\n\nThis project uses **continuous deployment** using [Github Actions](https://github.com/features/actions) which is configured in the [./github/workflows](.github/workflows) directory.\n\nPull-requests are merged to `main` and the changes are immediately deployed to the development environment. Releases are created to push changes to production.-->\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Branching Model` section to README.md."
+      },
+      "id": "hygiene.readme-contains-branching-model",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `## Branching Model` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Branching Model section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## Codeowners \n The contents of this repository are managed by {responsible organization(s)}. Those responsible for the code and documentation in this repository can be found in [COMMUNITY.md](COMMUNITY.md).\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Codeowners` section to README.md."
+      },
+      "id": "hygiene.readme-contains-codeowners",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `## Codeowners` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Codeowners section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## Coding Style and Linters \n<!-- TODO - Add the repo's linting and code style guidelines --> \n Each application has its own linting and testing guidelines. Lint and code tests are run on each commit, so linters and tests should be run locally before commiting.\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Coding Style and Linters` section to README.md."
+      },
+      "id": "hygiene.readme-contains-coding-style-and-linters",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `## Coding Style and Linters` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Coding Style and Linters section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## Community \nThe {name_of_project_here} team is taking a community-first and open source approach to the product development of this tool. We believe government software should be made in the open and be built and licensed such that anyone can download the code, run it themselves without paying money to third parties or using proprietary software, and use it as they will.\n\nWe know that we can learn from a wide variety of communities, including those who will use or will be impacted by the tool, who are experts in technology, or who have experience with similar technologies deployed in other spaces. We are dedicated to creating forums for continuous conversation and feedback to help shape the design and development of the tool.\n\nWe also recognize capacity building as a key part of involving a diverse open source community. We are doing our best to use accessible language, provide technical and process documents, and offer support to community members with a wide variety of backgrounds and skillsets.\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Community` section to README.md."
+      },
+      "id": "hygiene.readme-contains-community",
+      "legacy": {
+        "verdict": "pass"
+      },
+      "level": "warning",
+      "message": "Add a `## Community` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Community section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## Community Guidelines \nPrinciples and guidelines for participating in our open source community are can be found in [COMMUNITY.md](COMMUNITY.md). Please read them before joining or starting a conversation in this repo or one of the channels listed below. All community members and participants are expected to adhere to the community guidelines and code of conduct when participating in community spaces including: code repositories, communication channels and venues, and events.\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Community Guidelines` section to README.md."
+      },
+      "id": "hygiene.readme-contains-community-guidelines",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `## Community Guidelines` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Community Guidelines section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## Contributing \nThank you for considering contributing to an Open Source project of the US Government! For more information about our contribution guidelines, see [CONTRIBUTING.md](CONTRIBUTING.md).\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Contributing` section to README.md."
+      },
+      "id": "hygiene.readme-contains-contributing",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `## Contributing` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Contributing section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": null,
+        "steps": [
+          "In README.md, move the Core Team section (line 8) out of the comment it's in.",
+          "Fill it in with details about this project."
+        ],
+        "summary": "Move the Core Team section out of the comment in README.md."
+      },
+      "id": "hygiene.readme-contains-core-team",
+      "legacy": {
+        "verdict": "pass"
+      },
+      "level": "blocking",
+      "message": "The Core Team section is inside a comment, so readers can't see it. Move it out of the comment and fill it in.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Core Team section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## Development and Software Delivery Lifecycle \nThe following guide is for members of the project team who have access to the repository as well as code contributors. The main difference between internal and external contributions is that external contributors will need to fork the project and will not be able to merge their own pull requests. For more information on contributing, see: [CONTRIBUTING.md](./CONTRIBUTING.md).\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Development and Software Delivery Lifecycle` section to README.md."
+      },
+      "id": "hygiene.readme-contains-development-and-software-delivery-lifecycle",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `## Development and Software Delivery Lifecycle` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Development and Software Delivery Lifecycle section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## Documentation Index \n<!-- TODO: This is a like a 'table of contents' for your documentation. Tier 0/1 projects with simple README.md files without many sections may or may not need this, but it is still extremely helpful to provide 'bookmark' or 'anchor' links to specific sections of your file to be referenced in tickets, docs, or other communication channels. --> \n **{list of .md at top directory and descriptions}**\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Documentation Index` section to README.md."
+      },
+      "id": "hygiene.readme-contains-documentation-index",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `## Documentation Index` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Documentation Index section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": null,
+        "steps": [
+          "In README.md, replace `{contact_email}` in the Feedback section (line 12) with details about this project."
+        ],
+        "summary": "Replace the template text in the Feedback section of README.md."
+      },
+      "id": "hygiene.readme-contains-feedback",
+      "legacy": {
+        "verdict": "pass"
+      },
+      "level": "warning",
+      "message": "Replace the template text in the Feedback section: `{contact_email}`.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Feedback section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## Glossary \nInformation about terminology and acronyms used in this documentation may be found in [GLOSSARY.md](GLOSSARY.md).\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Glossary` section to README.md."
+      },
+      "id": "hygiene.readme-contains-glossary",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `## Glossary` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Glossary section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## Local Development \n<!--- TODO - with example below: \nThis project is monorepo with several apps. Please see the [api](./api/README.md) and [frontend](./frontend/README.md) READMEs for information on spinning up those projects locally. Also see the project [documentation](./documentation) for more info. -->\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Local Development` section to README.md."
+      },
+      "id": "hygiene.readme-contains-local-development",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `## Local Development` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Local Development section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "### Open Source Policy \nWe adhere to the [CMS Open Source Policy](https://github.com/CMSGov/cms-open-source-policy). If you have any questions, just [shoot us an email](mailto:opensource@cms.hhs.gov).\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `### Open Source Policy` section to README.md."
+      },
+      "id": "hygiene.readme-contains-open-source-policy",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "blocking",
+      "message": "Add a `### Open Source Policy` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has an Open Source Policy section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## Policies\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Policies` section to README.md."
+      },
+      "id": "hygiene.readme-contains-policies",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "blocking",
+      "message": "Add a `## Policies` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Policies section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## Project Mission \n<!-- Provide the core mission and objectives driving this project. -->\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Project Mission` section to README.md."
+      },
+      "id": "hygiene.readme-contains-project-mission",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `## Project Mission` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Project Mission section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## Public Domain \nThis project is in the public domain within the United States, and copyright and related rights in the work worldwide are waived through the [CC0 1.0 Universal public domain dedication](https://creativecommons.org/publicdomain/zero/1.0/) as indicated in [LICENSE](LICENSE).\nAll contributions to this project will be released under the CC0 dedication. By submitting a pull request or issue, you are agreeing to comply with this waiver of copyright interest.\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Public Domain` section to README.md."
+      },
+      "id": "hygiene.readme-contains-public-domain",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "blocking",
+      "message": "Add a `## Public Domain` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Public Domain section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## Repository Structure \n<!-- TODO: Using the 'tree -d' command can be a helpful way to generate this information, but, be sure to update it as the project evolves and changes over time. --> \n <!--TREE START--><!--TREE END--> \n **{list directories and descriptions}**\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Repository Structure` section to README.md."
+      },
+      "id": "hygiene.readme-contains-repository-structure",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `## Repository Structure` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Repository Structure section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "### Software Bill of Materials (SBOM) \nA Software Bill of Materials (SBOM) is a formal record containing the details and supply chain relationships of various components used in building software.\nIn the spirit of [Executive Order 14028 - Improving the Nation's Cyber Security](https://www.gsa.gov/technology/it-contract-vehicles-and-purchasing-programs/information-technology-category/it-security/executive-order-14028), a SBOM for this repository is provided here: https://github.com/{repo_org}/{repo_name}/network/dependencies.\nFor more information and resources about SBOMs, visit: https://www.cisa.gov/sbom.\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `### Software Bill of Materials (SBOM)` section to README.md."
+      },
+      "id": "hygiene.readme-contains-sbom",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "blocking",
+      "message": "Add a `### Software Bill of Materials (SBOM)` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Software Bill of Materials (SBOM) section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "### Security and Responsible Disclosure Policy \n*Submit a vulnerability:* Vulnerability reports can be submitted through [Bugcrowd](https://bugcrowd.com/cms-vdp). Reports may be submitted anonymously. If you share contact information, we will acknowledge receipt of your report within 3 business days.\nFor more information about our Security, Vulnerability, and Responsible Disclosure Policies, see [SECURITY.md](SECURITY.md).\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `### Security and Responsible Disclosure Policy` section to README.md."
+      },
+      "id": "hygiene.readme-contains-security-and-responsible-disclosure-policy",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "blocking",
+      "message": "Add a `### Security and Responsible Disclosure Policy` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Security and Responsible Disclosure Policy section"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "README.md",
+        "snippet": "## Team Mission \n<!-- Provide the team's mission and how they work together. -->\n",
+        "steps": [
+          "Add the section below to README.md, and replace any template text with details about this project."
+        ],
+        "summary": "Add a `## Team Mission` section to README.md."
+      },
+      "id": "hygiene.readme-contains-team-mission",
+      "legacy": {
+        "verdict": "fail"
+      },
+      "level": "warning",
+      "message": "Add a `## Team Mission` section to README.md.",
+      "override": null,
+      "section": "hygiene",
+      "status": "fail",
+      "title": "README.md has a Team Mission section"
+    },
+    {
+      "findings": [],
+      "fix": null,
+      "id": "hygiene.readme-file-exists",
+      "legacy": {
+        "verdict": "pass"
+      },
+      "level": "blocking",
+      "message": null,
+      "override": null,
+      "section": "hygiene",
+      "status": "pass",
+      "title": "README.md exists"
+    },
+    {
+      "findings": [],
+      "fix": null,
+      "id": "hygiene.security-contains-security-and-responsible-disclosure-policy",
+      "legacy": {
+        "verdict": "pass"
+      },
+      "level": "warning",
+      "message": null,
+      "override": null,
+      "section": "hygiene",
+      "status": "pass",
+      "title": "SECURITY.md has a Security and Responsible Disclosure Policy section"
+    },
+    {
+      "findings": [],
+      "fix": null,
+      "id": "hygiene.security-file-exists",
+      "legacy": {
+        "verdict": "pass"
+      },
+      "level": "blocking",
+      "message": null,
+      "override": null,
+      "section": "hygiene",
+      "status": "pass",
+      "title": "SECURITY.md exists"
+    }
+  ],
+  "coverage": {
+    "branches": 1,
+    "commits": 1,
+    "fullHistory": true,
+    "pullRequestRefs": 0,
+    "tags": 0
+  },
+  "decisions": {
+    "applied": [],
+    "stale": [],
+    "suggested": []
+  },
+  "findings": [],
+  "fingerprint": "sha256:e36d34e3b10e30bf7e334ddfccd1029cbe41f00d25cd46a017492100c92afa4f",
+  "hosts": null,
+  "inputs": {
+    "decisions": null
+  },
+  "notCovered": [
+    "prerequisites",
+    "benefits",
+    "risks",
+    "questions",
+    "code-review",
+    "code-analysis",
+    "licensing",
+    "commit-history",
+    "metadata",
+    "repository-details",
+    "additional-notes",
+    "sign-off",
+    "flipping-the-switch",
+    "tracking"
+  ],
+  "platform": {
+    "available": false,
+    "pullRequests": null,
+    "reason": "This version doesn't read GitHub yet.",
+    "topics": null
+  },
+  "remediation": null,
+  "schema": "outbounder-report/v1",
+  "subject": {
+    "branch": "main",
+    "head": "0b0ed8af6d0e5cf01da05514c81ed6c0d034a894",
+    "repo": "github.com/DSACMS/messy-example",
+    "tier": 1
+  },
+  "summary": {
+    "blocking": 15,
+    "couldntCheck": 0,
+    "fail": 35,
+    "needsPerson": 0,
+    "pass": 8,
+    "result": "blocked"
+  },
+  "tool": {
+    "name": "outbounder",
+    "version": "0.0.0"
+  },
+  "versions": {
+    "codejsonCore": null,
+    "gitleaks": null,
+    "gitleaksPinned": null,
+    "impoliteWords": null,
+    "linguist": null,
+    "publicSuffixList": null,
+    "rules": "repo-scaffolder@172e445ce022"
+  }
+}

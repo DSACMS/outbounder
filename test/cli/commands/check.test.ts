@@ -1,5 +1,17 @@
-import { describe, expect, it } from "vitest";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
 import { parseTier } from "../../../src/cli/commands/check.ts";
+import { main } from "../../../src/cli/main.ts";
+import type { Report } from "../../../src/core/types.ts";
+import type { FixtureRepo } from "../../helpers/fixture-repo.ts";
+import { createFixtureRepo } from "../../helpers/fixture-repo.ts";
+import { createGoodFixture } from "../../helpers/good-fixture.ts";
+import {
+  PARTIAL_CONTRIBUTING,
+  SPEC_README,
+} from "../../helpers/spec-example.ts";
 
 describe("parseTier", () => {
   it("accepts tier 1", () => {
@@ -33,4 +45,181 @@ describe("parseTier", () => {
       );
     },
   );
+});
+
+async function run(
+  ...args: string[]
+): Promise<{ code: number; out: string; err: string }> {
+  let out = "";
+  let err = "";
+  const code = await main(args, {
+    out: (text) => {
+      out += text;
+    },
+    err: (text) => {
+      err += text;
+    },
+    color: false,
+  });
+  return { code, out, err };
+}
+
+/** Compares with test/golden/NAME, or rewrites it when UPDATE_GOLDEN=1. */
+async function expectGolden(name: string, actual: string): Promise<void> {
+  const url = new URL(`../../golden/${name}`, import.meta.url);
+  if (process.env.UPDATE_GOLDEN === "1") {
+    await mkdir(new URL(".", url), { recursive: true });
+    await writeFile(url, actual);
+    return;
+  }
+  expect(actual).toBe(await readFile(url, "utf8"));
+}
+
+async function createMessyFixture(): Promise<FixtureRepo> {
+  const fixture = await createFixtureRepo({
+    commits: [
+      {
+        id: "a",
+        message: "Start the project",
+        files: {
+          "README.md": SPEC_README,
+          "CONTRIBUTING.md": PARTIAL_CONTRIBUTING,
+          "license.md": "Public domain dedication. See the license text.\n",
+          ".github/SECURITY.md":
+            "# Security and Responsible Disclosure Policy\nReport problems through the CMS program.\n",
+        },
+      },
+    ],
+    branches: { main: "a" },
+    checkout: { branch: "main" },
+  });
+  await fixture.git.run(
+    ["remote", "add", "origin", "https://github.com/DSACMS/messy-example.git"],
+    { cwd: fixture.path },
+  );
+  return fixture;
+}
+
+describe("outbounder check", () => {
+  const cleanups: (() => Promise<void>)[] = [];
+  afterEach(async () => {
+    for (const cleanup of cleanups.splice(0)) await cleanup();
+  });
+
+  async function tempOut(): Promise<string> {
+    const dir = await mkdtemp(join(tmpdir(), "outbounder-out-"));
+    cleanups.push(() => rm(dir, { recursive: true, force: true }));
+    return join(dir, "review");
+  }
+
+  async function fixture(
+    create: () => Promise<FixtureRepo>,
+  ): Promise<FixtureRepo> {
+    const repo = await create();
+    cleanups.push(repo.cleanup);
+    return repo;
+  }
+
+  it("matches the golden report.json and checklist.md for a messy repo, and exits 1", async () => {
+    const repo = await fixture(createMessyFixture);
+    const out = await tempOut();
+    const result = await run("check", repo.path, "--tier", "1", "--out", out);
+    expect(result.code).toBe(1);
+    expect(result.err).toBe("");
+    expect(result.out).toContain("Blocked: ");
+    expect(result.out).toContain("…and ");
+    await expectGolden(
+      "messy/report.json",
+      await readFile(join(out, "report.json"), "utf8"),
+    );
+    await expectGolden(
+      "messy/checklist.md",
+      await readFile(join(out, "checklist.md"), "utf8"),
+    );
+  });
+
+  it("reports the good fixture as clear and exits 0", async () => {
+    const repo = await fixture(createGoodFixture);
+    const out = await tempOut();
+    const result = await run("check", repo.path, "--tier", "1", "--out", out);
+    expect(result.out).toContain("Clear: every blocking check passes.");
+    expect(result.code).toBe(0);
+    const report = JSON.parse(
+      await readFile(join(out, "report.json"), "utf8"),
+    ) as Report;
+    expect(report.summary).toMatchObject({ result: "clear", fail: 0 });
+  });
+
+  it("writes identical bytes on two runs", async () => {
+    const repo = await fixture(createMessyFixture);
+    const [first, second] = [await tempOut(), await tempOut()];
+    await run("check", repo.path, "--tier", "1", "--out", first);
+    await run("check", repo.path, "--tier", "1", "--out", second);
+    for (const name of ["report.json", "checklist.md"]) {
+      expect(await readFile(join(second, name))).toEqual(
+        await readFile(join(first, name)),
+      );
+    }
+  });
+
+  it("keeps a person's edits outside the markers and replaces what's inside", async () => {
+    const repo = await fixture(createMessyFixture);
+    const out = await tempOut();
+    await run("check", repo.path, "--tier", "1", "--out", out);
+    const path = join(out, "checklist.md");
+    const original = await readFile(path, "utf8");
+    const edited = original
+      .replace(
+        "- [ ] **Cost Savings**",
+        "- [x] **Cost Savings**\n\nWe save money.",
+      )
+      .replace("**outbounder result: Blocked.**", "Someone typed over this.");
+    await writeFile(path, edited);
+
+    const result = await run("check", repo.path, "--tier", "1", "--out", out);
+    expect(result.out).not.toContain("Warning:");
+    const rerendered = await readFile(path, "utf8");
+    expect(rerendered).toContain("- [x] **Cost Savings**\n\nWe save money.");
+    expect(rerendered).toBe(
+      original.replace(
+        "- [ ] **Cost Savings**",
+        "- [x] **Cost Savings**\n\nWe save money.",
+      ),
+    );
+  });
+
+  it("warns and leaves the spot alone when a block's markers are missing", async () => {
+    const repo = await fixture(createMessyFixture);
+    const out = await tempOut();
+    await run("check", repo.path, "--tier", "1", "--out", out);
+    const path = join(out, "checklist.md");
+    const withoutHygiene = (await readFile(path, "utf8")).replace(
+      /<!-- outbounder:begin hygiene -->[\s\S]*<!-- outbounder:end hygiene -->/,
+      "My own notes.",
+    );
+    await writeFile(path, withoutHygiene);
+    const result = await run("check", repo.path, "--tier", "1", "--out", out);
+    expect(result.out).toContain(
+      'Warning: checklist.md is missing the outbounder markers for "hygiene", so outbounder didn\'t update that part.',
+    );
+    expect(await readFile(path, "utf8")).toBe(withoutHygiene);
+  });
+
+  it("writes checklist.outbounder.md when checklist.md has no markers", async () => {
+    const repo = await fixture(createMessyFixture);
+    const out = await tempOut();
+    await mkdir(out, { recursive: true });
+    await writeFile(
+      join(out, "checklist.md"),
+      "A checklist someone wrote by hand.\n",
+    );
+    const result = await run("check", repo.path, "--tier", "1", "--out", out);
+    expect(result.out).toContain("wrote checklist.outbounder.md instead");
+    expect(await readFile(join(out, "checklist.md"), "utf8")).toBe(
+      "A checklist someone wrote by hand.\n",
+    );
+    expect(
+      await readFile(join(out, "checklist.outbounder.md"), "utf8"),
+    ).toContain("<!-- outbounder:begin summary -->");
+  });
 });

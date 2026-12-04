@@ -58,6 +58,24 @@ If a new finding is close to an existing entry, update that entry instead of add
 - **Why it matters:** This is the same rule as the README entry above. The contributors workflow depends on these markers, so the agent must not "fix" them.
 - **What to do:** Leave the markers as they are when editing COMMUNITY.md.
 
+## repolinter rules
+
+### A section pattern also matches longer headings that contain it
+
+- **Found in:** chunk 05
+- **Status:** Applies
+- **What happens:** Each `file-contents` rule's `content` is a substring regex, and a heading matches when the pattern is found anywhere in its text. `Community` matches `## Community Guidelines`, so a README with only a Community Guidelines section passes `readme-contains-community`.
+- **Why it matters:** That's a pass for a section a reviewer would call missing. Anchoring the patterns isn't a fix on its own, because some headings are longer than their pattern on purpose (`### Software Bill of Materials (SBOM)`, `### Writing Issues` for the pattern `ISSUE_TEMPLATE.md | Issues`).
+- **What to do:** Fix the patterns upstream in repo-scaffolder (side task S1) rather than special-casing headings in the analyzer.
+
+### File-contents rules are case-sensitive even when the file-existence rule isn't
+
+- **Found in:** chunk 05
+- **Status:** Applies
+- **What happens:** `license-file-exists` and `readme-file-exists` set `nocase: true`, but the matching `file-contents` rules don't. A repo with `license.md` passes the existence check and fails `license-contains-license` with "LICENSE is missing." repolinter passed it, because it passed any contents rule with no matching file.
+- **Why it matters:** It's a blocking fail with a confusing message on a repo that does have a license.
+- **What to do:** Rename the file to `LICENSE`, or add case-insensitive globs to the contents rules upstream (side task S1).
+
 ## git
 
 ### With isolated config, git looks up the hostname whenever it writes a reflog

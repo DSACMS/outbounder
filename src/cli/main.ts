@@ -21,6 +21,7 @@ export async function main(
   args: readonly string[],
   io: CliIo = processIo,
 ): Promise<number> {
+  const version = readVersion();
   let exitCode = 0;
   const setExitCode = (code: number): void => {
     exitCode = code;
@@ -33,7 +34,7 @@ export async function main(
     .description(
       "Check a repository against the CMS OSPO outbound checklist and get the checklist back with results filled in.",
     )
-    .version(readVersion(), "-V, --version", "Show the version number.")
+    .version(version, "-V, --version", "Show the version number.")
     .helpOption("-h, --help", "Show help.")
     .exitOverride()
     .configureOutput({
@@ -41,7 +42,7 @@ export async function main(
       writeErr: (text) => io.err(text),
     });
 
-  registerCheckCommand(program, io, setExitCode);
+  registerCheckCommand(program, io, setExitCode, version);
 
   try {
     await program.parseAsync([...args], { from: "user" });

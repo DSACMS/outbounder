@@ -1,0 +1,401 @@
+import { formatCount } from "../core/format.ts";
+import type {
+  CheckResult,
+  ChecklistSectionId,
+  Report,
+  SectionId,
+  Status,
+} from "../core/types.ts";
+import { SECTION_IDS } from "../core/types.ts";
+import type { Rule } from "../hygiene/evaluate.ts";
+import { activeRules, rulePattern } from "../hygiene/evaluate.ts";
+import type { Ruleset } from "../rules/load.ts";
+import { hasMarkers, replaceBlocks, wrapBlock } from "./markers.ts";
+
+/** Checklist headings, as written in the Tier 1 template. */
+const SECTION_HEADINGS: Record<ChecklistSectionId, string> = {
+  prerequisites: "Prerequisites",
+  benefits: "State the Benefits of Open Sourcing the Project",
+  risks: "State the Risks of Open Sourcing the Project",
+  questions: "Questions",
+  "code-review": "Code Review",
+  "code-analysis": "Code Analysis",
+  licensing: "Review Licensing",
+  "commit-history": "Review Commit History",
+  hygiene: "Review Repository Hygiene",
+  metadata: "Review Project Metadata",
+  "repository-details": "Review Repository Details",
+  "additional-notes": "Additional Notes & Questions",
+  "sign-off":
+    "Sign off on risk acceptance of open-sourcing the software product",
+  "flipping-the-switch": "Flipping the Switch: Making the Repository Public",
+  tracking: "Tracking (under Flipping the Switch)",
+};
+
+export const STATUS_LABELS: Record<Status, string> = {
+  pass: "Pass",
+  fail: "Fail",
+  needs_person: "Needs a person",
+  couldnt_check: "Couldn't check",
+};
+
+export const STATUS_ICONS: Record<Status, string> = {
+  pass: "✅",
+  fail: "❌",
+  needs_person: "🔎",
+  couldnt_check: "⚠️",
+};
+
+const TIER_HEADING = /^## Tier \d+:/;
+const PLACEHOLDER = "_Insert Review Here_";
+
+/** Where the tool's blocks go in the template, by line index. */
+interface Layout {
+  lines: string[];
+  summaryAfter: number;
+  reviewContent: { from: number; to: number };
+  results: Map<SectionId, number>;
+}
+
+function findLine(
+  lines: readonly string[],
+  test: (line: string) => boolean,
+  from: number,
+  to: number,
+  what: string,
+): number {
+  for (let i = from; i < to; i++) {
+    if (test(lines[i] ?? "")) return i;
+  }
+  // The template is vendored, so this only happens after a rules sync
+  // changed its shape.
+  throw new Error(`Internal error: the checklist template has no ${what}.`);
+}
+
+function layoutOf(template: string, sections: readonly SectionId[]): Layout {
+  const lines = template.split("\n");
+  const sectionRange = (id: SectionId): { start: number; end: number } => {
+    const heading = `### ${SECTION_HEADINGS[id]}`;
+    const start = findLine(
+      lines,
+      (l) => l === heading,
+      0,
+      lines.length,
+      `"${heading}" heading`,
+    );
+    let end = start + 1;
+    while (end < lines.length && !/^#{1,3} /.test(lines[end] ?? "")) end++;
+    return { start, end };
+  };
+  const subsection = (
+    start: number,
+    end: number,
+    name: string,
+  ): { from: number; to: number } => {
+    const heading = findLine(
+      lines,
+      (l) => l.trim() === `#### ${name}`,
+      start,
+      end,
+      `"#### ${name}" heading`,
+    );
+    let to = heading + 1;
+    while (to < end && !(lines[to] ?? "").startsWith("#### ")) to++;
+    return { from: heading + 1, to };
+  };
+
+  const results = new Map<SectionId, number>();
+  for (const id of sections) {
+    const { start, end } = sectionRange(id);
+    const { from, to } = subsection(start, end, "Results");
+    results.set(
+      id,
+      findLine(
+        lines,
+        (l) => l.trim() === PLACEHOLDER,
+        from,
+        to,
+        `${PLACEHOLDER} line in ${id}`,
+      ),
+    );
+  }
+  const hygiene = sectionRange("hygiene");
+  return {
+    lines,
+    summaryAfter: findLine(
+      lines,
+      (l) => TIER_HEADING.test(l),
+      0,
+      lines.length,
+      "tier heading",
+    ),
+    reviewContent: subsection(hygiene.start, hygiene.end, "Review Content"),
+    results,
+  };
+}
+
+function codeFence(snippet: string): string {
+  const longest = Math.max(
+    0,
+    ...[...snippet.matchAll(/`+/g)].map((m) => m[0].length),
+  );
+  const fence = "`".repeat(Math.max(3, longest + 1));
+  return `${fence}markdown\n${snippet.trimEnd()}\n${fence}`;
+}
+
+function legacyNote(check: CheckResult): string | null {
+  if (check.legacy === null) return null;
+  return `repolinter said: ${check.legacy.verdict === "pass" ? "Pass" : "Fail"}`;
+}
+
+function checkLine(check: CheckResult): string {
+  return `${STATUS_ICONS[check.status]} **${check.title}**: ${STATUS_LABELS[check.status]} (\`${check.id}\`)`;
+}
+
+function renderProblem(check: CheckResult): string {
+  const parts = [checkLine(check)];
+  if (check.message !== null) parts.push(check.message);
+  if (check.fix !== null) {
+    if (check.fix.steps.length > 0) {
+      parts.push(
+        check.fix.steps.map((step, i) => `${i + 1}. ${step}`).join("\n"),
+      );
+    }
+    if (check.fix.snippet !== null) parts.push(codeFence(check.fix.snippet));
+  }
+  const legacy = legacyNote(check);
+  if (legacy !== null) parts.push(`_${legacy}_`);
+  return parts.join("\n\n");
+}
+
+function renderPassed(check: CheckResult): string {
+  const legacy = legacyNote(check);
+  return `- ${STATUS_ICONS.pass} ${check.title} (\`${check.id}\`)${legacy === null ? "" : ` · ${legacy}`}`;
+}
+
+const PROBLEM_GROUPS = [
+  ["Blocking", "blocking"],
+  ["Warnings", "warning"],
+  ["For your information", "info"],
+] as const;
+
+function renderResults(checks: readonly CheckResult[]): string {
+  const parts: string[] = [];
+  for (const [label, level] of PROBLEM_GROUPS) {
+    const group = checks.filter(
+      (c) => c.level === level && c.status !== "pass",
+    );
+    if (group.length === 0) continue;
+    parts.push(
+      `**${label} (${formatCount(group.length)})**`,
+      ...group.map(renderProblem),
+    );
+  }
+  const passed = checks.filter((c) => c.status === "pass");
+  if (passed.length > 0) {
+    parts.push(
+      `**Passed (${formatCount(passed.length)})**`,
+      passed.map(renderPassed).join("\n"),
+    );
+  }
+  return parts.join("\n\n");
+}
+
+function renderSummary(report: Report): string {
+  const { summary, subject } = report;
+  const headline =
+    summary.result === "clear"
+      ? "**outbounder result: Clear.** Every blocking check passes."
+      : `**outbounder result: Blocked.** ${formatCount(summary.blocking)} blocking ${summary.blocking === 1 ? "check isn't" : "checks aren't"} passing.`;
+  const facts = [
+    `- **Repo:** ${subject.repo ?? "a local repo with no GitHub origin"}`,
+    `- **Commit:** \`${subject.head.slice(0, 12)}\` ${subject.branch === null ? "(detached HEAD)" : `on ${subject.branch}`}`,
+    `- **Tier:** ${subject.tier}`,
+    `- **Checks:** ${formatCount(summary.pass)} pass, ${formatCount(summary.fail)} fail, ${formatCount(summary.needsPerson)} need a person, ${formatCount(summary.couldntCheck)} couldn't check`,
+    `- **Versions:** outbounder ${report.tool.version}, rules ${report.versions.rules}`,
+    `- **Fingerprint:** \`${report.fingerprint}\``,
+  ].join("\n");
+  const parts = [
+    headline,
+    "outbounder fills in the parts of this checklist between its markers and replaces them each time it runs. Edit anywhere else.",
+    facts,
+  ];
+  const blocking = report.checks.filter(
+    (c) => c.level === "blocking" && c.status !== "pass",
+  );
+  if (blocking.length > 0) {
+    parts.push(
+      "**Blocking items**",
+      blocking.map((c) => `- ${checkLine(c)}`).join("\n"),
+    );
+  }
+  if (report.notCovered.length > 0) {
+    parts.push(
+      "**Not checked by this version.** A person needs to fill these in:",
+      report.notCovered.map((id) => `- ${SECTION_HEADINGS[id]}`).join("\n"),
+    );
+  }
+  return parts.join("\n\n");
+}
+
+/**
+ * The template's Review Content text with each file's box ticked when its
+ * existence rule passes, and each table row's last cell set to ✅ or ❌
+ * from that file's section rules ("—" when no rule matches the row).
+ */
+function renderReviewContent(
+  body: string,
+  report: Report,
+  rules: Ruleset["rules"],
+): string {
+  const statusOf = new Map(report.checks.map((c) => [c.id, c.status]));
+  const active = activeRules(rules);
+  const statusesFor = (
+    file: string | null,
+    test: (rule: Rule) => boolean,
+  ): Status[] =>
+    active
+      .filter(({ rule }) => rule.options["file-name"] === file && test(rule))
+      .flatMap(({ checkId }) => statusOf.get(checkId) ?? []);
+  const isSeparator = (line: string | undefined): boolean =>
+    /^\|[\s:|-]+$/.test((line ?? "").trim());
+
+  const lines = body.split("\n");
+  let file: string | null = null;
+  return lines
+    .map((line, i) => {
+      const item = /^- \[ \] \*\*(.+?)\*\*\s*$/.exec(line);
+      if (item) {
+        file = item[1] ?? null;
+        const statuses = statusesFor(
+          file,
+          (rule) => rule.type === "file-existence",
+        );
+        return statuses.length > 0 && statuses.every((s) => s === "pass")
+          ? line.replace("- [ ]", "- [x]")
+          : line;
+      }
+      // Leave non-table lines, header rows and separator rows as they are.
+      if (
+        !line.startsWith("|") ||
+        isSeparator(line) ||
+        isSeparator(lines[i + 1])
+      )
+        return line;
+      const cells = line.split("|");
+      const label = (cells[1] ?? "").trim();
+      const statuses = statusesFor(
+        file,
+        (rule) =>
+          rule.type === "file-contents" && rulePattern(rule).test(label),
+      );
+      let mark = "—";
+      if (statuses.length > 0 && statuses.every((s) => s === "pass"))
+        mark = "✅";
+      else if (statuses.includes("fail")) mark = "❌";
+      const last = line.trimEnd().endsWith("|")
+        ? cells.length - 2
+        : cells.length - 1;
+      cells[last] = ` ${mark} `;
+      return cells.join("|");
+    })
+    .join("\n");
+}
+
+function renderBlocks(
+  report: Report,
+  rules: Ruleset["rules"],
+  layout: Layout,
+): Map<string, string> {
+  const { from, to } = layout.reviewContent;
+  const blocks = new Map<string, string>([
+    ["summary", renderSummary(report)],
+    [
+      "review-content",
+      renderReviewContent(
+        layout.lines.slice(from, to).join("\n"),
+        report,
+        rules,
+      ),
+    ],
+  ]);
+  for (const id of layout.results.keys()) {
+    blocks.set(
+      id,
+      renderResults(report.checks.filter((c) => c.section === id)),
+    );
+  }
+  return blocks;
+}
+
+function freshChecklist(
+  layout: Layout,
+  blocks: ReadonlyMap<string, string>,
+): string {
+  const block = (id: string): string => wrapBlock(id, blocks.get(id) ?? "");
+  const edits = [
+    {
+      from: layout.summaryAfter + 1,
+      to: layout.summaryAfter + 1,
+      lines: ["", block("summary")],
+    },
+    { ...layout.reviewContent, lines: ["", block("review-content"), ""] },
+    ...[...layout.results].map(([id, line]) => ({
+      from: line,
+      to: line + 1,
+      lines: [block(id)],
+    })),
+  ].sort((a, b) => b.from - a.from);
+  const lines = [...layout.lines];
+  for (const edit of edits)
+    lines.splice(edit.from, edit.to - edit.from, ...edit.lines);
+  return lines.join("\n");
+}
+
+export interface RenderedChecklist {
+  /** `checklist.md`, or `checklist.outbounder.md` when the existing file has no markers. */
+  name: string;
+  text: string;
+  /** Plain-language problems to show in the terminal. */
+  warnings: string[];
+}
+
+/**
+ * Renders checklist.md (BUILD_PLAN §5.7). With an existing copy, only the
+ * marked blocks are replaced and everything a person wrote is kept.
+ */
+export function renderChecklist(
+  report: Report,
+  rules: Ruleset["rules"],
+  template: string,
+  existing: string | null,
+): RenderedChecklist {
+  const covered = SECTION_IDS.filter((id) => !report.notCovered.includes(id));
+  const layout = layoutOf(template, covered);
+  const blocks = renderBlocks(report, rules, layout);
+  if (existing === null) {
+    return {
+      name: "checklist.md",
+      text: freshChecklist(layout, blocks),
+      warnings: [],
+    };
+  }
+  if (!hasMarkers(existing)) {
+    return {
+      name: "checklist.outbounder.md",
+      text: freshChecklist(layout, blocks),
+      warnings: [
+        "checklist.md has no outbounder markers, so outbounder left it as it is and wrote checklist.outbounder.md instead.",
+      ],
+    };
+  }
+  const { text, missing } = replaceBlocks(existing, blocks);
+  return {
+    name: "checklist.md",
+    text,
+    warnings: missing.map(
+      (id) =>
+        `checklist.md is missing the outbounder markers for "${id}", so outbounder didn't update that part.`,
+    ),
+  };
+}
