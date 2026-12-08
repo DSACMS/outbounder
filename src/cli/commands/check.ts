@@ -27,6 +27,9 @@ import {
   takePlatformSnapshot,
 } from "../../github/client.ts";
 import { findGitHubToken } from "../../github/token.ts";
+import { HISTORY_CHECKS, historyBase } from "../../history/checks.ts";
+import type { HistoryResult } from "../../history/evaluate.ts";
+import { evaluateHistory } from "../../history/evaluate.ts";
 import { activeRules, evaluateHygiene } from "../../hygiene/evaluate.ts";
 import type { WrittenOutputs } from "../../render/report-writer.ts";
 import { writeOutputs } from "../../render/report-writer.ts";
@@ -34,6 +37,7 @@ import { renderTerminal } from "../../render/terminal.ts";
 import type { TierRules } from "../../rules/load.ts";
 import { loadTierRules } from "../../rules/load.ts";
 import { withRunDir } from "../../run/tempdir.ts";
+import { findGitleaks } from "../../tools/gitleaks.ts";
 
 const SUPPORTED_TIER = 1;
 
@@ -65,7 +69,9 @@ export function parseTier(raw: string | undefined): TierResult {
 /** The checklist sections this version fills in. Later chunks add theirs. */
 const COVERED_SECTIONS: readonly ChecklistSectionId[] = [
   "prerequisites",
+  "code-analysis",
   "licensing",
+  "commit-history",
   "hygiene",
   "metadata",
   "tracking",
@@ -131,6 +137,17 @@ async function runCheck(
     const snapshot = headSnapshot(repo, join(runDir.path, "head"));
     const codeJson = readCodeJson(repo);
     const { languages, ...coreMetas } = CODEJSON_CHECKS;
+    const gitleaks = await findGitleaks(runDir);
+    const history = evaluateHistory({
+      repo,
+      runDir,
+      mode: target.kind === "local" ? "local" : "github",
+      platform,
+      gitleaks,
+    }).catch((error: unknown): HistoryResult => ({
+      checks: crashed(Object.values(HISTORY_CHECKS).map(historyBase))(error),
+      findings: [],
+    }));
     const groups = await Promise.all([
       evaluateHygiene(repo, rules.rules).catch(
         crashed(
@@ -165,13 +182,14 @@ async function runCheck(
         )
         .then((check) => [check])
         .catch(crashed(metadataChecks([languages]))),
+      history.then(({ checks }) => checks),
     ]);
     const report = buildReport({
       tool: { name: "outbounder", version: options.version },
       versions: {
         rules: rules.rulesVersion,
-        gitleaks: null,
-        gitleaksPinned: null,
+        gitleaks: gitleaks.found ? gitleaks.tool.version : null,
+        gitleaksPinned: gitleaks.found ? gitleaks.tool.pinned : null,
         codejsonCore: dependencyVersion("codejson-core"),
         linguist: dependencyVersion("linguist-js"),
         publicSuffixList: null,
@@ -193,7 +211,7 @@ async function runCheck(
       platform,
       inputs: { decisions: null },
       checks: groups.flat(),
-      findings: [],
+      findings: (await history).findings,
       hosts: null,
       remediation: null,
       decisions: { applied: [], suggested: [], stale: [] },

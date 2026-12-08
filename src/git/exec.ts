@@ -3,26 +3,23 @@ import { StringDecoder } from "node:string_decoder";
 import type { RunDir } from "../run/tempdir.ts";
 
 /** Settings that a user's or repo's config must not change. */
-const FIXED_SETTINGS = [
-  "-c",
-  "core.quotepath=off",
-  "-c",
-  "color.ui=never",
-  "-c",
-  "core.autocrlf=false",
+const FIXED_SETTINGS: readonly [string, string][] = [
+  ["core.quotepath", "off"],
+  ["color.ui", "never"],
+  ["core.autocrlf", "false"],
   // With no global config there's no identity, so anything that writes a
   // reflog makes git guess one from the machine's hostname. That DNS lookup
   // can block for seconds, and the hostname would land in the mirror.
-  "-c",
-  "user.name=outbounder",
-  "-c",
-  "user.email=outbounder@invalid",
+  ["user.name", "outbounder"],
+  ["user.email", "outbounder@invalid"],
 ];
 
 export interface GitOptions {
   cwd?: string;
   /** Extra environment variables, set after isolation. */
   env?: Record<string, string>;
+  /** Text to send to stdin. */
+  input?: string;
 }
 
 /** A failed git command. The message has git's stderr, never its stdout. */
@@ -34,6 +31,14 @@ export class GitError extends Error {
     super(message);
     this.name = "GitError";
     this.exitCode = exitCode;
+  }
+}
+
+/** A failed gitleaks run. The message has its stderr, never its stdout or report. */
+export class GitleaksError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "GitleaksError";
   }
 }
 
@@ -64,38 +69,102 @@ function isolatedEnv(
   };
 }
 
-function spawnGit(
-  runDir: RunDir,
+function spawnIsolated(
+  command: string,
   args: readonly string[],
+  env: NodeJS.ProcessEnv,
   options: GitOptions,
   onStdout: (chunk: Buffer) => void,
+  /** `how` is null when the command isn't installed. */
+  fail: (how: string | null, exitCode: number | null) => Error,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn("git", [...FIXED_SETTINGS, ...args], {
+    const child = spawn(command, args, {
       cwd: options.cwd,
-      env: isolatedEnv(runDir, options.env),
-      stdio: ["ignore", "pipe", "pipe"],
+      env,
+      stdio: "pipe",
     });
+    // With no input, stdin closes at once, just as if it were ignored.
+    child.stdin.end(options.input);
     const stderr: Buffer[] = [];
     child.stdout.on("data", onStdout);
     child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
     child.on("error", (error: NodeJS.ErrnoException) => {
       if (error.code !== "ENOENT") return reject(error);
-      reject(
-        new GitError(
-          "git isn't installed, or it isn't on your PATH. Install git and try again.",
-          null,
-        ),
-      );
+      reject(fail(null, null));
     });
     child.on("close", (code, signal) => {
       if (code === 0) return resolve();
       const how =
         code === null ? `was stopped by ${signal}` : `failed (exit ${code})`;
       const detail = Buffer.concat(stderr).toString("utf8").trim();
-      reject(new GitError(`git ${args[0]} ${how}: ${detail}`, code));
+      reject(fail(`${how}: ${detail}`, code));
     });
   });
+}
+
+function spawnGit(
+  runDir: RunDir,
+  args: readonly string[],
+  options: GitOptions,
+  onStdout: (chunk: Buffer) => void,
+): Promise<void> {
+  return spawnIsolated(
+    "git",
+    [
+      ...FIXED_SETTINGS.flatMap(([key, value]) => ["-c", `${key}=${value}`]),
+      ...args,
+    ],
+    isolatedEnv(runDir, options.env),
+    options,
+    onStdout,
+    (how, exitCode) =>
+      new GitError(
+        how === null
+          ? "git isn't installed, or it isn't on your PATH. Install git and try again."
+          : `git ${args[0]} ${how}`,
+        exitCode,
+      ),
+  );
+}
+
+/**
+ * Runs gitleaks with the same isolated git config as git itself. gitleaks
+ * runs git on its own, so the fixed settings go in through the environment.
+ * Returns stdout as text.
+ */
+export async function runGitleaks(
+  runDir: RunDir,
+  binary: string,
+  args: readonly string[],
+  options: GitOptions = {},
+): Promise<string> {
+  const config: Record<string, string> = {
+    GIT_CONFIG_COUNT: String(FIXED_SETTINGS.length),
+  };
+  FIXED_SETTINGS.forEach(([key, value], i) => {
+    config[`GIT_CONFIG_KEY_${i}`] = key;
+    config[`GIT_CONFIG_VALUE_${i}`] = value;
+  });
+  const env = isolatedEnv(runDir, { ...config, ...options.env });
+  // A config from the environment would replace the one outbounder writes.
+  delete env.GITLEAKS_CONFIG;
+  delete env.GITLEAKS_CONFIG_TOML;
+  const chunks: Buffer[] = [];
+  await spawnIsolated(
+    binary,
+    args,
+    env,
+    options,
+    (chunk) => chunks.push(chunk),
+    (how) =>
+      new GitleaksError(
+        how === null
+          ? "gitleaks isn't installed, or it isn't on your PATH."
+          : `gitleaks ${how}`,
+      ),
+  );
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 export interface Git {

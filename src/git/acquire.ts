@@ -186,6 +186,29 @@ async function mirrorRemote(
   return { headSha, branch, originUrl, fullHistory: true };
 }
 
+/**
+ * Deletes pull request merge refs from the mirror. GitHub creates them for
+ * its own test merges; nobody pushed them, and the local fetch command we
+ * suggest doesn't bring them in. Keeping them would give the same repo a
+ * different commit count and fingerprint from GitHub than from a local copy.
+ */
+async function dropMergeRefs(git: Git, gitDir: string): Promise<void> {
+  const deletes = await git.run(
+    [
+      "for-each-ref",
+      "--format=delete %(refname)",
+      "refs/pull/*/merge",
+      "refs/remotes/*/pull/*/merge",
+    ],
+    { cwd: gitDir },
+  );
+  if (deletes === "") return;
+  await git.run(["update-ref", "--stdin"], {
+    cwd: gitDir,
+    input: `${deletes}\n`,
+  });
+}
+
 /** Clones the target into a temporary mirror and reads its facts. */
 export async function acquire(
   target: Target,
@@ -195,6 +218,7 @@ export async function acquire(
   const git = createGit(runDir);
   const gitDir = join(runDir.path, "repo.git");
   const source = await mirrorTarget(git, target, gitDir, options);
+  await dropMergeRefs(git, gitDir);
   return {
     git,
     gitDir,

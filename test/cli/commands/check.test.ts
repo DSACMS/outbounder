@@ -9,6 +9,12 @@ import type { GitHubClient } from "../../../src/github/client.ts";
 import type { FixtureRepo } from "../../helpers/fixture-repo.ts";
 import { createFixtureRepo } from "../../helpers/fixture-repo.ts";
 import { fakeGitHub } from "../../helpers/fake-github.ts";
+import { itWithGitleaks } from "../../helpers/gitleaks.ts";
+import { expectGolden } from "../../helpers/golden.ts";
+import {
+  plantedSecrets,
+  plantedSecretsSpec,
+} from "../../helpers/planted-secrets.ts";
 import {
   createGoodFixture,
   GOOD_GITHUB,
@@ -95,17 +101,6 @@ const MESSY_CODE_JSON = {
   maturityModelTier: 2,
 };
 
-/** Compares with test/golden/NAME, or rewrites it when UPDATE_GOLDEN=1. */
-async function expectGolden(name: string, actual: string): Promise<void> {
-  const url = new URL(`../../golden/${name}`, import.meta.url);
-  if (process.env.UPDATE_GOLDEN === "1") {
-    await mkdir(new URL(".", url), { recursive: true });
-    await writeFile(url, actual);
-    return;
-  }
-  expect(actual).toBe(await readFile(url, "utf8"));
-}
-
 async function createMessyFixture(): Promise<FixtureRepo> {
   const fixture = await createFixtureRepo({
     commits: [
@@ -152,25 +147,28 @@ describe("outbounder check", () => {
     return repo;
   }
 
-  it("matches the golden report.json and checklist.md for a messy repo, and exits 1", async () => {
-    const repo = await fixture(createMessyFixture);
-    const out = await tempOut();
-    const result = await run("check", repo.path, "--tier", "1", "--out", out);
-    expect(result.code).toBe(1);
-    expect(result.err).toBe("");
-    expect(result.out).toContain("Blocked: ");
-    expect(result.out).toContain("…and ");
-    await expectGolden(
-      "messy/report.json",
-      await readFile(join(out, "report.json"), "utf8"),
-    );
-    await expectGolden(
-      "messy/checklist.md",
-      await readFile(join(out, "checklist.md"), "utf8"),
-    );
-  });
+  itWithGitleaks(
+    "matches the golden report.json and checklist.md for a messy repo, and exits 1",
+    async () => {
+      const repo = await fixture(createMessyFixture);
+      const out = await tempOut();
+      const result = await run("check", repo.path, "--tier", "1", "--out", out);
+      expect(result.code).toBe(1);
+      expect(result.err).toBe("");
+      expect(result.out).toContain("Blocked: ");
+      expect(result.out).toContain("…and ");
+      await expectGolden(
+        "messy/report.json",
+        await readFile(join(out, "report.json"), "utf8"),
+      );
+      await expectGolden(
+        "messy/checklist.md",
+        await readFile(join(out, "checklist.md"), "utf8"),
+      );
+    },
+  );
 
-  it("reports the good fixture as clear and exits 0", async () => {
+  itWithGitleaks("reports the good fixture as clear and exits 0", async () => {
     const repo = await fixture(createGoodFixture);
     const out = await tempOut();
     const result = await runWith(
@@ -261,5 +259,22 @@ describe("outbounder check", () => {
     expect(
       await readFile(join(out, "checklist.outbounder.md"), "utf8"),
     ).toContain("<!-- outbounder:begin summary -->");
+  });
+
+  itWithGitleaks("never shows a raw secret in any output", async () => {
+    const repo = await fixture(() => createFixtureRepo(plantedSecretsSpec()));
+    const out = await tempOut();
+    const result = await run("check", repo.path, "--tier", "1", "--out", out);
+    const report = await readFile(join(out, "report.json"), "utf8");
+    const outputs = [
+      result.out,
+      result.err,
+      report,
+      await readFile(join(out, "checklist.md"), "utf8"),
+    ];
+    expect(report).toContain('"preview": "AKIA…"');
+    for (const secret of plantedSecrets()) {
+      for (const output of outputs) expect(output).not.toContain(secret);
+    }
   });
 });

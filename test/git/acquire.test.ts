@@ -160,6 +160,30 @@ describe("acquire", () => {
     });
   });
 
+  it("drops pull request merge refs, which GitHub creates itself", async () => {
+    const repo = await createFixtureRepo({
+      ...SPEC,
+      commits: [
+        ...SPEC.commits,
+        { id: "merge", parent: "pr", message: "test merge", files: {} },
+      ],
+    });
+    try {
+      for (const ref of ["refs/pull/7/merge", "refs/remotes/o/pull/7/merge"]) {
+        await repo.git.run(["update-ref", ref, repo.shas.merge ?? ""], {
+          cwd: repo.path,
+        });
+      }
+      const url = pathToFileURL(repo.path).href;
+      expect(await factsOf({ kind: "url", url })).toMatchObject({
+        commitCount: 5,
+        pullRequestRefs: 1,
+      });
+    } finally {
+      await repo.cleanup();
+    }
+  });
+
   it("refuses a folder inside a repo that isn't the repo's top folder", async () => {
     const inner = join(fixture.path, "inner");
     await mkdir(inner, { recursive: true });

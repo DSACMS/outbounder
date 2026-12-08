@@ -2,6 +2,8 @@ import { formatCount } from "../core/format.ts";
 import type {
   CheckResult,
   ChecklistSectionId,
+  Finding,
+  FindingLocation,
   Report,
   SectionId,
   Status,
@@ -10,6 +12,7 @@ import { SECTION_IDS } from "../core/types.ts";
 import type { Rule } from "../hygiene/evaluate.ts";
 import { activeRules, rulePattern } from "../hygiene/evaluate.ts";
 import type { Ruleset } from "../rules/load.ts";
+import { PINNED_GITLEAKS_VERSION } from "../tools/gitleaks.ts";
 import { hasMarkers, replaceBlocks, wrapBlock } from "./markers.ts";
 
 /** Checklist headings, as written in the Tier 1 template. */
@@ -159,6 +162,53 @@ function codeFence(snippet: string): string {
   return `${fence}markdown\n${snippet.trimEnd()}\n${fence}`;
 }
 
+/** Inline code that stays intact whatever backticks or line breaks the text has. */
+function inlineCode(text: string): string {
+  const flat = text.replace(/\s+/g, " ");
+  const longest = Math.max(
+    0,
+    ...[...flat.matchAll(/`+/g)].map((m) => m[0].length),
+  );
+  const fence = "`".repeat(longest + 1);
+  const pad = flat.startsWith("`") || flat.endsWith("`") ? " " : "";
+  return `${fence}${pad}${flat}${pad}${fence}`;
+}
+
+const LOCATION_LABELS: Record<FindingLocation, string> = {
+  head: "still in the current files",
+  history_only: "in the history only",
+  pr_ref_only: "only in an old pull request",
+};
+
+/** The most findings listed under one check; report.json has them all. */
+const MAX_FINDINGS = 25;
+
+function findingLine(finding: Finding): string {
+  let where = `${inlineCode(finding.path)}${finding.line === null ? "" : ` line ${formatCount(finding.line)}`}`;
+  if (finding.path === "") {
+    where =
+      finding.check === "history.emails"
+        ? "commit author or committer"
+        : "commit message";
+  }
+  const parts = [
+    `\`${finding.id}\` ${where}, commit \`${finding.commit.slice(0, 12)}\` (${LOCATION_LABELS[finding.location]})`,
+  ];
+  if (finding.host !== null) parts.push(`host ${inlineCode(finding.host)}`);
+  if (finding.preview !== null) parts.push(inlineCode(finding.preview));
+  return `- ${parts.join(" · ")}`;
+}
+
+function renderFindings(findings: readonly Finding[]): string {
+  const lines = findings.slice(0, MAX_FINDINGS).map(findingLine);
+  if (findings.length > MAX_FINDINGS) {
+    lines.push(
+      `- …and ${formatCount(findings.length - MAX_FINDINGS)} more. report.json lists them all.`,
+    );
+  }
+  return lines.join("\n");
+}
+
 function legacyNote(check: CheckResult): string | null {
   if (check.legacy === null) return null;
   return `repolinter said: ${check.legacy.verdict === "pass" ? "Pass" : "Fail"}`;
@@ -168,9 +218,16 @@ function checkLine(check: CheckResult): string {
   return `${STATUS_ICONS[check.status]} **${check.title}**: ${STATUS_LABELS[check.status]} (\`${check.id}\`)`;
 }
 
-function renderProblem(check: CheckResult): string {
+function renderProblem(
+  check: CheckResult,
+  findingsById: ReadonlyMap<string, Finding>,
+): string {
   const parts = [checkLine(check)];
   if (check.message !== null) parts.push(check.message);
+  const findings = check.findings
+    .flatMap((id) => findingsById.get(id) ?? [])
+    .filter((f) => f.dismissed === null);
+  if (findings.length > 0) parts.push(renderFindings(findings));
   if (check.fix !== null) {
     if (check.fix.steps.length > 0) {
       parts.push(
@@ -195,7 +252,10 @@ const PROBLEM_GROUPS = [
   ["For your information", "info"],
 ] as const;
 
-function renderResults(checks: readonly CheckResult[]): string {
+function renderResults(
+  checks: readonly CheckResult[],
+  findingsById: ReadonlyMap<string, Finding>,
+): string {
   const parts: string[] = [];
   for (const [label, level] of PROBLEM_GROUPS) {
     const group = checks.filter(
@@ -204,7 +264,7 @@ function renderResults(checks: readonly CheckResult[]): string {
     if (group.length === 0) continue;
     parts.push(
       `**${label} (${formatCount(group.length)})**`,
-      ...group.map(renderProblem),
+      ...group.map((check) => renderProblem(check, findingsById)),
     );
   }
   const passed = checks.filter((c) => c.status === "pass");
@@ -217,10 +277,31 @@ function renderResults(checks: readonly CheckResult[]): string {
   return parts.join("\n\n");
 }
 
+function counted(count: number, one: string, many: string): string {
+  return `${formatCount(count)} ${count === 1 ? one : many}`;
+}
+
+/** For example "Scanned 1,284 commits across 24 branches, 3 tags and 12 old pull requests." */
+function coverageLine({ coverage }: Report): string {
+  return `Scanned ${counted(coverage.commits, "commit", "commits")} across ${counted(coverage.branches, "branch", "branches")}, ${counted(coverage.tags, "tag", "tags")} and ${counted(coverage.pullRequestRefs, "old pull request", "old pull requests")}.`;
+}
+
+function codeAnalysisIntro({ versions }: Report): string {
+  const scanning =
+    versions.gitleaks === null
+      ? "Secret scanning didn't run, because gitleaks wasn't found."
+      : `Secret scanning used gitleaks ${versions.gitleaks} with its built-in rules plus the CMS rules, over the history listed under Review Commit History.`;
+  return `${scanning} This version doesn't run static analysis (such as CodeQL), so a person needs to do that part.`;
+}
+
 function versionsLine({ tool, versions }: Report): string {
+  const gitleaks =
+    versions.gitleaks &&
+    `gitleaks ${versions.gitleaks}${versions.gitleaksPinned === false ? ` (tested with ${PINNED_GITLEAKS_VERSION})` : ""}`;
   return [
     `outbounder ${tool.version}`,
     `rules ${versions.rules}`,
+    gitleaks,
     versions.codejsonCore && `codejson-core ${versions.codejsonCore}`,
     versions.linguist && `linguist-js ${versions.linguist}`,
   ]
@@ -355,18 +436,22 @@ function renderBlocks(
   // Some checks are also shown in another section's Results (BUILD_PLAN §4).
   const shownIn: Partial<Record<SectionId, (check: CheckResult) => boolean>> = {
     prerequisites: (c) => c.id === "codejson.tier",
+    "code-analysis": (c) => c.id === "history.secrets",
     licensing: (c) => licenseChecks.has(c.id),
   };
+  // Facts shown above a section's checks.
+  const intros: Partial<Record<SectionId, string>> = {
+    "code-analysis": codeAnalysisIntro(report),
+    "commit-history": coverageLine(report),
+  };
+  const findingsById = new Map(report.findings.map((f) => [f.id, f]));
   for (const id of layout.results.keys()) {
     const alsoShown = shownIn[id];
-    blocks.set(
-      id,
-      renderResults(
-        report.checks.filter(
-          (c) => c.section === id || alsoShown?.(c) === true,
-        ),
-      ),
+    const results = renderResults(
+      report.checks.filter((c) => c.section === id || alsoShown?.(c) === true),
+      findingsById,
     );
+    blocks.set(id, [intros[id], results].filter(Boolean).join("\n\n"));
   }
   if (layout.tracking !== null) {
     const valid = report.checks.find((c) => c.id === "codejson.valid");

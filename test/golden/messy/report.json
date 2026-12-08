@@ -2,6 +2,50 @@
   "checks": [
     {
       "findings": [],
+      "fix": null,
+      "id": "history.full-history",
+      "legacy": null,
+      "level": "blocking",
+      "message": null,
+      "override": null,
+      "section": "commit-history",
+      "status": "pass",
+      "title": "The scan covers the full history"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": null,
+        "snippet": null,
+        "steps": [
+          "In the repo, run `git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'`.",
+          "Or check the repo on GitHub instead: `outbounder check ORG/REPO --tier 1`."
+        ],
+        "summary": "Fetch the old pull requests, then run outbounder again."
+      },
+      "id": "history.pull-request-refs",
+      "legacy": null,
+      "level": "blocking",
+      "message": "The local copy has no old pull requests, so they weren't scanned. GitHub says the repo has 3 old pull requests.",
+      "override": null,
+      "section": "commit-history",
+      "status": "couldnt_check",
+      "title": "The scan covers old pull requests"
+    },
+    {
+      "findings": [],
+      "fix": null,
+      "id": "history.secrets",
+      "legacy": null,
+      "level": "blocking",
+      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
+      "override": null,
+      "section": "commit-history",
+      "status": "couldnt_check",
+      "title": "No passwords, keys or tokens in the history"
+    },
+    {
+      "findings": [],
       "fix": {
         "file": "COMMUNITY.md",
         "snippet": "## Project Members \n<!-- TODO: Who are the points of contact in your project who are responsible/accountable for the project? This can often be an engineering or design manager or leader, who may or may not be the primary maintainers of the project. \n Roles to include, but not limited to: Project Owner, Technical Lead, Developers/Contributors, Community Manager, Security Team, Policy Advisor, Contracting Officer's Representative, Compliance Officer, Procurement Officer --> \n\n{{ cookiecutter.project_repo_name }} is supported by a dedicated team of individuals fulfilling various roles to ensure its success, security, and alignment with government standards and agency goals.\n\n| Role   | Name    | Affiliation    |\n| :----- | :------ | :------------- |\n| {role} | {names} | {affiliations} |\n",
@@ -1004,7 +1048,7 @@
     "suggested": []
   },
   "findings": [],
-  "fingerprint": "sha256:ef7d8f79b9bcd5abccb5aa0901f8de7e1f9a546438360b49be442f4077b67ce9",
+  "fingerprint": "sha256:f1a5a405f3bcfef9a09daff5b40ad9912f1329e863fc6012a99c2c3679e577f1",
   "hosts": null,
   "inputs": {
     "decisions": null
@@ -1014,8 +1058,6 @@
     "risks",
     "questions",
     "code-review",
-    "code-analysis",
-    "commit-history",
     "repository-details",
     "additional-notes",
     "sign-off",
@@ -1039,11 +1081,11 @@
     "tier": 1
   },
   "summary": {
-    "blocking": 19,
-    "couldntCheck": 1,
+    "blocking": 21,
+    "couldntCheck": 3,
     "fail": 41,
     "needsPerson": 0,
-    "pass": 9,
+    "pass": 10,
     "result": "blocked"
   },
   "tool": {
@@ -1052,8 +1094,8 @@
   },
   "versions": {
     "codejsonCore": "0.3.0",
-    "gitleaks": null,
-    "gitleaksPinned": null,
+    "gitleaks": "8.30.1",
+    "gitleaksPinned": true,
     "impoliteWords": null,
     "linguist": "3.0.4",
     "publicSuffixList": null,

@@ -4,19 +4,21 @@
 
 <!-- outbounder:begin summary -->
 
-**outbounder result: Blocked.** 19 blocking checks aren't passing.
+**outbounder result: Blocked.** 21 blocking checks aren't passing.
 
 outbounder fills in the parts of this checklist between its markers and replaces them each time it runs. Edit anywhere else.
 
 - **Repo:** github.com/DSACMS/messy-example
 - **Commit:** `a9493c82ed16` on main
 - **Tier:** 1
-- **Checks:** 9 pass, 41 fail, 0 need a person, 1 couldn't check
-- **Versions:** outbounder 0.0.0, rules repo-scaffolder@172e445ce022, codejson-core 0.3.0, linguist-js 3.0.4
-- **Fingerprint:** `sha256:ef7d8f79b9bcd5abccb5aa0901f8de7e1f9a546438360b49be442f4077b67ce9`
+- **Checks:** 10 pass, 41 fail, 0 need a person, 3 couldn't check
+- **Versions:** outbounder 0.0.0, rules repo-scaffolder@172e445ce022, gitleaks 8.30.1, codejson-core 0.3.0, linguist-js 3.0.4
+- **Fingerprint:** `sha256:f1a5a405f3bcfef9a09daff5b40ad9912f1329e863fc6012a99c2c3679e577f1`
 
 **Blocking items**
 
+- ⚠️ **The scan covers old pull requests**: Couldn't check (`history.pull-request-refs`)
+- ⚠️ **No passwords, keys or tokens in the history**: Couldn't check (`history.secrets`)
 - ❌ **COMMUNITY.md has a Project Members section**: Fail (`hygiene.community-contains-table-of-project-members`)
 - ❌ **COMMUNITY.md exists**: Fail (`hygiene.community-file-exists`)
 - ❌ **CONTRIBUTING.md has a Building Dependencies section**: Fail (`hygiene.contributing-contains-building-dependencies`)
@@ -43,8 +45,6 @@ outbounder fills in the parts of this checklist between its markers and replaces
 - State the Risks of Open Sourcing the Project
 - Questions
 - Code Review
-- Code Analysis
-- Review Commit History
 - Review Repository Details
 - Additional Notes & Questions
 - Sign off on risk acceptance of open-sourcing the software product
@@ -199,7 +199,17 @@ Below is a list of suggested tools to run for code analysis:
 
 #### Results
 
-_Insert Review Here_
+<!-- outbounder:begin code-analysis -->
+
+Secret scanning used gitleaks 8.30.1 with its built-in rules plus the CMS rules, over the history listed under Review Commit History. This version doesn't run static analysis (such as CodeQL), so a person needs to do that part.
+
+**Blocking (1)**
+
+⚠️ **No passwords, keys or tokens in the history**: Couldn't check (`history.secrets`)
+
+Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
+
+<!-- outbounder:end code-analysis -->
 
 ### Review Licensing
 
@@ -264,7 +274,28 @@ Consider using the following tools to perform the tasks above:
 
 #### Results
 
-_Insert Review Here_
+<!-- outbounder:begin commit-history -->
+
+Scanned 1 commit across 1 branch, 0 tags and 0 old pull requests.
+
+**Blocking (2)**
+
+⚠️ **The scan covers old pull requests**: Couldn't check (`history.pull-request-refs`)
+
+The local copy has no old pull requests, so they weren't scanned. GitHub says the repo has 3 old pull requests.
+
+1. In the repo, run `git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'`.
+2. Or check the repo on GitHub instead: `outbounder check ORG/REPO --tier 1`.
+
+⚠️ **No passwords, keys or tokens in the history**: Couldn't check (`history.secrets`)
+
+Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
+
+**Passed (1)**
+
+- ✅ The scan covers the full history (`history.full-history`)
+
+<!-- outbounder:end commit-history -->
 
 ### Review Repository Hygiene
 
