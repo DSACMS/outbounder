@@ -847,6 +847,148 @@
       "section": "hygiene",
       "status": "pass",
       "title": "SECURITY.md exists"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "code.json",
+        "snippet": null,
+        "steps": [
+          "In code.json, fill in `contractNumber` with details about this project.",
+          "If a field truly doesn't apply, a person can override this warning with a reason."
+        ],
+        "summary": "Fill in the blank required fields in code.json."
+      },
+      "id": "codejson.complete",
+      "legacy": null,
+      "level": "warning",
+      "message": "These required code.json fields are still blank: `contractNumber`.",
+      "override": null,
+      "section": "metadata",
+      "status": "fail",
+      "title": "code.json has every required field filled in"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "code.json",
+        "snippet": null,
+        "steps": [
+          "Remove `Python` from `languages` in code.json, or check the spelling against the names GitHub shows for the repo's languages."
+        ],
+        "summary": "Make code.json's languages match the repo."
+      },
+      "id": "codejson.languages",
+      "legacy": null,
+      "level": "warning",
+      "message": "code.json lists `Python`, but outbounder didn't find it in the repo.",
+      "override": null,
+      "section": "metadata",
+      "status": "fail",
+      "title": "code.json's languages match the repo"
+    },
+    {
+      "findings": [],
+      "fix": null,
+      "id": "codejson.license",
+      "legacy": null,
+      "level": "blocking",
+      "message": "outbounder doesn't recognize the license text in license.md, so a person needs to check that it matches code.json (MIT).",
+      "override": null,
+      "section": "metadata",
+      "status": "couldnt_check",
+      "title": "code.json's license matches the LICENSE file"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "code.json",
+        "snippet": null,
+        "steps": [
+          "Set `repositoryURL` in code.json to https://github.com/DSACMS/messy-example.",
+          "If the repo moves at outbound, a person can override this with a reason."
+        ],
+        "summary": "Set code.json's repositoryURL to the repo's URL."
+      },
+      "id": "codejson.repository-url",
+      "legacy": null,
+      "level": "blocking",
+      "message": "code.json's `repositoryURL` is https://github.com/DSACMS/some-other-repo, but the repo is https://github.com/DSACMS/messy-example.",
+      "override": null,
+      "section": "metadata",
+      "status": "fail",
+      "title": "code.json's repositoryURL matches the repo"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "code.json",
+        "snippet": null,
+        "steps": [
+          "Add `claims` to `tags` in code.json."
+        ],
+        "summary": "Add the repo's GitHub topics to code.json's tags."
+      },
+      "id": "codejson.tags",
+      "legacy": null,
+      "level": "warning",
+      "message": "These GitHub topics aren't in code.json's tags: `claims`.",
+      "override": null,
+      "section": "metadata",
+      "status": "fail",
+      "title": "code.json's tags include the repo's GitHub topics"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "code.json",
+        "snippet": null,
+        "steps": [
+          "If the project is Tier 1, set `maturityModelTier` to 1 in code.json.",
+          "If it's really Tier 2, review it against the Tier 2 checklist instead."
+        ],
+        "summary": "Make code.json's tier match the tier being reviewed."
+      },
+      "id": "codejson.tier",
+      "legacy": null,
+      "level": "blocking",
+      "message": "This review is for Tier 1, but code.json says Tier 2.",
+      "override": null,
+      "section": "metadata",
+      "status": "fail",
+      "title": "code.json's tier matches the tier being reviewed"
+    },
+    {
+      "findings": [],
+      "fix": {
+        "file": "code.json",
+        "snippet": null,
+        "steps": [
+          "If the code is being released as open source, set `permissions.usageType` to `[\"openSource\"]` and clear `exemptionText`.",
+          "If the exemption is right, the repo shouldn't be made public. Talk to the OSPO."
+        ],
+        "summary": "Remove the exemption from code.json's usage type."
+      },
+      "id": "codejson.usage-type",
+      "legacy": null,
+      "level": "blocking",
+      "message": "code.json lists `exemptByCIO` as its usage type, which exempts the code from being shared.",
+      "override": null,
+      "section": "metadata",
+      "status": "fail",
+      "title": "code.json's usage type isn't an exemption"
+    },
+    {
+      "findings": [],
+      "fix": null,
+      "id": "codejson.valid",
+      "legacy": null,
+      "level": "blocking",
+      "message": null,
+      "override": null,
+      "section": "metadata",
+      "status": "pass",
+      "title": "code.json is valid"
     }
   ],
   "coverage": {
@@ -862,47 +1004,46 @@
     "suggested": []
   },
   "findings": [],
-  "fingerprint": "sha256:e36d34e3b10e30bf7e334ddfccd1029cbe41f00d25cd46a017492100c92afa4f",
+  "fingerprint": "sha256:ef7d8f79b9bcd5abccb5aa0901f8de7e1f9a546438360b49be442f4077b67ce9",
   "hosts": null,
   "inputs": {
     "decisions": null
   },
   "notCovered": [
-    "prerequisites",
     "benefits",
     "risks",
     "questions",
     "code-review",
     "code-analysis",
-    "licensing",
     "commit-history",
-    "metadata",
     "repository-details",
     "additional-notes",
     "sign-off",
-    "flipping-the-switch",
-    "tracking"
+    "flipping-the-switch"
   ],
   "platform": {
-    "available": false,
-    "pullRequests": null,
-    "reason": "This version doesn't read GitHub yet.",
-    "topics": null
+    "available": true,
+    "pullRequests": 3,
+    "reason": null,
+    "topics": [
+      "claims",
+      "cms"
+    ]
   },
   "remediation": null,
   "schema": "outbounder-report/v1",
   "subject": {
     "branch": "main",
-    "head": "0b0ed8af6d0e5cf01da05514c81ed6c0d034a894",
+    "head": "a9493c82ed164ed1cc66986d19a35a49e3468d50",
     "repo": "github.com/DSACMS/messy-example",
     "tier": 1
   },
   "summary": {
-    "blocking": 15,
-    "couldntCheck": 0,
-    "fail": 35,
+    "blocking": 19,
+    "couldntCheck": 1,
+    "fail": 41,
     "needsPerson": 0,
-    "pass": 8,
+    "pass": 9,
     "result": "blocked"
   },
   "tool": {
@@ -910,11 +1051,11 @@
     "version": "0.0.0"
   },
   "versions": {
-    "codejsonCore": null,
+    "codejsonCore": "0.3.0",
     "gitleaks": null,
     "gitleaksPinned": null,
     "impoliteWords": null,
-    "linguist": null,
+    "linguist": "3.0.4",
     "publicSuffixList": null,
     "rules": "repo-scaffolder@172e445ce022"
   }

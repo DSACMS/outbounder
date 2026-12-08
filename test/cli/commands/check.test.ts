@@ -5,9 +5,15 @@ import { afterEach, describe, expect, it } from "vitest";
 import { parseTier } from "../../../src/cli/commands/check.ts";
 import { main } from "../../../src/cli/main.ts";
 import type { Report } from "../../../src/core/types.ts";
+import type { GitHubClient } from "../../../src/github/client.ts";
 import type { FixtureRepo } from "../../helpers/fixture-repo.ts";
 import { createFixtureRepo } from "../../helpers/fixture-repo.ts";
-import { createGoodFixture } from "../../helpers/good-fixture.ts";
+import { fakeGitHub } from "../../helpers/fake-github.ts";
+import {
+  createGoodFixture,
+  GOOD_GITHUB,
+  validCodeJson,
+} from "../../helpers/good-fixture.ts";
 import {
   PARTIAL_CONTRIBUTING,
   SPEC_README,
@@ -47,22 +53,47 @@ describe("parseTier", () => {
   );
 });
 
+const MESSY_GITHUB = fakeGitHub({ topics: ["claims", "cms"], pullRequests: 3 });
+
 async function run(
+  ...args: string[]
+): Promise<{ code: number; out: string; err: string }> {
+  return runWith(MESSY_GITHUB, ...args);
+}
+
+async function runWith(
+  github: GitHubClient,
   ...args: string[]
 ): Promise<{ code: number; out: string; err: string }> {
   let out = "";
   let err = "";
-  const code = await main(args, {
-    out: (text) => {
+  const io = {
+    out: (text: string) => {
       out += text;
     },
-    err: (text) => {
+    err: (text: string) => {
       err += text;
     },
     color: false,
-  });
+  };
+  const code = await main(args, io, { github });
   return { code, out, err };
 }
+
+/** A schema-valid code.json that disagrees with the messy repo in every way it can. */
+const MESSY_CODE_JSON = {
+  ...validCodeJson(),
+  permissions: {
+    licenses: [{ name: "MIT", URL: "" }],
+    usageType: ["exemptByCIO"],
+    exemptionText: "Kept private for now.",
+  },
+  repositoryURL: "https://github.com/DSACMS/some-other-repo",
+  languages: ["Python"],
+  contractNumber: [],
+  tags: ["cms"],
+  maturityModelTier: 2,
+};
 
 /** Compares with test/golden/NAME, or rewrites it when UPDATE_GOLDEN=1. */
 async function expectGolden(name: string, actual: string): Promise<void> {
@@ -87,6 +118,7 @@ async function createMessyFixture(): Promise<FixtureRepo> {
           "license.md": "Public domain dedication. See the license text.\n",
           ".github/SECURITY.md":
             "# Security and Responsible Disclosure Policy\nReport problems through the CMS program.\n",
+          "code.json": `${JSON.stringify(MESSY_CODE_JSON, null, 2)}\n`,
         },
       },
     ],
@@ -141,7 +173,15 @@ describe("outbounder check", () => {
   it("reports the good fixture as clear and exits 0", async () => {
     const repo = await fixture(createGoodFixture);
     const out = await tempOut();
-    const result = await run("check", repo.path, "--tier", "1", "--out", out);
+    const result = await runWith(
+      GOOD_GITHUB,
+      "check",
+      repo.path,
+      "--tier",
+      "1",
+      "--out",
+      out,
+    );
     expect(result.out).toContain("Clear: every blocking check passes.");
     expect(result.code).toBe(0);
     const report = JSON.parse(

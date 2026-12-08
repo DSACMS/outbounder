@@ -20,7 +20,9 @@
     "gen-schema": "node scripts/gen-report-schema.ts"
   },
   "dependencies": {
+    "codejson-core": "0.3.0",
     "commander": "15.1.0",
+    "linguist-js": "3.0.4",
     "mdast-util-from-markdown": "2.1.0",
     "mdast-util-gfm": "3.1.0",
     "mdast-util-to-string": "4.0.0",

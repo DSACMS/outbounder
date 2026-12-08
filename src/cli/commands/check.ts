@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Command } from "commander";
 import type { CliIo } from "../io.ts";
 import type { CheckInput } from "../../core/report.ts";
@@ -5,10 +7,25 @@ import { buildReport } from "../../core/report.ts";
 import { EXIT_CODES, exitCodeFor } from "../../core/summary.ts";
 import type { ChecklistSectionId, Report } from "../../core/types.ts";
 import { CHECKLIST_SECTION_IDS } from "../../core/types.ts";
+import { consistencyChecks, readLicense } from "../../codejson/consistency.ts";
+import { detectLanguages, languagesCheck } from "../../codejson/languages.ts";
+import type { CodeJsonCheckMeta } from "../../codejson/validate.ts";
+import {
+  CODEJSON_CHECKS,
+  readCodeJson,
+  validityChecks,
+} from "../../codejson/validate.ts";
 import { acquire, AcquireError } from "../../git/acquire.ts";
 import { GitError } from "../../git/exec.ts";
 import type { Target } from "../../git/target.ts";
+import { listHeadFiles } from "../../git/repo.ts";
+import { headSnapshot } from "../../git/snapshot.ts";
 import { parseTarget } from "../../git/target.ts";
+import type { GitHubClient } from "../../github/client.ts";
+import {
+  createGitHubClient,
+  takePlatformSnapshot,
+} from "../../github/client.ts";
 import { findGitHubToken } from "../../github/token.ts";
 import { activeRules, evaluateHygiene } from "../../hygiene/evaluate.ts";
 import type { WrittenOutputs } from "../../render/report-writer.ts";
@@ -46,21 +63,48 @@ export function parseTier(raw: string | undefined): TierResult {
 }
 
 /** The checklist sections this version fills in. Later chunks add theirs. */
-const COVERED_SECTIONS: readonly ChecklistSectionId[] = ["hygiene"];
+const COVERED_SECTIONS: readonly ChecklistSectionId[] = [
+  "prerequisites",
+  "licensing",
+  "hygiene",
+  "metadata",
+  "tracking",
+];
 
-function hygieneCrashed(rules: TierRules, error: unknown): CheckInput[] {
-  const detail = error instanceof Error ? error.message : String(error);
-  return activeRules(rules.rules).map(({ checkId, title, level }) => ({
-    id: checkId,
-    section: "hygiene",
-    title,
-    level,
-    status: "couldnt_check",
-    message: `outbounder hit an internal error while checking this: ${detail}`,
-    fix: null,
-    legacy: null,
-    override: null,
-  }));
+/** What the check command needs from outside. Tests pass a fake GitHub client. */
+export interface CheckDeps {
+  github?: GitHubClient;
+}
+
+/** The checks of a module that crashed, all marked Couldn't check. */
+function crashed(
+  checks: readonly Pick<CheckInput, "id" | "section" | "title" | "level">[],
+): (error: unknown) => CheckInput[] {
+  return (error) => {
+    const detail = error instanceof Error ? error.message : String(error);
+    return checks.map((check) => ({
+      ...check,
+      status: "couldnt_check",
+      message: `outbounder hit an internal error while checking this: ${detail}`,
+      fix: null,
+      legacy: null,
+      override: null,
+    }));
+  };
+}
+
+function metadataChecks(
+  metas: readonly CodeJsonCheckMeta[],
+): Pick<CheckInput, "id" | "section" | "title" | "level">[] {
+  return metas.map((meta) => ({ ...meta, section: "metadata" }));
+}
+
+/** The installed version of a dependency, from its package.json. */
+function dependencyVersion(name: string): string {
+  // Both packages' entry points sit one folder below package.json.
+  const url = new URL("../package.json", import.meta.resolve(name));
+  const pkg = JSON.parse(readFileSync(url, "utf8")) as { version: string };
+  return pkg.version;
 }
 
 /** Runs the pipeline in BUILD_PLAN §3.3 with the modules built so far. */
@@ -68,26 +112,68 @@ async function runCheck(
   target: Target,
   tier: number,
   options: { allowPartial: boolean; version: string },
+  deps: CheckDeps,
 ): Promise<{ report: Report; rules: TierRules }> {
   const rules = loadTierRules(1);
-  const token = target.kind === "github" ? await findGitHubToken() : null;
+  let token: Promise<string | null> | undefined;
+  const findToken = (): Promise<string | null> => (token ??= findGitHubToken());
   return withRunDir(async (runDir) => {
     const repo = await acquire(target, runDir, {
       allowPartial: options.allowPartial,
-      token,
+      token: target.kind === "github" ? await findToken() : null,
     });
-    const checks = await evaluateHygiene(repo, rules.rules).catch(
-      (error: unknown) => hygieneCrashed(rules, error),
-    );
     const { facts } = repo;
+    const platform = await takePlatformSnapshot(
+      deps.github ??
+        createGitHubClient(facts.origin === null ? null : await findToken()),
+      facts.origin,
+    );
+    const snapshot = headSnapshot(repo, join(runDir.path, "head"));
+    const codeJson = readCodeJson(repo);
+    const { languages, ...coreMetas } = CODEJSON_CHECKS;
+    const groups = await Promise.all([
+      evaluateHygiene(repo, rules.rules).catch(
+        crashed(
+          activeRules(rules.rules).map(({ checkId, title, level }) => ({
+            id: checkId,
+            section: "hygiene",
+            title,
+            level,
+          })),
+        ),
+      ),
+      (async () => {
+        const [data, license] = await Promise.all([
+          codeJson,
+          listHeadFiles(repo).then((files) =>
+            readLicense(repo, files, rules.rules),
+          ),
+        ]);
+        return [
+          ...validityChecks(data),
+          ...consistencyChecks(data, {
+            tier,
+            origin: facts.origin,
+            license,
+            platform,
+          }),
+        ];
+      })().catch(crashed(metadataChecks(Object.values(coreMetas)))),
+      codeJson
+        .then((data) =>
+          languagesCheck(data, async () => detectLanguages(await snapshot())),
+        )
+        .then((check) => [check])
+        .catch(crashed(metadataChecks([languages]))),
+    ]);
     const report = buildReport({
       tool: { name: "outbounder", version: options.version },
       versions: {
         rules: rules.rulesVersion,
         gitleaks: null,
         gitleaksPinned: null,
-        codejsonCore: null,
-        linguist: null,
+        codejsonCore: dependencyVersion("codejson-core"),
+        linguist: dependencyVersion("linguist-js"),
         publicSuffixList: null,
         impoliteWords: null,
       },
@@ -104,14 +190,9 @@ async function runCheck(
         pullRequestRefs: facts.pullRequestRefs,
         fullHistory: repo.fullHistory,
       },
-      platform: {
-        available: false,
-        reason: "This version doesn't read GitHub yet.",
-        topics: null,
-        pullRequests: null,
-      },
+      platform,
       inputs: { decisions: null },
-      checks,
+      checks: groups.flat(),
       findings: [],
       hosts: null,
       remediation: null,
@@ -135,6 +216,7 @@ export function registerCheckCommand(
   io: CliIo,
   setExitCode: (code: number) => void,
   version: string,
+  deps: CheckDeps,
 ): void {
   program
     .command("check")
@@ -173,10 +255,12 @@ export function registerCheckCommand(
 
       let result: { report: Report; rules: TierRules };
       try {
-        result = await runCheck(parsed.target, tier.tier, {
-          allowPartial: options.allowPartial,
-          version,
-        });
+        result = await runCheck(
+          parsed.target,
+          tier.tier,
+          { allowPartial: options.allowPartial, version },
+          deps,
+        );
       } catch (error) {
         if (!(error instanceof AcquireError || error instanceof GitError)) {
           throw error;

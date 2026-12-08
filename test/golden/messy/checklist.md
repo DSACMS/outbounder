@@ -4,16 +4,16 @@
 
 <!-- outbounder:begin summary -->
 
-**outbounder result: Blocked.** 15 blocking checks aren't passing.
+**outbounder result: Blocked.** 19 blocking checks aren't passing.
 
 outbounder fills in the parts of this checklist between its markers and replaces them each time it runs. Edit anywhere else.
 
 - **Repo:** github.com/DSACMS/messy-example
-- **Commit:** `0b0ed8af6d0e` on main
+- **Commit:** `a9493c82ed16` on main
 - **Tier:** 1
-- **Checks:** 8 pass, 35 fail, 0 need a person, 0 couldn't check
-- **Versions:** outbounder 0.0.0, rules repo-scaffolder@172e445ce022
-- **Fingerprint:** `sha256:e36d34e3b10e30bf7e334ddfccd1029cbe41f00d25cd46a017492100c92afa4f`
+- **Checks:** 9 pass, 41 fail, 0 need a person, 1 couldn't check
+- **Versions:** outbounder 0.0.0, rules repo-scaffolder@172e445ce022, codejson-core 0.3.0, linguist-js 3.0.4
+- **Fingerprint:** `sha256:ef7d8f79b9bcd5abccb5aa0901f8de7e1f9a546438360b49be442f4077b67ce9`
 
 **Blocking items**
 
@@ -32,23 +32,23 @@ outbounder fills in the parts of this checklist between its markers and replaces
 - ❌ **README.md has a Public Domain section**: Fail (`hygiene.readme-contains-public-domain`)
 - ❌ **README.md has a Software Bill of Materials (SBOM) section**: Fail (`hygiene.readme-contains-sbom`)
 - ❌ **README.md has a Security and Responsible Disclosure Policy section**: Fail (`hygiene.readme-contains-security-and-responsible-disclosure-policy`)
+- ⚠️ **code.json's license matches the LICENSE file**: Couldn't check (`codejson.license`)
+- ❌ **code.json's repositoryURL matches the repo**: Fail (`codejson.repository-url`)
+- ❌ **code.json's tier matches the tier being reviewed**: Fail (`codejson.tier`)
+- ❌ **code.json's usage type isn't an exemption**: Fail (`codejson.usage-type`)
 
 **Not checked by this version.** A person needs to fill these in:
 
-- Prerequisites
 - State the Benefits of Open Sourcing the Project
 - State the Risks of Open Sourcing the Project
 - Questions
 - Code Review
 - Code Analysis
-- Review Licensing
 - Review Commit History
-- Review Project Metadata
 - Review Repository Details
 - Additional Notes & Questions
 - Sign off on risk acceptance of open-sourcing the software product
 - Flipping the Switch: Making the Repository Public
-- Tracking (under Flipping the Switch)
 
 <!-- outbounder:end summary -->
 
@@ -93,7 +93,18 @@ Does your repository align with the requirements of a Tier 1 project? To verify:
 
 #### Results
 
-_Insert Review Here_
+<!-- outbounder:begin prerequisites -->
+
+**Blocking (1)**
+
+❌ **code.json's tier matches the tier being reviewed**: Fail (`codejson.tier`)
+
+This review is for Tier 1, but code.json says Tier 2.
+
+1. If the project is Tier 1, set `maturityModelTier` to 1 in code.json.
+2. If it's really Tier 2, review it against the Tier 2 checklist instead.
+
+<!-- outbounder:end prerequisites -->
 
 ### State the Benefits of Open Sourcing the Project
 
@@ -207,7 +218,32 @@ If your project is not being dedicated to the public domain under CC0, due to be
 
 #### Results
 
-_Insert Review Here_
+<!-- outbounder:begin licensing -->
+
+**Blocking (2)**
+
+❌ **LICENSE includes "license"**: Fail (`hygiene.license-contains-license`)
+
+LICENSE is missing.
+
+1. Create LICENSE at the top of the repo, with the section below.
+
+```markdown
+# License 
+Remove this line and attach the license that is being used for this project. For helping choosing a license, visit this website: https://choosealicense.com/
+```
+
+_repolinter said: Pass_
+
+⚠️ **code.json's license matches the LICENSE file**: Couldn't check (`codejson.license`)
+
+outbounder doesn't recognize the license text in license.md, so a person needs to check that it matches code.json (MIT).
+
+**Passed (1)**
+
+- ✅ LICENSE exists (`hygiene.license-file-exists`) · repolinter said: Pass
+
+<!-- outbounder:end licensing -->
 
 ### Review Commit History
 
@@ -900,7 +936,61 @@ As you continue development in this repository, it is important to keep this fil
 
 #### Results
 
-_Insert Review Here_
+<!-- outbounder:begin metadata -->
+
+**Blocking (4)**
+
+⚠️ **code.json's license matches the LICENSE file**: Couldn't check (`codejson.license`)
+
+outbounder doesn't recognize the license text in license.md, so a person needs to check that it matches code.json (MIT).
+
+❌ **code.json's repositoryURL matches the repo**: Fail (`codejson.repository-url`)
+
+code.json's `repositoryURL` is https://github.com/DSACMS/some-other-repo, but the repo is https://github.com/DSACMS/messy-example.
+
+1. Set `repositoryURL` in code.json to https://github.com/DSACMS/messy-example.
+2. If the repo moves at outbound, a person can override this with a reason.
+
+❌ **code.json's tier matches the tier being reviewed**: Fail (`codejson.tier`)
+
+This review is for Tier 1, but code.json says Tier 2.
+
+1. If the project is Tier 1, set `maturityModelTier` to 1 in code.json.
+2. If it's really Tier 2, review it against the Tier 2 checklist instead.
+
+❌ **code.json's usage type isn't an exemption**: Fail (`codejson.usage-type`)
+
+code.json lists `exemptByCIO` as its usage type, which exempts the code from being shared.
+
+1. If the code is being released as open source, set `permissions.usageType` to `["openSource"]` and clear `exemptionText`.
+2. If the exemption is right, the repo shouldn't be made public. Talk to the OSPO.
+
+**Warnings (3)**
+
+❌ **code.json has every required field filled in**: Fail (`codejson.complete`)
+
+These required code.json fields are still blank: `contractNumber`.
+
+1. In code.json, fill in `contractNumber` with details about this project.
+2. If a field truly doesn't apply, a person can override this warning with a reason.
+
+❌ **code.json's languages match the repo**: Fail (`codejson.languages`)
+
+code.json lists `Python`, but outbounder didn't find it in the repo.
+
+1. Remove `Python` from `languages` in code.json, or check the spelling against the names GitHub shows for the repo's languages.
+
+❌ **code.json's tags include the repo's GitHub topics**: Fail (`codejson.tags`)
+
+These GitHub topics aren't in code.json's tags: `claims`.
+
+1. Add `claims` to `tags` in code.json.
+
+**Passed (1)**
+
+- ✅ code.json is valid (`codejson.valid`)
+
+<!-- outbounder:end metadata -->
 
 ### Review Repository Details
 
@@ -1041,4 +1131,8 @@ Be sure to include the following information:
 
 Add your project to our inventories via code.json.
 
-- [ ] **Add a completed code.json file to the repository**
+<!-- outbounder:begin tracking -->
+
+- [x] **Add a completed code.json file to the repository**
+
+<!-- outbounder:end tracking -->

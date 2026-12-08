@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { Command, CommanderError } from "commander";
+import type { CheckDeps } from "./commands/check.ts";
 import { registerCheckCommand } from "./commands/check.ts";
 import type { CliIo } from "./io.ts";
 import { processIo } from "./io.ts";
@@ -20,6 +21,7 @@ export function readVersion(): string {
 export async function main(
   args: readonly string[],
   io: CliIo = processIo,
+  deps: CheckDeps = {},
 ): Promise<number> {
   const version = readVersion();
   let exitCode = 0;
@@ -42,7 +44,7 @@ export async function main(
       writeErr: (text) => io.err(text),
     });
 
-  registerCheckCommand(program, io, setExitCode, version);
+  registerCheckCommand(program, io, setExitCode, version, deps);
 
   try {
     await program.parseAsync([...args], { from: "user" });

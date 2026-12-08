@@ -48,6 +48,7 @@ export const STATUS_ICONS: Record<Status, string> = {
 
 const TIER_HEADING = /^## Tier \d+:/;
 const PLACEHOLDER = "_Insert Review Here_";
+const TRACKING_ITEM = "**Add a completed code.json file to the repository**";
 
 /** Where the tool's blocks go in the template, by line index. */
 interface Layout {
@@ -55,6 +56,8 @@ interface Layout {
   summaryAfter: number;
   reviewContent: { from: number; to: number };
   results: Map<SectionId, number>;
+  /** The Tracking checkbox line, when `tracking` is covered. */
+  tracking: number | null;
 }
 
 function findLine(
@@ -74,7 +77,9 @@ function findLine(
 
 function layoutOf(template: string, sections: readonly SectionId[]): Layout {
   const lines = template.split("\n");
-  const sectionRange = (id: SectionId): { start: number; end: number } => {
+  const sectionRange = (
+    id: ChecklistSectionId,
+  ): { start: number; end: number } => {
     const heading = `### ${SECTION_HEADINGS[id]}`;
     const start = findLine(
       lines,
@@ -105,7 +110,8 @@ function layoutOf(template: string, sections: readonly SectionId[]): Layout {
   };
 
   const results = new Map<SectionId, number>();
-  for (const id of sections) {
+  // Tracking is a checkbox, not a Results block.
+  for (const id of sections.filter((s) => s !== "tracking")) {
     const { start, end } = sectionRange(id);
     const { from, to } = subsection(start, end, "Results");
     results.set(
@@ -120,6 +126,7 @@ function layoutOf(template: string, sections: readonly SectionId[]): Layout {
     );
   }
   const hygiene = sectionRange("hygiene");
+  const flipping = sectionRange("flipping-the-switch");
   return {
     lines,
     summaryAfter: findLine(
@@ -131,6 +138,15 @@ function layoutOf(template: string, sections: readonly SectionId[]): Layout {
     ),
     reviewContent: subsection(hygiene.start, hygiene.end, "Review Content"),
     results,
+    tracking: sections.includes("tracking")
+      ? findLine(
+          lines,
+          (l) => l.trim() === `- [ ] ${TRACKING_ITEM}`,
+          flipping.start,
+          flipping.end,
+          "Tracking code.json item",
+        )
+      : null,
   };
 }
 
@@ -169,8 +185,8 @@ function renderProblem(check: CheckResult): string {
 }
 
 function renderPassed(check: CheckResult): string {
-  const legacy = legacyNote(check);
-  return `- ${STATUS_ICONS.pass} ${check.title} (\`${check.id}\`)${legacy === null ? "" : ` · ${legacy}`}`;
+  const notes = [check.message, legacyNote(check)].filter((n) => n !== null);
+  return `- ${STATUS_ICONS.pass} ${check.title} (\`${check.id}\`)${notes.map((n) => ` · ${n}`).join("")}`;
 }
 
 const PROBLEM_GROUPS = [
@@ -201,6 +217,17 @@ function renderResults(checks: readonly CheckResult[]): string {
   return parts.join("\n\n");
 }
 
+function versionsLine({ tool, versions }: Report): string {
+  return [
+    `outbounder ${tool.version}`,
+    `rules ${versions.rules}`,
+    versions.codejsonCore && `codejson-core ${versions.codejsonCore}`,
+    versions.linguist && `linguist-js ${versions.linguist}`,
+  ]
+    .filter((part) => part !== null)
+    .join(", ");
+}
+
 function renderSummary(report: Report): string {
   const { summary, subject } = report;
   const headline =
@@ -212,7 +239,7 @@ function renderSummary(report: Report): string {
     `- **Commit:** \`${subject.head.slice(0, 12)}\` ${subject.branch === null ? "(detached HEAD)" : `on ${subject.branch}`}`,
     `- **Tier:** ${subject.tier}`,
     `- **Checks:** ${formatCount(summary.pass)} pass, ${formatCount(summary.fail)} fail, ${formatCount(summary.needsPerson)} need a person, ${formatCount(summary.couldntCheck)} couldn't check`,
-    `- **Versions:** outbounder ${report.tool.version}, rules ${report.versions.rules}`,
+    `- **Versions:** ${versionsLine(report)}`,
     `- **Fingerprint:** \`${report.fingerprint}\``,
   ].join("\n");
   const parts = [
@@ -319,10 +346,33 @@ function renderBlocks(
       ),
     ],
   ]);
+  const licenseChecks = new Set([
+    "codejson.license",
+    ...activeRules(rules)
+      .filter(({ rule }) => rule.options["file-name"] === "LICENSE")
+      .map(({ checkId }) => checkId),
+  ]);
+  // Some checks are also shown in another section's Results (BUILD_PLAN §4).
+  const shownIn: Partial<Record<SectionId, (check: CheckResult) => boolean>> = {
+    prerequisites: (c) => c.id === "codejson.tier",
+    licensing: (c) => licenseChecks.has(c.id),
+  };
   for (const id of layout.results.keys()) {
+    const alsoShown = shownIn[id];
     blocks.set(
       id,
-      renderResults(report.checks.filter((c) => c.section === id)),
+      renderResults(
+        report.checks.filter(
+          (c) => c.section === id || alsoShown?.(c) === true,
+        ),
+      ),
+    );
+  }
+  if (layout.tracking !== null) {
+    const valid = report.checks.find((c) => c.id === "codejson.valid");
+    blocks.set(
+      "tracking",
+      `- [${valid?.status === "pass" ? "x" : " "}] ${TRACKING_ITEM}`,
     );
   }
   return blocks;
@@ -345,6 +395,15 @@ function freshChecklist(
       to: line + 1,
       lines: [block(id)],
     })),
+    ...(layout.tracking === null
+      ? []
+      : [
+          {
+            from: layout.tracking,
+            to: layout.tracking + 1,
+            lines: [block("tracking")],
+          },
+        ]),
   ].sort((a, b) => b.from - a.from);
   const lines = [...layout.lines];
   for (const edit of edits)
