@@ -147,6 +147,7 @@ async function runCheck(
     }).catch((error: unknown): HistoryResult => ({
       checks: crashed(Object.values(HISTORY_CHECKS).map(historyBase))(error),
       findings: [],
+      impoliteWords: null,
     }));
     const groups = await Promise.all([
       evaluateHygiene(repo, rules.rules).catch(
@@ -193,7 +194,7 @@ async function runCheck(
         codejsonCore: dependencyVersion("codejson-core"),
         linguist: dependencyVersion("linguist-js"),
         publicSuffixList: null,
-        impoliteWords: null,
+        impoliteWords: (await history).impoliteWords,
       },
       subject: {
         repo: facts.origin,

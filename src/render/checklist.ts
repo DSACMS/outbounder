@@ -304,6 +304,7 @@ function versionsLine({ tool, versions }: Report): string {
     gitleaks,
     versions.codejsonCore && `codejson-core ${versions.codejsonCore}`,
     versions.linguist && `linguist-js ${versions.linguist}`,
+    versions.impoliteWords && `rude-word list ${versions.impoliteWords}`,
   ]
     .filter((part) => part !== null)
     .join(", ");

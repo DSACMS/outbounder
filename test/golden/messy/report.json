@@ -14,6 +14,30 @@
     },
     {
       "findings": [],
+      "fix": null,
+      "id": "history.impolite",
+      "legacy": null,
+      "level": "warning",
+      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
+      "override": null,
+      "section": "commit-history",
+      "status": "couldnt_check",
+      "title": "No rude language in the history"
+    },
+    {
+      "findings": [],
+      "fix": null,
+      "id": "history.pii",
+      "legacy": null,
+      "level": "blocking",
+      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
+      "override": null,
+      "section": "commit-history",
+      "status": "couldnt_check",
+      "title": "No PII numbers in the history"
+    },
+    {
+      "findings": [],
       "fix": {
         "file": null,
         "snippet": null,
@@ -1048,7 +1072,7 @@
     "suggested": []
   },
   "findings": [],
-  "fingerprint": "sha256:f1a5a405f3bcfef9a09daff5b40ad9912f1329e863fc6012a99c2c3679e577f1",
+  "fingerprint": "sha256:a43727613018990fa1911fe6587b4cb05f36c4b90ebd9983955990e10deee443",
   "hosts": null,
   "inputs": {
     "decisions": null
@@ -1081,8 +1105,8 @@
     "tier": 1
   },
   "summary": {
-    "blocking": 21,
-    "couldntCheck": 3,
+    "blocking": 22,
+    "couldntCheck": 5,
     "fail": 41,
     "needsPerson": 0,
     "pass": 10,
@@ -1096,7 +1120,7 @@
     "codejsonCore": "0.3.0",
     "gitleaks": "8.30.1",
     "gitleaksPinned": true,
-    "impoliteWords": null,
+    "impoliteWords": "1",
     "linguist": "3.0.4",
     "publicSuffixList": null,
     "rules": "repo-scaffolder@172e445ce022"

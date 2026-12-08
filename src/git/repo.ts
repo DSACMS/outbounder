@@ -80,10 +80,18 @@ export async function listHeadFiles(repo: Repo): Promise<string[]> {
   return paths;
 }
 
+/** Reads a file as bytes, as it was at a commit. */
+export function readFileAt(
+  repo: Repo,
+  commit: string,
+  path: string,
+): Promise<Buffer> {
+  return repo.git.runBuffer(["cat-file", "blob", `${commit}:${path}`], {
+    cwd: repo.gitDir,
+  });
+}
+
 /** Reads a file at HEAD as bytes. */
 export function readHeadFile(repo: Repo, path: string): Promise<Buffer> {
-  return repo.git.runBuffer(
-    ["cat-file", "blob", `${repo.facts.headSha}:${path}`],
-    { cwd: repo.gitDir },
-  );
+  return readFileAt(repo, repo.facts.headSha, path);
 }

@@ -4,19 +4,20 @@
 
 <!-- outbounder:begin summary -->
 
-**outbounder result: Blocked.** 21 blocking checks aren't passing.
+**outbounder result: Blocked.** 22 blocking checks aren't passing.
 
 outbounder fills in the parts of this checklist between its markers and replaces them each time it runs. Edit anywhere else.
 
 - **Repo:** github.com/DSACMS/messy-example
 - **Commit:** `a9493c82ed16` on main
 - **Tier:** 1
-- **Checks:** 10 pass, 41 fail, 0 need a person, 3 couldn't check
-- **Versions:** outbounder 0.0.0, rules repo-scaffolder@172e445ce022, gitleaks 8.30.1, codejson-core 0.3.0, linguist-js 3.0.4
-- **Fingerprint:** `sha256:f1a5a405f3bcfef9a09daff5b40ad9912f1329e863fc6012a99c2c3679e577f1`
+- **Checks:** 10 pass, 41 fail, 0 need a person, 5 couldn't check
+- **Versions:** outbounder 0.0.0, rules repo-scaffolder@172e445ce022, gitleaks 8.30.1, codejson-core 0.3.0, linguist-js 3.0.4, rude-word list 1
+- **Fingerprint:** `sha256:a43727613018990fa1911fe6587b4cb05f36c4b90ebd9983955990e10deee443`
 
 **Blocking items**
 
+- ⚠️ **No PII numbers in the history**: Couldn't check (`history.pii`)
 - ⚠️ **The scan covers old pull requests**: Couldn't check (`history.pull-request-refs`)
 - ⚠️ **No passwords, keys or tokens in the history**: Couldn't check (`history.secrets`)
 - ❌ **COMMUNITY.md has a Project Members section**: Fail (`hygiene.community-contains-table-of-project-members`)
@@ -278,7 +279,11 @@ Consider using the following tools to perform the tasks above:
 
 Scanned 1 commit across 1 branch, 0 tags and 0 old pull requests.
 
-**Blocking (2)**
+**Blocking (3)**
+
+⚠️ **No PII numbers in the history**: Couldn't check (`history.pii`)
+
+Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
 
 ⚠️ **The scan covers old pull requests**: Couldn't check (`history.pull-request-refs`)
 
@@ -288,6 +293,12 @@ The local copy has no old pull requests, so they weren't scanned. GitHub says th
 2. Or check the repo on GitHub instead: `outbounder check ORG/REPO --tier 1`.
 
 ⚠️ **No passwords, keys or tokens in the history**: Couldn't check (`history.secrets`)
+
+Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
+
+**Warnings (1)**
+
+⚠️ **No rude language in the history**: Couldn't check (`history.impolite`)
 
 Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
 

@@ -1,4 +1,6 @@
 import type { ToolRule } from "./gitleaks-config.ts";
+import type { Leak } from "./gitleaks-run.ts";
+import { dedupeLeaks } from "./gitleaks-run.ts";
 
 // PII number detection (BUILD_PLAN chunk 11). gitleaks finds candidates with
 // these rules; each candidate then has to pass its number's format or
@@ -56,16 +58,15 @@ export function validNpi(value: string): boolean {
   return /^[12][0-9]{9}$/.test(value) && luhnValid(`80840${value}`);
 }
 
-const CARD_BRANDS: readonly { prefix: RegExp; lengths: readonly number[] }[] =
-  [
-    { prefix: /^4/, lengths: [13, 16, 19] }, // Visa
-    { prefix: /^(5[1-5]|2(2[2-9][1-9]|2[3-9]|[3-6]|7[01]|720))/, lengths: [16] }, // Mastercard
-    { prefix: /^3[47]/, lengths: [15] }, // American Express
-    {
-      prefix: /^(6011|65|64[4-9]|622(12[6-9]|1[3-9]|[2-8]|9[01]|92[0-5]))/,
-      lengths: [16, 17, 18, 19],
-    }, // Discover
-  ];
+const CARD_BRANDS: readonly { prefix: RegExp; lengths: readonly number[] }[] = [
+  { prefix: /^4/, lengths: [13, 16, 19] }, // Visa
+  { prefix: /^(5[1-5]|2(2[2-9][1-9]|2[3-9]|[3-6]|7[01]|720))/, lengths: [16] }, // Mastercard
+  { prefix: /^3[47]/, lengths: [15] }, // American Express
+  {
+    prefix: /^(6011|65|64[4-9]|622(12[6-9]|1[3-9]|[2-8]|9[01]|92[0-5]))/,
+    lengths: [16, 17, 18, 19],
+  }, // Discover
+];
 
 /** A Visa, Mastercard, American Express or Discover number with a valid Luhn digit. */
 export function validCreditCard(value: string): boolean {
@@ -189,9 +190,12 @@ export const PII_KINDS: readonly PiiKind[] = [
     valid: validItin,
   },
   {
-    rule: piiRule("dea", "DEA registration number", "[ABCDEFGHJKLMPRSTUX][A-Z9][0-9]{7}", [
+    rule: piiRule(
       "dea",
-    ]),
+      "DEA registration number",
+      "[ABCDEFGHJKLMPRSTUX][A-Z9][0-9]{7}",
+      ["dea"],
+    ),
     valid: validDea,
     context: ["dea"],
   },
@@ -207,4 +211,47 @@ export function hasContext(line: string, words: readonly string[]): boolean {
 /** A value with separators removed, for comparing with known test values. */
 export function normalizePii(value: string): string {
   return value.replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+}
+
+const KINDS_BY_RULE = new Map(PII_KINDS.map((kind) => [kind.rule.id, kind]));
+
+function kindOf(rule: string): PiiKind {
+  const kind = KINDS_BY_RULE.get(rule);
+  if (kind === undefined) {
+    throw new Error(`Internal error: no PII type has the rule ${rule}.`);
+  }
+  return kind;
+}
+
+export interface PiiScreen {
+  /** Validated matches, deduplicated. Each holds a raw value: memory only. */
+  found: Leak[];
+  /** How many matches were known test values. */
+  testValues: number;
+}
+
+/**
+ * Keeps the gitleaks matches that pass their number's rules, and sets known
+ * test values aside. This has to run before deduplication: otherwise an
+ * invalid number or a test value on a line could hide a real one.
+ */
+export async function screenPii(
+  leaks: readonly Leak[],
+  lineOf: (leak: Leak) => Promise<string>,
+): Promise<PiiScreen> {
+  const found: Leak[] = [];
+  const tests: Leak[] = [];
+  for (const leak of leaks) {
+    const kind = kindOf(leak.rule);
+    if (!kind.valid(leak.secret)) continue;
+    if (kind.context && !hasContext(await lineOf(leak), kind.context)) continue;
+    if (kind.testValues?.has(normalizePii(leak.secret))) tests.push(leak);
+    else found.push(leak);
+  }
+  return { found: dedupeLeaks(found), testValues: dedupeLeaks(tests).length };
+}
+
+/** The PII type a rule finds, as the outputs show it (BUILD_PLAN §5.4). */
+export function piiType(rule: string): string {
+  return kindOf(rule).rule.description;
 }
