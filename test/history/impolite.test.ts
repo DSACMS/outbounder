@@ -108,9 +108,14 @@ describe("history.impolite", () => {
   }) => `${f.path}:${f.line ?? 0} ${f.preview ?? ""}`;
 
   it("finds a rude word in a commit message, even without gitleaks", async () => {
-    const { checks, findings, impoliteWords } = await scan({
+    const {
+      checks,
+      findings: all,
+      impoliteWords,
+    } = await scan({
       OUTBOUNDER_GITLEAKS: "/nonexistent/gitleaks",
     });
+    const findings = all.filter((f) => f.check === "history.impolite");
     expect(findings.map(where)).toEqual([`:3 ${WORD.toUpperCase()}`]);
     expect(findings[0]?.commit).toBe(fixture.shas.main);
     expect(checks.find((c) => c.id === "history.impolite")?.status).toBe(

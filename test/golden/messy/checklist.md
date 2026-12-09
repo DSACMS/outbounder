@@ -4,22 +4,25 @@
 
 <!-- outbounder:begin summary -->
 
-**outbounder result: Blocked.** 22 blocking checks aren't passing.
+**outbounder result: Blocked.** 25 blocking checks aren't passing.
 
 outbounder fills in the parts of this checklist between its markers and replaces them each time it runs. Edit anywhere else.
 
 - **Repo:** github.com/DSACMS/messy-example
 - **Commit:** `a9493c82ed16` on main
 - **Tier:** 1
-- **Checks:** 10 pass, 41 fail, 0 need a person, 5 couldn't check
-- **Versions:** outbounder 0.0.0, rules repo-scaffolder@172e445ce022, gitleaks 8.30.1, codejson-core 0.3.0, linguist-js 3.0.4, rude-word list 1
-- **Fingerprint:** `sha256:a43727613018990fa1911fe6587b4cb05f36c4b90ebd9983955990e10deee443`
+- **Checks:** 10 pass, 41 fail, 1 need a person, 9 couldn't check
+- **Versions:** outbounder 0.0.0, rules repo-scaffolder@172e445ce022, gitleaks 8.30.1, codejson-core 0.3.0, linguist-js 3.0.4, tldts 7.6.6, rude-word list 1
+- **Fingerprint:** `sha256:257ccc3606af14fd253a1c1d7dc2af3ff80521ab1ae6084cabc826c26397646b`
 
 **Blocking items**
 
+- ⚠️ **No data files in the history**: Couldn't check (`history.data-files`)
+- ⚠️ **No internal URLs or IP addresses in the history**: Couldn't check (`history.internal-hosts`)
 - ⚠️ **No PII numbers in the history**: Couldn't check (`history.pii`)
 - ⚠️ **The scan covers old pull requests**: Couldn't check (`history.pull-request-refs`)
 - ⚠️ **No passwords, keys or tokens in the history**: Couldn't check (`history.secrets`)
+- ⚠️ **No credential files were ever committed**: Couldn't check (`history.sensitive-files`)
 - ❌ **COMMUNITY.md has a Project Members section**: Fail (`hygiene.community-contains-table-of-project-members`)
 - ❌ **COMMUNITY.md exists**: Fail (`hygiene.community-file-exists`)
 - ❌ **CONTRIBUTING.md has a Building Dependencies section**: Fail (`hygiene.contributing-contains-building-dependencies`)
@@ -279,7 +282,15 @@ Consider using the following tools to perform the tasks above:
 
 Scanned 1 commit across 1 branch, 0 tags and 0 old pull requests.
 
-**Blocking (3)**
+**Blocking (6)**
+
+⚠️ **No data files in the history**: Couldn't check (`history.data-files`)
+
+Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
+
+⚠️ **No internal URLs or IP addresses in the history**: Couldn't check (`history.internal-hosts`)
+
+Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
 
 ⚠️ **No PII numbers in the history**: Couldn't check (`history.pii`)
 
@@ -296,15 +307,38 @@ The local copy has no old pull requests, so they weren't scanned. GitHub says th
 
 Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
 
+⚠️ **No credential files were ever committed**: Couldn't check (`history.sensitive-files`)
+
+Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
+
 **Warnings (1)**
 
 ⚠️ **No rude language in the history**: Couldn't check (`history.impolite`)
 
 Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
 
+**For your information (2)**
+
+🔎 **Email addresses that become public**: Needs a person (`history.emails`)
+
+2 email addresses that aren't .gov or .mil addresses appear in commits, and will become public with the history. This is for your information and doesn't block.
+
+- `F0001` commit author or committer, commit `a9493c82ed16` (in the history only) · `author@example.com`
+- `F0002` commit author or committer, commit `a9493c82ed16` (in the history only) · `committer@example.com`
+
+1. If someone wants their address kept private, rewrite the history with `git filter-repo --mailmap`, or start the repo with fresh history.
+
+⚠️ **gitleaks suppressions in the repo**: Couldn't check (`history.suppressions`)
+
+Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
+
 **Passed (1)**
 
 - ✅ The scan covers the full history (`history.full-history`)
+
+**Hosts found in the history**
+
+1 well-known public, local or example host was ignored.
 
 <!-- outbounder:end commit-history -->
 

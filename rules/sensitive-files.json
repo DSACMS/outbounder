@@ -1,0 +1,116 @@
+{
+  "credentials": [
+    {
+      "id": "env",
+      "description": "Environment file",
+      "globs": [".env", ".env.*"],
+      "except": ["*.example", "*.sample", "*.template", "*.dist", "*.defaults"]
+    },
+    {
+      "id": "ssh-key",
+      "description": "SSH private key",
+      "globs": ["id_rsa", "id_dsa", "id_ecdsa", "id_ed25519"]
+    },
+    {
+      "id": "key",
+      "description": "Key or keystore file",
+      "globs": [
+        "*.pem",
+        "*.key",
+        "*.p12",
+        "*.pfx",
+        "*.jks",
+        "*.keystore",
+        "*.ppk",
+        "*.kdbx"
+      ]
+    },
+    {
+      "id": "terraform",
+      "description": "Terraform state or variables file",
+      "globs": ["*.tfstate", "*.tfstate.backup", "*.tfvars"],
+      "except": ["*.tfvars.example"]
+    },
+    {
+      "id": "cloud-credentials",
+      "description": "Kubernetes or cloud credentials",
+      "globs": [
+        "kubeconfig",
+        "**/.kube/config",
+        "**/.aws/credentials",
+        "credentials.json",
+        "client_secret*.json"
+      ]
+    },
+    {
+      "id": "auth",
+      "description": "Login or password file",
+      "globs": [".netrc", ".git-credentials", ".htpasswd", ".pgpass", ".pypirc"]
+    }
+  ],
+  "data": [
+    {
+      "id": "database",
+      "description": "Database or backup file",
+      "globs": ["*.db", "*.sqlite", "*.sqlite3", "*.mdb", "*.accdb", "*.dump", "*.bak"]
+    },
+    {
+      "id": "data-format",
+      "description": "Statistical or columnar data file",
+      "globs": [
+        "*.parquet",
+        "*.sas7bdat",
+        "*.xpt",
+        "*.dta",
+        "*.sav",
+        "*.rds",
+        "*.rdata",
+        "*.rda",
+        "*.feather"
+      ]
+    },
+    {
+      "id": "spreadsheet",
+      "description": "Spreadsheet",
+      "globs": ["*.xlsx", "*.xls", "*.xlsm", "*.ods", "*.numbers"]
+    }
+  ],
+  "tables": {
+    "globs": ["*.csv", "*.tsv"],
+    "largerThan": 1048576,
+    "strongColumns": [
+      "ssn",
+      "social_security_number",
+      "mbi",
+      "hicn",
+      "medicare_id",
+      "medicare_number",
+      "medicaid_id",
+      "beneficiary_id",
+      "bene_id",
+      "dob",
+      "date_of_birth",
+      "birth_date",
+      "mrn",
+      "medical_record_number",
+      "patient_id"
+    ],
+    "weakColumns": [
+      "first_name",
+      "last_name",
+      "full_name",
+      "name",
+      "address",
+      "street_address",
+      "zip",
+      "zip_code",
+      "phone",
+      "phone_number",
+      "email",
+      "gender",
+      "sex",
+      "race",
+      "diagnosis"
+    ]
+  }
+}

@@ -50,15 +50,15 @@ export function impoliteRule(words: readonly string[]): ToolRule {
 }
 
 /**
- * Finds the rule's words in every commit message, on every ref, as matches
- * shaped like gitleaks' so they're deduplicated the same way. `path` is
- * empty and `line` is the line within the message.
+ * Runs the rules over every commit message, on every ref, in one pass. The
+ * matches are shaped like gitleaks' so they're handled the same way: `path`
+ * is empty and `line` is the line within the message.
  */
 export async function scanCommitMessages(
   repo: Repo,
-  rule: ToolRule,
+  rules: readonly ToolRule[],
 ): Promise<Leak[]> {
-  const pattern = toolRuleRegExp(rule);
+  const patterns = rules.map((rule) => ({ rule, regex: toolRuleRegExp(rule) }));
   const leaks: Leak[] = [];
   // git won't store a NUL in a commit message, so NUL can't split one.
   await repo.git.records(
@@ -72,9 +72,17 @@ export async function scanCommitMessages(
         );
       }
       lines.forEach((text, i) => {
-        for (const match of text.matchAll(pattern)) {
-          const secret = match[rule.secretGroup] ?? match[0];
-          leaks.push({ rule: rule.id, path: "", commit, line: i + 1, secret });
+        for (const { rule, regex } of patterns) {
+          for (const match of text.matchAll(regex)) {
+            const secret = match[rule.secretGroup] ?? match[0];
+            leaks.push({
+              rule: rule.id,
+              path: "",
+              commit,
+              line: i + 1,
+              secret,
+            });
+          }
         }
       });
     },

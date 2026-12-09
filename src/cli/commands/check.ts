@@ -107,10 +107,25 @@ function metadataChecks(
 
 /** The installed version of a dependency, from its package.json. */
 function dependencyVersion(name: string): string {
-  // Both packages' entry points sit one folder below package.json.
-  const url = new URL("../package.json", import.meta.resolve(name));
-  const pkg = JSON.parse(readFileSync(url, "utf8")) as { version: string };
-  return pkg.version;
+  // Not every package exports its package.json, so look upward from the
+  // entry point for the nearest one with this name.
+  let url = new URL("package.json", import.meta.resolve(name));
+  for (;;) {
+    try {
+      const pkg = JSON.parse(readFileSync(url, "utf8")) as {
+        name?: string;
+        version: string;
+      };
+      if (pkg.name === name) return pkg.version;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+    const parent = new URL("../package.json", url);
+    if (parent.href === url.href) {
+      throw new Error(`Internal error: can't find ${name}'s package.json.`);
+    }
+    url = parent;
+  }
 }
 
 /** Runs the pipeline in BUILD_PLAN §3.3 with the modules built so far. */
@@ -148,6 +163,7 @@ async function runCheck(
       checks: crashed(Object.values(HISTORY_CHECKS).map(historyBase))(error),
       findings: [],
       impoliteWords: null,
+      hosts: null,
     }));
     const groups = await Promise.all([
       evaluateHygiene(repo, rules.rules).catch(
@@ -193,7 +209,7 @@ async function runCheck(
         gitleaksPinned: gitleaks.found ? gitleaks.tool.pinned : null,
         codejsonCore: dependencyVersion("codejson-core"),
         linguist: dependencyVersion("linguist-js"),
-        publicSuffixList: null,
+        publicSuffixList: `tldts ${dependencyVersion("tldts")}`,
         impoliteWords: (await history).impoliteWords,
       },
       subject: {
@@ -213,7 +229,7 @@ async function runCheck(
       inputs: { decisions: null },
       checks: groups.flat(),
       findings: (await history).findings,
-      hosts: null,
+      hosts: (await history).hosts,
       remediation: null,
       decisions: { applied: [], suggested: [], stale: [] },
       notCovered: CHECKLIST_SECTION_IDS.filter(

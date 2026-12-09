@@ -89,7 +89,7 @@ describe("secrets scanning", () => {
     expect(secrets?.status).toBe("couldnt_check");
     expect(secrets?.message).toContain("OUTBOUNDER_GITLEAKS");
     expect(secrets?.message).not.toContain("/nonexistent");
-    expect(findings).toEqual([]);
+    expect(findings.filter((f) => f.check === "history.secrets")).toEqual([]);
   });
 });
 
@@ -148,14 +148,11 @@ describe("routing and deduplication", () => {
     const leaks = [
       leak("generic-api-key", "zzz"),
       leak("generic-api-key", "aaa"),
-      leak("outbounder-host-url", "b.corp"),
-      leak("outbounder-host-url", "a.corp"),
-      leak("outbounder-host-url", "A.corp"),
+      leak("outbounder-pii-ssn", "bbb"),
     ];
     expect(dedupeLeaks(leaks).map((l) => `${l.rule}:${l.secret}`)).toEqual([
-      "outbounder-host-url:A.corp",
       "generic-api-key:aaa",
-      "outbounder-host-url:b.corp",
+      "outbounder-pii-ssn:bbb",
     ]);
     expect(dedupeLeaks([...leaks].reverse())).toEqual(dedupeLeaks(leaks));
   });

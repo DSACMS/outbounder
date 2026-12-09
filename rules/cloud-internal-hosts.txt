@@ -1,0 +1,14 @@
+# Cloud addresses that only resolve or answer inside a private network.
+# history.internal-hosts sends them to a person.
+#
+# One pattern per line. `*` stands for any run of characters, dots included.
+*.rds.amazonaws.com
+*.cache.amazonaws.com
+*.redshift.amazonaws.com
+*.redshift-serverless.amazonaws.com
+*.docdb.amazonaws.com
+*.neptune.amazonaws.com
+internal-*.elb.amazonaws.com
+vpce-*.vpce.amazonaws.com
+*.database.windows.net
+*.privatelink.*

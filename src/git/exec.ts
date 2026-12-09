@@ -69,12 +69,15 @@ function isolatedEnv(
   };
 }
 
+/** What an stdout handler returns to stop the command early, once it has all it needs. */
+const STOP = "stop";
+
 function spawnIsolated(
   command: string,
   args: readonly string[],
   env: NodeJS.ProcessEnv,
   options: GitOptions,
-  onStdout: (chunk: Buffer) => void,
+  onStdout: (chunk: Buffer) => void | typeof STOP,
   /** `how` is null when the command isn't installed. */
   fail: (how: string | null, exitCode: number | null) => Error,
 ): Promise<void> {
@@ -87,14 +90,20 @@ function spawnIsolated(
     // With no input, stdin closes at once, just as if it were ignored.
     child.stdin.end(options.input);
     const stderr: Buffer[] = [];
-    child.stdout.on("data", onStdout);
+    let stopped = false;
+    child.stdout.on("data", (chunk: Buffer) => {
+      if (stopped || onStdout(chunk) !== STOP) return;
+      stopped = true;
+      child.stdout.destroy();
+      child.kill();
+    });
     child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
     child.on("error", (error: NodeJS.ErrnoException) => {
       if (error.code !== "ENOENT") return reject(error);
       reject(fail(null, null));
     });
     child.on("close", (code, signal) => {
-      if (code === 0) return resolve();
+      if (code === 0 || stopped) return resolve();
       const how =
         code === null ? `was stopped by ${signal}` : `failed (exit ${code})`;
       const detail = Buffer.concat(stderr).toString("utf8").trim();
@@ -107,7 +116,7 @@ function spawnGit(
   runDir: RunDir,
   args: readonly string[],
   options: GitOptions,
-  onStdout: (chunk: Buffer) => void,
+  onStdout: (chunk: Buffer) => void | typeof STOP,
 ): Promise<void> {
   return spawnIsolated(
     "git",
@@ -156,7 +165,9 @@ export async function runGitleaks(
     args,
     env,
     options,
-    (chunk) => chunks.push(chunk),
+    (chunk) => {
+      chunks.push(chunk);
+    },
     (how) =>
       new GitleaksError(
         how === null
@@ -172,6 +183,15 @@ export interface Git {
   run(args: readonly string[], options?: GitOptions): Promise<string>;
   /** Runs git and returns stdout as bytes. */
   runBuffer(args: readonly string[], options?: GitOptions): Promise<Buffer>;
+  /**
+   * Runs git and returns at most the first `limit` bytes of stdout, stopping
+   * git as soon as it has them, so a huge file is never read whole.
+   */
+  head(
+    args: readonly string[],
+    limit: number,
+    options?: GitOptions,
+  ): Promise<Buffer>;
   /** Runs git and calls `onRecord` for each record of stdout as it arrives. */
   records(
     args: readonly string[],
@@ -188,12 +208,24 @@ export function createGit(runDir: RunDir): Git {
     options: GitOptions = {},
   ): Promise<Buffer> => {
     const chunks: Buffer[] = [];
-    await spawnGit(runDir, args, options, (chunk) => chunks.push(chunk));
+    await spawnGit(runDir, args, options, (chunk) => {
+      chunks.push(chunk);
+    });
     return Buffer.concat(chunks);
   };
 
   return {
     runBuffer,
+    head: async (args, limit, options = {}) => {
+      const chunks: Buffer[] = [];
+      let length = 0;
+      await spawnGit(runDir, args, options, (chunk) => {
+        chunks.push(chunk);
+        length += chunk.length;
+        return length >= limit ? STOP : undefined;
+      });
+      return Buffer.concat(chunks).subarray(0, limit);
+    },
     run: async (args, options) =>
       (await runBuffer(args, options)).toString("utf8").trimEnd(),
     records: async (args, separator, onRecord, options = {}) => {

@@ -196,14 +196,15 @@ function findingLine(finding: Finding): string {
   ];
   if (finding.host !== null) parts.push(`host ${inlineCode(finding.host)}`);
   if (finding.preview !== null) parts.push(inlineCode(finding.preview));
-  return `- ${parts.join(" · ")}`;
+  return parts.join(" · ");
 }
 
-function renderFindings(findings: readonly Finding[]): string {
-  const lines = findings.slice(0, MAX_FINDINGS).map(findingLine);
-  if (findings.length > MAX_FINDINGS) {
+/** A bullet list of at most MAX_FINDINGS items; report.json has them all. */
+function cappedList(items: readonly string[]): string {
+  const lines = items.slice(0, MAX_FINDINGS).map((item) => `- ${item}`);
+  if (items.length > MAX_FINDINGS) {
     lines.push(
-      `- …and ${formatCount(findings.length - MAX_FINDINGS)} more. report.json lists them all.`,
+      `- …and ${formatCount(items.length - MAX_FINDINGS)} more. report.json lists them all.`,
     );
   }
   return lines.join("\n");
@@ -227,7 +228,7 @@ function renderProblem(
   const findings = check.findings
     .flatMap((id) => findingsById.get(id) ?? [])
     .filter((f) => f.dismissed === null);
-  if (findings.length > 0) parts.push(renderFindings(findings));
+  if (findings.length > 0) parts.push(cappedList(findings.map(findingLine)));
   if (check.fix !== null) {
     if (check.fix.steps.length > 0) {
       parts.push(
@@ -286,6 +287,38 @@ function coverageLine({ coverage }: Report): string {
   return `Scanned ${counted(coverage.commits, "commit", "commits")} across ${counted(coverage.branches, "branch", "branches")}, ${counted(coverage.tags, "tag", "tags")} and ${counted(coverage.pullRequestRefs, "old pull request", "old pull requests")}.`;
 }
 
+/** Every host the history scan found, grouped, below the commit-history checks. */
+function hostsList({ hosts }: Report): string | null {
+  if (hosts === null) return null;
+  const times = (n: number) => counted(n, "time", "times");
+  const parts = ["**Hosts found in the history**"];
+  if (hosts.flagged.length > 0) {
+    parts.push(
+      "Flagged for a person to decide:",
+      cappedList(
+        hosts.flagged.map(
+          (h) =>
+            `${inlineCode(h.host)} · ${h.reason} · ${times(h.occurrences)}`,
+        ),
+      ),
+    );
+  }
+  if (hosts.skim.length > 0) {
+    parts.push(
+      "Not flagged, but worth a quick skim in case any of them is internal:",
+      cappedList(
+        hosts.skim.map(
+          (h) => `${inlineCode(h.host)} · ${times(h.occurrences)}`,
+        ),
+      ),
+    );
+  }
+  parts.push(
+    `${counted(hosts.ignored, "well-known public, local or example host was", "well-known public, local or example hosts were")} ignored.`,
+  );
+  return parts.join("\n\n");
+}
+
 function codeAnalysisIntro({ versions }: Report): string {
   const scanning =
     versions.gitleaks === null
@@ -304,6 +337,7 @@ function versionsLine({ tool, versions }: Report): string {
     gitleaks,
     versions.codejsonCore && `codejson-core ${versions.codejsonCore}`,
     versions.linguist && `linguist-js ${versions.linguist}`,
+    versions.publicSuffixList,
     versions.impoliteWords && `rude-word list ${versions.impoliteWords}`,
   ]
     .filter((part) => part !== null)
@@ -445,6 +479,10 @@ function renderBlocks(
     "code-analysis": codeAnalysisIntro(report),
     "commit-history": coverageLine(report),
   };
+  // Facts shown below a section's checks.
+  const outros: Partial<Record<SectionId, string | null>> = {
+    "commit-history": hostsList(report),
+  };
   const findingsById = new Map(report.findings.map((f) => [f.id, f]));
   for (const id of layout.results.keys()) {
     const alsoShown = shownIn[id];
@@ -452,7 +490,10 @@ function renderBlocks(
       report.checks.filter((c) => c.section === id || alsoShown?.(c) === true),
       findingsById,
     );
-    blocks.set(id, [intros[id], results].filter(Boolean).join("\n\n"));
+    blocks.set(
+      id,
+      [intros[id], results, outros[id]].filter(Boolean).join("\n\n"),
+    );
   }
   if (layout.tracking !== null) {
     const valid = report.checks.find((c) => c.id === "codejson.valid");

@@ -107,20 +107,15 @@ export function checkForRule(rule: string): string {
 
 /**
  * Drops repeated matches of one rule on one line, keeping the first by
- * value so the result never depends on gitleaks' output order. Host rules
- * keep one match per host, since each host is decided on separately.
+ * value so the result never depends on gitleaks' output order. Host matches
+ * are deduplicated per host instead (`dedupeHostLeaks`).
  */
 export function dedupeLeaks(leaks: readonly Leak[]): Leak[] {
   const seen = new Set<string>();
   return [...leaks]
     .sort((a, b) => compareCodePoints(a.secret, b.secret))
     .filter((leak) => {
-      const host = leak.rule.startsWith("outbounder-host-")
-        ? leak.secret.toLowerCase()
-        : "";
-      const key = [leak.rule, leak.path, leak.commit, leak.line, host].join(
-        "\0",
-      );
+      const key = [leak.rule, leak.path, leak.commit, leak.line].join("\0");
       if (seen.has(key)) return false;
       seen.add(key);
       return true;

@@ -1,6 +1,6 @@
 import type { CheckInput, FindingInput } from "../core/report.ts";
 import { formatCount } from "../core/format.ts";
-import type { Fix, PlatformSnapshot } from "../core/types.ts";
+import type { Fix, Hosts, PlatformSnapshot } from "../core/types.ts";
 import { GitleaksError } from "../git/exec.ts";
 import type { Repo } from "../git/repo.ts";
 import { readFileAt } from "../git/repo.ts";
@@ -16,6 +16,7 @@ import type { ToolRule } from "./gitleaks-config.ts";
 import { gitleaksConfig, readCmsGitleaksRules } from "./gitleaks-config.ts";
 import type { Leak } from "./gitleaks-run.ts";
 import { checkForRule, dedupeLeaks, scanWithGitleaks } from "./gitleaks-run.ts";
+import { dedupeHostLeaks, groupHosts, HOST_RULES } from "./hosts.ts";
 import {
   impoliteRule,
   readImpoliteWords,
@@ -23,6 +24,13 @@ import {
 } from "./impolite.ts";
 import type { HistoryIndex } from "./index.ts";
 import { buildHistoryIndex } from "./index.ts";
+import type { Inventory } from "./inventory.ts";
+import {
+  listFileVersions,
+  readSensitiveFiles,
+  scanInventory,
+} from "./inventory.ts";
+import { scanEmails, scanSuppressions } from "./metadata.ts";
 import { PII_KINDS, piiType, screenPii } from "./pii.ts";
 
 /** A content check's scan, before its status is worked out. */
@@ -110,6 +118,8 @@ export interface HistoryResult {
   findings: FindingInput[];
   /** The rude-word list's version, or null when the history scan didn't get that far. */
   impoliteWords: string | null;
+  /** Every host found, grouped; null when the history scan didn't get that far. */
+  hosts: Hosts | null;
 }
 
 function counted(count: number, one: string, many: string): string {
@@ -303,6 +313,147 @@ async function impoliteScan(
   };
 }
 
+async function hostsScan(
+  index: HistoryIndex,
+  pass: GitleaksPass,
+  messages: readonly Leak[],
+): Promise<{ scan: ContentScan; hosts: Hosts }> {
+  const meta = HISTORY_CHECKS.internalHosts;
+  const { flagged, hosts } = groupHosts(
+    dedupeHostLeaks([...(pass.leaks?.get(meta.id) ?? []), ...messages]),
+  );
+  const scan: ContentScan = {
+    meta,
+    findings: await findingsFrom(
+      index,
+      flagged.map(({ leak, host }) => ({ ...sourceOf(meta.id, leak), host })),
+    ),
+    unavailable: pass.unavailable,
+    problem: (unresolved) => ({
+      message: `Found ${counted(new Set(unresolved.map((f) => f.host)).size, "host that looks internal", "hosts that look internal")}, ${counted(unresolved.length, "time", "times")} in files or commit messages${stillAtHead(unresolved)}. A person decides whether each one really is.`,
+      fix: {
+        summary: "Decide on each host, then remove the internal ones.",
+        steps: [
+          "Look at each host listed here and decide whether it's internal. Hostnames and private addresses tell outsiders how your network is laid out.",
+          "Remove internal hosts and addresses from the current files, for example by reading them from configuration.",
+          REWRITE_STEP,
+        ],
+        file: null,
+        snippet: null,
+      },
+    }),
+    note:
+      hosts.skim.length > 0
+        ? `${counted(hosts.skim.length, "other host is", "other hosts are")} listed below for a quick skim.`
+        : null,
+  };
+  return { scan, hosts };
+}
+
+/** A scan that only uses git, so it always runs in full. */
+async function gitScan(
+  meta: HistoryCheckMeta,
+  index: HistoryIndex,
+  sources: readonly FindingSource[],
+  problem: ContentScan["problem"],
+): Promise<ContentScan> {
+  return {
+    meta,
+    findings: await findingsFrom(index, sources),
+    unavailable: null,
+    problem,
+    note: null,
+  };
+}
+
+/** How many distinct files a set of findings is in. */
+function fileCount(findings: readonly FindingInput[]): number {
+  return new Set(findings.map((f) => f.path)).size;
+}
+
+function sensitiveFilesScan(
+  index: HistoryIndex,
+  inventory: Inventory,
+): Promise<ContentScan> {
+  return gitScan(
+    HISTORY_CHECKS.sensitiveFiles,
+    index,
+    inventory.credentialFiles,
+    (unresolved) => ({
+      message: `Found ${counted(fileCount(unresolved), "credential file", "credential files")} in the history, such as .env files, keys or Terraform state${stillAtHead(unresolved)}. Treat anything in them as exposed, even if the file was deleted later.`,
+      fix: {
+        summary: "Rotate what the files held, then remove them.",
+        steps: [
+          "Rotate every key, password and token these files ever held: revoke it and issue a new one.",
+          "Delete the files that are still in the current files, and add their names to .gitignore.",
+          REWRITE_STEP,
+        ],
+        file: null,
+        snippet: null,
+      },
+    }),
+  );
+}
+
+function dataFilesScan(
+  index: HistoryIndex,
+  inventory: Inventory,
+): Promise<ContentScan> {
+  return gitScan(
+    HISTORY_CHECKS.dataFiles,
+    index,
+    inventory.dataFiles,
+    (unresolved) => ({
+      message: `Found ${counted(fileCount(unresolved), "data file", "data files")} in the history, such as databases, spreadsheets, large tables or tables with personal-data columns${stillAtHead(unresolved)}. A person has to check whether they hold real data.`,
+      fix: {
+        summary: "A person checks each file, then removes any with real data.",
+        steps: [
+          "Open each file listed here yourself and check whether it holds real data. Don't give these files to an AI tool.",
+          "Replace real data with made-up test data, or delete the file.",
+          REWRITE_STEP,
+        ],
+        file: null,
+        snippet: null,
+      },
+    }),
+  );
+}
+
+function emailsScan(
+  index: HistoryIndex,
+  sources: readonly FindingSource[],
+): Promise<ContentScan> {
+  return gitScan(HISTORY_CHECKS.emails, index, sources, (unresolved) => ({
+    message: `${counted(unresolved.length, "email address", "email addresses")} that ${unresolved.length === 1 ? "isn't a .gov or .mil address appears" : "aren't .gov or .mil addresses appear"} in commits, and will become public with the history. This is for your information and doesn't block.`,
+    fix: {
+      summary:
+        "Nothing has to change unless someone wants their address kept private.",
+      steps: [
+        "If someone wants their address kept private, rewrite the history with `git filter-repo --mailmap`, or start the repo with fresh history.",
+      ],
+      file: null,
+      snippet: null,
+    },
+  }));
+}
+
+function suppressionsScan(
+  index: HistoryIndex,
+  sources: readonly FindingSource[],
+): Promise<ContentScan> {
+  return gitScan(HISTORY_CHECKS.suppressions, index, sources, (unresolved) => ({
+    message: `Found ${counted(unresolved.length, "gitleaks suppression", "gitleaks suppressions")} in the history: \`gitleaks:allow\` comments or \`.gitleaksignore\` files that tell gitleaks to skip something. They don't hide anything from this tool's scan. This is for your information and doesn't block.`,
+    fix: {
+      summary: "Check that nothing skipped was a real secret.",
+      steps: [
+        "Look at what each one skipped. If it's a real secret, outbounder lists it under the secrets check: rotate it and remove it.",
+      ],
+      file: null,
+      snippet: null,
+    },
+  }));
+}
+
 /** Runs every history pass and works out the history checks. */
 export async function evaluateHistory(
   context: HistoryContext,
@@ -316,19 +467,38 @@ export async function evaluateHistory(
   });
   const impoliteWords = readImpoliteWords();
   const impolite = impoliteRule(impoliteWords.words);
-  const [index, pass, messages] = await Promise.all([
+  const messageRules = [impolite, ...HOST_RULES];
+  const [index, pass, messages, versions, emails] = await Promise.all([
     buildHistoryIndex(repo),
-    gitleaksPass(context, [...PII_KINDS.map((kind) => kind.rule), impolite]),
-    scanCommitMessages(repo, impolite),
+    gitleaksPass(context, [
+      ...PII_KINDS.map((kind) => kind.rule),
+      ...messageRules,
+    ]),
+    scanCommitMessages(repo, messageRules),
+    listFileVersions(repo),
+    scanEmails(repo),
   ]);
-  const scans = await Promise.all([
+  const [inventory, suppressions] = await Promise.all([
+    scanInventory(repo, versions, readSensitiveFiles()),
+    scanSuppressions(repo, versions),
+  ]);
+  const messagesFor = (check: string): Leak[] =>
+    messages.filter((leak) => checkForRule(leak.rule) === check);
+  const [hosts, ...scans] = await Promise.all([
+    hostsScan(index, pass, messagesFor(HISTORY_CHECKS.internalHosts.id)),
     secretsScan(index, pass),
     piiScan(repo, index, pass),
-    impoliteScan(index, pass, messages),
+    impoliteScan(index, pass, messagesFor(HISTORY_CHECKS.impolite.id)),
+    sensitiveFilesScan(index, inventory),
+    dataFilesScan(index, inventory),
+    emailsScan(index, emails),
+    suppressionsScan(index, suppressions),
   ]);
+  scans.push(hosts.scan);
   return {
     checks: finalizeHistory(coverage, scans),
     findings: scans.flatMap((scan) => scan.findings),
     impoliteWords: impoliteWords.version,
+    hosts: hosts.hosts,
   };
 }

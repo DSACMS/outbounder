@@ -1,0 +1,39 @@
+# Words that mark an internal tool or environment when they appear as a
+# subdomain label of a .gov, .mil or .fed.us host, such as jira.cms.gov or
+# impl.portal.cms.gov. history.internal-hosts sends those hosts to a person.
+#
+# One lowercase word per line. Labels are split on "." and "-", and trailing
+# digits are removed before comparing, so dev2-api.cms.gov matches "dev".
+jira
+confluence
+jenkins
+github
+gitlab
+bitbucket
+artifactory
+nexus
+sonar
+splunk
+grafana
+kibana
+vault
+ldap
+vpn
+intranet
+wiki
+sharepoint
+dev
+test
+tst
+uat
+qa
+stage
+staging
+stg
+impl
+val
+sbx
+sandbox
+preprod
+internal
+admin

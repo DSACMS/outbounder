@@ -3,6 +3,40 @@
     {
       "findings": [],
       "fix": null,
+      "id": "history.data-files",
+      "legacy": null,
+      "level": "blocking",
+      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
+      "override": null,
+      "section": "commit-history",
+      "status": "couldnt_check",
+      "title": "No data files in the history"
+    },
+    {
+      "findings": [
+        "F0001",
+        "F0002"
+      ],
+      "fix": {
+        "file": null,
+        "snippet": null,
+        "steps": [
+          "If someone wants their address kept private, rewrite the history with `git filter-repo --mailmap`, or start the repo with fresh history."
+        ],
+        "summary": "Nothing has to change unless someone wants their address kept private."
+      },
+      "id": "history.emails",
+      "legacy": null,
+      "level": "info",
+      "message": "2 email addresses that aren't .gov or .mil addresses appear in commits, and will become public with the history. This is for your information and doesn't block.",
+      "override": null,
+      "section": "commit-history",
+      "status": "needs_person",
+      "title": "Email addresses that become public"
+    },
+    {
+      "findings": [],
+      "fix": null,
       "id": "history.full-history",
       "legacy": null,
       "level": "blocking",
@@ -23,6 +57,18 @@
       "section": "commit-history",
       "status": "couldnt_check",
       "title": "No rude language in the history"
+    },
+    {
+      "findings": [],
+      "fix": null,
+      "id": "history.internal-hosts",
+      "legacy": null,
+      "level": "blocking",
+      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
+      "override": null,
+      "section": "commit-history",
+      "status": "couldnt_check",
+      "title": "No internal URLs or IP addresses in the history"
     },
     {
       "findings": [],
@@ -67,6 +113,30 @@
       "section": "commit-history",
       "status": "couldnt_check",
       "title": "No passwords, keys or tokens in the history"
+    },
+    {
+      "findings": [],
+      "fix": null,
+      "id": "history.sensitive-files",
+      "legacy": null,
+      "level": "blocking",
+      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
+      "override": null,
+      "section": "commit-history",
+      "status": "couldnt_check",
+      "title": "No credential files were ever committed"
+    },
+    {
+      "findings": [],
+      "fix": null,
+      "id": "history.suppressions",
+      "legacy": null,
+      "level": "info",
+      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
+      "override": null,
+      "section": "commit-history",
+      "status": "couldnt_check",
+      "title": "gitleaks suppressions in the repo"
     },
     {
       "findings": [],
@@ -1071,9 +1141,42 @@
     "stale": [],
     "suggested": []
   },
-  "findings": [],
-  "fingerprint": "sha256:a43727613018990fa1911fe6587b4cb05f36c4b90ebd9983955990e10deee443",
-  "hosts": null,
+  "findings": [
+    {
+      "check": "history.emails",
+      "commit": "a9493c82ed164ed1cc66986d19a35a49e3468d50",
+      "dismissed": null,
+      "fingerprint": "history.emails:outbounder-email-author::a9493c82ed16:0",
+      "host": null,
+      "id": "F0001",
+      "line": null,
+      "location": "history_only",
+      "path": "",
+      "preview": "author@example.com",
+      "rule": "outbounder-email-author",
+      "sensitiveContent": false
+    },
+    {
+      "check": "history.emails",
+      "commit": "a9493c82ed164ed1cc66986d19a35a49e3468d50",
+      "dismissed": null,
+      "fingerprint": "history.emails:outbounder-email-committer::a9493c82ed16:0",
+      "host": null,
+      "id": "F0002",
+      "line": null,
+      "location": "history_only",
+      "path": "",
+      "preview": "committer@example.com",
+      "rule": "outbounder-email-committer",
+      "sensitiveContent": false
+    }
+  ],
+  "fingerprint": "sha256:257ccc3606af14fd253a1c1d7dc2af3ff80521ab1ae6084cabc826c26397646b",
+  "hosts": {
+    "flagged": [],
+    "ignored": 1,
+    "skim": []
+  },
   "inputs": {
     "decisions": null
   },
@@ -1105,10 +1208,10 @@
     "tier": 1
   },
   "summary": {
-    "blocking": 22,
-    "couldntCheck": 5,
+    "blocking": 25,
+    "couldntCheck": 9,
     "fail": 41,
-    "needsPerson": 0,
+    "needsPerson": 1,
     "pass": 10,
     "result": "blocked"
   },
@@ -1122,7 +1225,7 @@
     "gitleaksPinned": true,
     "impoliteWords": "1",
     "linguist": "3.0.4",
-    "publicSuffixList": null,
+    "publicSuffixList": "tldts 7.6.6",
     "rules": "repo-scaffolder@172e445ce022"
   }
 }
