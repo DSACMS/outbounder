@@ -28,7 +28,7 @@
       "id": "history.emails",
       "legacy": null,
       "level": "info",
-      "message": "2 email addresses that aren't .gov or .mil addresses appear in commits, and will become public with the history. This is for your information and doesn't block.",
+      "message": "Found 2 email addresses in commits that aren't .gov or .mil addresses. They become public with the history. This is for your information and doesn't block.",
       "override": null,
       "section": "commit-history",
       "status": "needs_person",
@@ -216,7 +216,7 @@
         "verdict": "fail"
       },
       "level": "blocking",
-      "message": "Add a `### Building the Project` section to CONTRIBUTING.md.",
+      "message": "CONTRIBUTING.md has no `### Building the Project` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -237,7 +237,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `### Coding Style and Linters` section to CONTRIBUTING.md.",
+      "message": "CONTRIBUTING.md has no `### Coding Style and Linters` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -258,7 +258,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `## Documentation` section to CONTRIBUTING.md.",
+      "message": "CONTRIBUTING.md has no `## Documentation` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -293,7 +293,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `## How to Contribute` section to CONTRIBUTING.md.",
+      "message": "CONTRIBUTING.md has no `## How to Contribute` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -342,7 +342,7 @@
         "verdict": "fail"
       },
       "level": "blocking",
-      "message": "Add a `## Public Domain` section to CONTRIBUTING.md.",
+      "message": "CONTRIBUTING.md has no `## Public Domain` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -363,7 +363,7 @@
         "verdict": "fail"
       },
       "level": "blocking",
-      "message": "Add a `### Security and Responsible Disclosure Policy` section to CONTRIBUTING.md.",
+      "message": "CONTRIBUTING.md has no `### Security and Responsible Disclosure Policy` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -384,7 +384,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `### Testing Conventions` section to CONTRIBUTING.md.",
+      "message": "CONTRIBUTING.md has no `### Testing Conventions` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -405,7 +405,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `### Workflow and Branching` section to CONTRIBUTING.md.",
+      "message": "CONTRIBUTING.md has no `### Workflow and Branching` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -426,7 +426,7 @@
         "verdict": "fail"
       },
       "level": "blocking",
-      "message": "Add a `### Writing Issues` section to CONTRIBUTING.md.",
+      "message": "CONTRIBUTING.md has no `### Writing Issues` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -517,7 +517,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `## Agency Mission` section to README.md.",
+      "message": "README.md has no `## Agency Mission` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -538,7 +538,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `## Branching Model` section to README.md.",
+      "message": "README.md has no `## Branching Model` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -559,7 +559,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `## Codeowners` section to README.md.",
+      "message": "README.md has no `## Codeowners` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -580,7 +580,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `## Coding Style and Linters` section to README.md.",
+      "message": "README.md has no `## Coding Style and Linters` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -601,7 +601,7 @@
         "verdict": "pass"
       },
       "level": "warning",
-      "message": "Add a `## Community` section to README.md.",
+      "message": "README.md has no `## Community` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -622,7 +622,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `## Community Guidelines` section to README.md.",
+      "message": "README.md has no `## Community Guidelines` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -643,7 +643,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `## Contributing` section to README.md.",
+      "message": "README.md has no `## Contributing` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -665,7 +665,7 @@
         "verdict": "pass"
       },
       "level": "blocking",
-      "message": "The Core Team section is inside a comment, so readers can't see it. Move it out of the comment and fill it in.",
+      "message": "The Core Team section is inside a comment, so readers can't see it.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -686,7 +686,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `## Development and Software Delivery Lifecycle` section to README.md.",
+      "message": "README.md has no `## Development and Software Delivery Lifecycle` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -707,7 +707,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `## Documentation Index` section to README.md.",
+      "message": "README.md has no `## Documentation Index` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -728,7 +728,7 @@
         "verdict": "pass"
       },
       "level": "warning",
-      "message": "Replace the template text in the Feedback section: `{contact_email}`.",
+      "message": "The Feedback section still has template text: `{contact_email}`.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -749,7 +749,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `## Glossary` section to README.md.",
+      "message": "README.md has no `## Glossary` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -770,7 +770,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `## Local Development` section to README.md.",
+      "message": "README.md has no `## Local Development` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -791,7 +791,7 @@
         "verdict": "fail"
       },
       "level": "blocking",
-      "message": "Add a `### Open Source Policy` section to README.md.",
+      "message": "README.md has no `### Open Source Policy` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -812,7 +812,7 @@
         "verdict": "fail"
       },
       "level": "blocking",
-      "message": "Add a `## Policies` section to README.md.",
+      "message": "README.md has no `## Policies` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -833,7 +833,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `## Project Mission` section to README.md.",
+      "message": "README.md has no `## Project Mission` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -854,7 +854,7 @@
         "verdict": "fail"
       },
       "level": "blocking",
-      "message": "Add a `## Public Domain` section to README.md.",
+      "message": "README.md has no `## Public Domain` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -875,7 +875,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `## Repository Structure` section to README.md.",
+      "message": "README.md has no `## Repository Structure` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -896,7 +896,7 @@
         "verdict": "fail"
       },
       "level": "blocking",
-      "message": "Add a `### Software Bill of Materials (SBOM)` section to README.md.",
+      "message": "README.md has no `### Software Bill of Materials (SBOM)` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -917,7 +917,7 @@
         "verdict": "fail"
       },
       "level": "blocking",
-      "message": "Add a `### Security and Responsible Disclosure Policy` section to README.md.",
+      "message": "README.md has no `### Security and Responsible Disclosure Policy` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -938,7 +938,7 @@
         "verdict": "fail"
       },
       "level": "warning",
-      "message": "Add a `## Team Mission` section to README.md.",
+      "message": "README.md has no `## Team Mission` section.",
       "override": null,
       "section": "hygiene",
       "status": "fail",
@@ -1171,7 +1171,7 @@
       "sensitiveContent": false
     }
   ],
-  "fingerprint": "sha256:257ccc3606af14fd253a1c1d7dc2af3ff80521ab1ae6084cabc826c26397646b",
+  "fingerprint": "sha256:0560ff4b3e37b317852328b38eefb8a76ec4ad634908cff9d10ffe8f751db878",
   "hosts": {
     "flagged": [],
     "ignored": 1,
@@ -1183,7 +1183,6 @@
   "notCovered": [
     "benefits",
     "risks",
-    "questions",
     "code-review",
     "repository-details",
     "additional-notes",

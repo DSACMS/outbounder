@@ -13,7 +13,7 @@ outbounder fills in the parts of this checklist between its markers and replaces
 - **Tier:** 1
 - **Checks:** 10 pass, 41 fail, 1 need a person, 9 couldn't check
 - **Versions:** outbounder 0.0.0, rules repo-scaffolder@172e445ce022, gitleaks 8.30.1, codejson-core 0.3.0, linguist-js 3.0.4, tldts 7.6.6, rude-word list 1
-- **Fingerprint:** `sha256:257ccc3606af14fd253a1c1d7dc2af3ff80521ab1ae6084cabc826c26397646b`
+- **Fingerprint:** `sha256:0560ff4b3e37b317852328b38eefb8a76ec4ad634908cff9d10ffe8f751db878`
 
 **Blocking items**
 
@@ -47,7 +47,6 @@ outbounder fills in the parts of this checklist between its markers and replaces
 
 - State the Benefits of Open Sourcing the Project
 - State the Risks of Open Sourcing the Project
-- Questions
 - Code Review
 - Review Repository Details
 - Additional Notes & Questions
@@ -169,7 +168,33 @@ If you answered “yes” to any of the above questions, your project may be ‘
 
 #### Results
 
-_Insert Review Here_
+<!-- outbounder:begin questions -->
+
+outbounder can't answer these questions, but the history checks below are evidence for each one. Details are under Review Commit History.
+
+**Private information (PII or PHI)**
+
+- ⚠️ **No PII numbers in the history**: Couldn't check (`history.pii`)
+- ⚠️ **No data files in the history**: Couldn't check (`history.data-files`)
+
+Answer: _to be filled in by a person._
+
+**CMS internal-only systems**
+
+- ⚠️ **No internal URLs or IP addresses in the history**: Couldn't check (`history.internal-hosts`)
+
+Hosts are only part of the answer: code can reach an internal system without naming its host.
+
+Answer: _to be filled in by a person._
+
+**Keys or credentials**
+
+- ⚠️ **No passwords, keys or tokens in the history**: Couldn't check (`history.secrets`)
+- ⚠️ **No credential files were ever committed**: Couldn't check (`history.sensitive-files`)
+
+Answer: _to be filled in by a person._
+
+<!-- outbounder:end questions -->
 
 ### Code Review
 
@@ -321,7 +346,7 @@ Nothing turned up in the history that was scanned, but the scan didn't cover eve
 
 🔎 **Email addresses that become public**: Needs a person (`history.emails`)
 
-2 email addresses that aren't .gov or .mil addresses appear in commits, and will become public with the history. This is for your information and doesn't block.
+Found 2 email addresses in commits that aren't .gov or .mil addresses. They become public with the history. This is for your information and doesn't block.
 
 - `F0001` commit author or committer, commit `a9493c82ed16` (in the history only) · `author@example.com`
 - `F0002` commit author or committer, commit `a9493c82ed16` (in the history only) · `committer@example.com`
@@ -502,7 +527,7 @@ _repolinter said: Pass_
 
 ❌ **CONTRIBUTING.md has a Building the Project section**: Fail (`hygiene.contributing-contains-building-the-project`)
 
-Add a `### Building the Project` section to CONTRIBUTING.md.
+CONTRIBUTING.md has no `### Building the Project` section.
 
 1. Add the section below to CONTRIBUTING.md, and replace any template text with details about this project.
 
@@ -515,7 +540,7 @@ _repolinter said: Fail_
 
 ❌ **CONTRIBUTING.md has a Public Domain section**: Fail (`hygiene.contributing-contains-public-domain`)
 
-Add a `## Public Domain` section to CONTRIBUTING.md.
+CONTRIBUTING.md has no `## Public Domain` section.
 
 1. Add the section below to CONTRIBUTING.md, and replace any template text with details about this project.
 
@@ -529,7 +554,7 @@ _repolinter said: Fail_
 
 ❌ **CONTRIBUTING.md has a Security and Responsible Disclosure Policy section**: Fail (`hygiene.contributing-contains-security-and-responsible-disclosure-policy`)
 
-Add a `### Security and Responsible Disclosure Policy` section to CONTRIBUTING.md.
+CONTRIBUTING.md has no `### Security and Responsible Disclosure Policy` section.
 
 1. Add the section below to CONTRIBUTING.md, and replace any template text with details about this project.
 
@@ -543,7 +568,7 @@ _repolinter said: Fail_
 
 ❌ **CONTRIBUTING.md has a Writing Issues section**: Fail (`hygiene.contributing-contains-writing-issues`)
 
-Add a `### Writing Issues` section to CONTRIBUTING.md.
+CONTRIBUTING.md has no `### Writing Issues` section.
 
 1. Add the section below to CONTRIBUTING.md, and replace any template text with details about this project.
 
@@ -592,7 +617,7 @@ _repolinter said: Pass_
 
 ❌ **README.md has a Core Team section**: Fail (`hygiene.readme-contains-core-team`)
 
-The Core Team section is inside a comment, so readers can't see it. Move it out of the comment and fill it in.
+The Core Team section is inside a comment, so readers can't see it.
 
 1. In README.md, move the Core Team section (line 8) out of the comment it's in.
 2. Fill it in with details about this project.
@@ -601,7 +626,7 @@ _repolinter said: Pass_
 
 ❌ **README.md has an Open Source Policy section**: Fail (`hygiene.readme-contains-open-source-policy`)
 
-Add a `### Open Source Policy` section to README.md.
+README.md has no `### Open Source Policy` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -614,7 +639,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has a Policies section**: Fail (`hygiene.readme-contains-policies`)
 
-Add a `## Policies` section to README.md.
+README.md has no `## Policies` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -626,7 +651,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has a Public Domain section**: Fail (`hygiene.readme-contains-public-domain`)
 
-Add a `## Public Domain` section to README.md.
+README.md has no `## Public Domain` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -640,7 +665,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has a Software Bill of Materials (SBOM) section**: Fail (`hygiene.readme-contains-sbom`)
 
-Add a `### Software Bill of Materials (SBOM)` section to README.md.
+README.md has no `### Software Bill of Materials (SBOM)` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -655,7 +680,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has a Security and Responsible Disclosure Policy section**: Fail (`hygiene.readme-contains-security-and-responsible-disclosure-policy`)
 
-Add a `### Security and Responsible Disclosure Policy` section to README.md.
+README.md has no `### Security and Responsible Disclosure Policy` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -671,7 +696,7 @@ _repolinter said: Fail_
 
 ❌ **CONTRIBUTING.md has a Coding Style and Linters section**: Fail (`hygiene.contributing-contains-coding-style-and-linters`)
 
-Add a `### Coding Style and Linters` section to CONTRIBUTING.md.
+CONTRIBUTING.md has no `### Coding Style and Linters` section.
 
 1. Add the section below to CONTRIBUTING.md, and replace any template text with details about this project.
 
@@ -689,7 +714,7 @@ _repolinter said: Fail_
 
 ❌ **CONTRIBUTING.md has a Documentation section**: Fail (`hygiene.contributing-contains-documentation`)
 
-Add a `## Documentation` section to CONTRIBUTING.md.
+CONTRIBUTING.md has no `## Documentation` section.
 
 1. Add the section below to CONTRIBUTING.md, and replace any template text with details about this project.
 
@@ -704,7 +729,7 @@ _repolinter said: Fail_
 
 ❌ **CONTRIBUTING.md has a How to Contribute section**: Fail (`hygiene.contributing-contains-how-to-contribute`)
 
-Add a `## How to Contribute` section to CONTRIBUTING.md.
+CONTRIBUTING.md has no `## How to Contribute` section.
 
 1. Add the section below to CONTRIBUTING.md, and replace any template text with details about this project.
 
@@ -718,7 +743,7 @@ _repolinter said: Fail_
 
 ❌ **CONTRIBUTING.md has a Testing Conventions section**: Fail (`hygiene.contributing-contains-testing-conventions`)
 
-Add a `### Testing Conventions` section to CONTRIBUTING.md.
+CONTRIBUTING.md has no `### Testing Conventions` section.
 
 1. Add the section below to CONTRIBUTING.md, and replace any template text with details about this project.
 
@@ -731,7 +756,7 @@ _repolinter said: Fail_
 
 ❌ **CONTRIBUTING.md has a Workflow and Branching section**: Fail (`hygiene.contributing-contains-workflow-and-branching`)
 
-Add a `### Workflow and Branching` section to CONTRIBUTING.md.
+CONTRIBUTING.md has no `### Workflow and Branching` section.
 
 1. Add the section below to CONTRIBUTING.md, and replace any template text with details about this project.
 
@@ -754,7 +779,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has an Agency Mission section**: Fail (`hygiene.readme-contains-agency-mission`)
 
-Add a `## Agency Mission` section to README.md.
+README.md has no `## Agency Mission` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -767,7 +792,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has a Branching Model section**: Fail (`hygiene.readme-contains-branching-model`)
 
-Add a `## Branching Model` section to README.md.
+README.md has no `## Branching Model` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -791,7 +816,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has a Codeowners section**: Fail (`hygiene.readme-contains-codeowners`)
 
-Add a `## Codeowners` section to README.md.
+README.md has no `## Codeowners` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -804,7 +829,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has a Coding Style and Linters section**: Fail (`hygiene.readme-contains-coding-style-and-linters`)
 
-Add a `## Coding Style and Linters` section to README.md.
+README.md has no `## Coding Style and Linters` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -818,7 +843,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has a Community section**: Fail (`hygiene.readme-contains-community`)
 
-Add a `## Community` section to README.md.
+README.md has no `## Community` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -835,7 +860,7 @@ _repolinter said: Pass_
 
 ❌ **README.md has a Community Guidelines section**: Fail (`hygiene.readme-contains-community-guidelines`)
 
-Add a `## Community Guidelines` section to README.md.
+README.md has no `## Community Guidelines` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -848,7 +873,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has a Contributing section**: Fail (`hygiene.readme-contains-contributing`)
 
-Add a `## Contributing` section to README.md.
+README.md has no `## Contributing` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -861,7 +886,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has a Development and Software Delivery Lifecycle section**: Fail (`hygiene.readme-contains-development-and-software-delivery-lifecycle`)
 
-Add a `## Development and Software Delivery Lifecycle` section to README.md.
+README.md has no `## Development and Software Delivery Lifecycle` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -874,7 +899,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has a Documentation Index section**: Fail (`hygiene.readme-contains-documentation-index`)
 
-Add a `## Documentation Index` section to README.md.
+README.md has no `## Documentation Index` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -888,7 +913,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has a Feedback section**: Fail (`hygiene.readme-contains-feedback`)
 
-Replace the template text in the Feedback section: `{contact_email}`.
+The Feedback section still has template text: `{contact_email}`.
 
 1. In README.md, replace `{contact_email}` in the Feedback section (line 12) with details about this project.
 
@@ -896,7 +921,7 @@ _repolinter said: Pass_
 
 ❌ **README.md has a Glossary section**: Fail (`hygiene.readme-contains-glossary`)
 
-Add a `## Glossary` section to README.md.
+README.md has no `## Glossary` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -909,7 +934,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has a Local Development section**: Fail (`hygiene.readme-contains-local-development`)
 
-Add a `## Local Development` section to README.md.
+README.md has no `## Local Development` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -923,7 +948,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has a Project Mission section**: Fail (`hygiene.readme-contains-project-mission`)
 
-Add a `## Project Mission` section to README.md.
+README.md has no `## Project Mission` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -936,7 +961,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has a Repository Structure section**: Fail (`hygiene.readme-contains-repository-structure`)
 
-Add a `## Repository Structure` section to README.md.
+README.md has no `## Repository Structure` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 
@@ -951,7 +976,7 @@ _repolinter said: Fail_
 
 ❌ **README.md has a Team Mission section**: Fail (`hygiene.readme-contains-team-mission`)
 
-Add a `## Team Mission` section to README.md.
+README.md has no `## Team Mission` section.
 
 1. Add the section below to README.md, and replace any template text with details about this project.
 

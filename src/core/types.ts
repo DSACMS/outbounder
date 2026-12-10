@@ -9,6 +9,8 @@ import type {
   hostsSchema,
   overrideSchema,
   platformSnapshotSchema,
+  remediationSchema,
+  remediationStepSchema,
   reportSchema,
   summarySchema,
   versionsSchema,
@@ -91,5 +93,7 @@ export type PlatformSnapshot = z.infer<typeof platformSnapshotSchema>;
 export type Versions = z.infer<typeof versionsSchema>;
 export type Hosts = z.infer<typeof hostsSchema>;
 export type DecisionEntry = z.infer<typeof decisionEntrySchema>;
+export type Remediation = z.infer<typeof remediationSchema>;
+export type RemediationStep = z.infer<typeof remediationStepSchema>;
 export type Summary = z.infer<typeof summarySchema>;
 export type Report = z.infer<typeof reportSchema>;

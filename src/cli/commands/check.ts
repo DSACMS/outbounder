@@ -15,6 +15,9 @@ import {
   readCodeJson,
   validityChecks,
 } from "../../codejson/validate.ts";
+import { applyDecisions } from "../../decisions/apply.ts";
+import type { LoadedDecisions } from "../../decisions/load.ts";
+import { DecisionsError, loadDecisions } from "../../decisions/load.ts";
 import { acquire, AcquireError } from "../../git/acquire.ts";
 import { GitError } from "../../git/exec.ts";
 import type { Target } from "../../git/target.ts";
@@ -31,6 +34,7 @@ import { HISTORY_CHECKS, historyBase } from "../../history/checks.ts";
 import type { HistoryResult } from "../../history/evaluate.ts";
 import { evaluateHistory } from "../../history/evaluate.ts";
 import { activeRules, evaluateHygiene } from "../../hygiene/evaluate.ts";
+import { planRemediation } from "../../remediation/plan.ts";
 import type { WrittenOutputs } from "../../render/report-writer.ts";
 import { writeOutputs } from "../../render/report-writer.ts";
 import { renderTerminal } from "../../render/terminal.ts";
@@ -66,9 +70,10 @@ export function parseTier(raw: string | undefined): TierResult {
   return { ok: true, tier };
 }
 
-/** The checklist sections this version fills in. Later chunks add theirs. */
+/** The checklist sections this version fills in. */
 const COVERED_SECTIONS: readonly ChecklistSectionId[] = [
   "prerequisites",
+  "questions",
   "code-analysis",
   "licensing",
   "commit-history",
@@ -132,7 +137,11 @@ function dependencyVersion(name: string): string {
 async function runCheck(
   target: Target,
   tier: number,
-  options: { allowPartial: boolean; version: string },
+  options: {
+    allowPartial: boolean;
+    version: string;
+    decisions: LoadedDecisions | null;
+  },
   deps: CheckDeps,
 ): Promise<{ report: Report; rules: TierRules }> {
   const rules = loadTierRules(1);
@@ -160,8 +169,8 @@ async function runCheck(
       platform,
       gitleaks,
     }).catch((error: unknown): HistoryResult => ({
-      checks: crashed(Object.values(HISTORY_CHECKS).map(historyBase))(error),
-      findings: [],
+      coverage: crashed(Object.values(HISTORY_CHECKS).map(historyBase))(error),
+      scans: [],
       impoliteWords: null,
       hosts: null,
     }));
@@ -199,8 +208,15 @@ async function runCheck(
         )
         .then((check) => [check])
         .catch(crashed(metadataChecks([languages]))),
-      history.then(({ checks }) => checks),
     ]);
+    const { coverage, scans, impoliteWords, hosts } = await history;
+    const applied = applyDecisions({
+      checks: groups.flat(),
+      coverage,
+      scans,
+      hosts,
+      decisions: options.decisions?.decisions ?? [],
+    });
     const report = buildReport({
       tool: { name: "outbounder", version: options.version },
       versions: {
@@ -210,7 +226,7 @@ async function runCheck(
         codejsonCore: dependencyVersion("codejson-core"),
         linguist: dependencyVersion("linguist-js"),
         publicSuffixList: `tldts ${dependencyVersion("tldts")}`,
-        impoliteWords: (await history).impoliteWords,
+        impoliteWords,
       },
       subject: {
         repo: facts.origin,
@@ -226,12 +242,19 @@ async function runCheck(
         fullHistory: repo.fullHistory,
       },
       platform,
-      inputs: { decisions: null },
-      checks: groups.flat(),
-      findings: (await history).findings,
-      hosts: (await history).hosts,
-      remediation: null,
-      decisions: { applied: [], suggested: [], stale: [] },
+      inputs: { decisions: options.decisions?.hash ?? null },
+      checks: applied.checks,
+      findings: applied.findings,
+      hosts,
+      remediation: planRemediation({
+        checks: applied.checks,
+        findings: applied.findings,
+        pullRequests: Math.max(
+          facts.pullRequestRefs,
+          platform.pullRequests ?? 0,
+        ),
+      }),
+      decisions: applied.decisions,
       notCovered: CHECKLIST_SECTION_IDS.filter(
         (id) => !COVERED_SECTIONS.includes(id),
       ),
@@ -243,6 +266,7 @@ async function runCheck(
 interface CheckOptions {
   tier?: string;
   out: string;
+  decisions?: string;
   allowPartial: boolean;
 }
 
@@ -270,6 +294,10 @@ export function registerCheckCommand(
       "./outbounder-review",
     )
     .option(
+      "--decisions <file>",
+      "the decisions file to apply (default: decisions.yaml in the --out folder)",
+    )
+    .option(
       "--allow-partial",
       "run even when the local copy is a shallow or partial clone; history checks show Couldn't check",
       false,
@@ -288,12 +316,25 @@ export function registerCheckCommand(
         return;
       }
 
+      let decisions: LoadedDecisions | null;
+      try {
+        decisions = await loadDecisions(
+          options.decisions ?? join(options.out, "decisions.yaml"),
+          options.decisions !== undefined,
+        );
+      } catch (error) {
+        if (!(error instanceof DecisionsError)) throw error;
+        io.err(`${error.message}\n`);
+        setExitCode(EXIT_CODES.invalidDecisions);
+        return;
+      }
+
       let result: { report: Report; rules: TierRules };
       try {
         result = await runCheck(
           parsed.target,
           tier.tier,
-          { allowPartial: options.allowPartial, version },
+          { allowPartial: options.allowPartial, version, decisions },
           deps,
         );
       } catch (error) {

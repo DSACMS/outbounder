@@ -1,5 +1,5 @@
 import type { CheckInput, FindingInput } from "../core/report.ts";
-import { formatCount } from "../core/format.ts";
+import { counted, formatCount } from "../core/format.ts";
 import type { Fix, Hosts, PlatformSnapshot } from "../core/types.ts";
 import { GitleaksError } from "../git/exec.ts";
 import type { Repo } from "../git/repo.ts";
@@ -93,9 +93,9 @@ export function contentCheck(
 }
 
 /**
- * The history checks. The coverage checks are final before any content
- * check's status is worked out; chunk 14 applies coverage overrides to
- * `coverage` before calling this.
+ * The history checks. The coverage checks must be final, overrides
+ * included, before any content check's status is worked out
+ * (src/decisions/apply.ts calls this).
  */
 export function finalizeHistory(
   coverage: readonly CheckInput[],
@@ -114,16 +114,14 @@ export interface HistoryContext {
 }
 
 export interface HistoryResult {
-  checks: CheckInput[];
-  findings: FindingInput[];
+  /** The coverage checks. When the module crashed, every history check, marked Couldn't check. */
+  coverage: CheckInput[];
+  /** The content scans; finalizeHistory works out their statuses once decisions are applied. */
+  scans: ContentScan[];
   /** The rude-word list's version, or null when the history scan didn't get that far. */
   impoliteWords: string | null;
   /** Every host found, grouped; null when the history scan didn't get that far. */
   hosts: Hosts | null;
-}
-
-function counted(count: number, one: string, many: string): string {
-  return `${formatCount(count)} ${count === 1 ? one : many}`;
 }
 
 type GitleaksPass =
@@ -424,7 +422,7 @@ function emailsScan(
   sources: readonly FindingSource[],
 ): Promise<ContentScan> {
   return gitScan(HISTORY_CHECKS.emails, index, sources, (unresolved) => ({
-    message: `${counted(unresolved.length, "email address", "email addresses")} that ${unresolved.length === 1 ? "isn't a .gov or .mil address appears" : "aren't .gov or .mil addresses appear"} in commits, and will become public with the history. This is for your information and doesn't block.`,
+    message: `Found ${counted(unresolved.length, "email address", "email addresses")} in commits that ${unresolved.length === 1 ? "isn't a .gov or .mil address" : "aren't .gov or .mil addresses"}. They become public with the history. This is for your information and doesn't block.`,
     fix: {
       summary:
         "Nothing has to change unless someone wants their address kept private.",
@@ -496,8 +494,8 @@ export async function evaluateHistory(
   ]);
   scans.push(hosts.scan);
   return {
-    checks: finalizeHistory(coverage, scans),
-    findings: scans.flatMap((scan) => scan.findings),
+    coverage,
+    scans,
     impoliteWords: impoliteWords.version,
     hosts: hosts.hosts,
   };

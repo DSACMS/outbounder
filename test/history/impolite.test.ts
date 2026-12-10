@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { acquire } from "../../src/git/acquire.ts";
-import { evaluateHistory } from "../../src/history/evaluate.ts";
+import { evaluateFinal } from "../helpers/history.ts";
 import { toolRuleRegExp } from "../../src/history/gitleaks-config.ts";
 import {
   impoliteRule,
@@ -83,7 +83,7 @@ describe("history.impolite", () => {
 
   function scan(env: NodeJS.ProcessEnv = process.env) {
     return withRunDir(async (runDir) =>
-      evaluateHistory({
+      evaluateFinal({
         repo: await acquire({ kind: "local", path: fixture.path }, runDir, {
           allowPartial: false,
           token: null,

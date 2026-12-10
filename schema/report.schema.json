@@ -845,7 +845,87 @@
       "type": "object"
     },
     "remediation": {
-      "type": "null"
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "affected": {
+              "additionalProperties": false,
+              "properties": {
+                "commits": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "files": {
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "files",
+                "commits"
+              ],
+              "type": "object"
+            },
+            "headline": {
+              "type": "string"
+            },
+            "history": {
+              "enum": [
+                "none",
+                "clean_up",
+                "fresh_history"
+              ],
+              "type": "string"
+            },
+            "steps": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "details": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "kind": {
+                    "enum": [
+                      "rotate",
+                      "remove",
+                      "clean_up",
+                      "fresh_history",
+                      "pull_requests"
+                    ],
+                    "type": "string"
+                  },
+                  "summary": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "summary",
+                  "details"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "headline",
+            "history",
+            "affected",
+            "steps"
+          ],
+          "type": "object"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "schema": {
       "const": "outbounder-report/v1",

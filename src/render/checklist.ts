@@ -1,7 +1,8 @@
-import { formatCount } from "../core/format.ts";
+import { counted, formatCount } from "../core/format.ts";
 import type {
   CheckResult,
   ChecklistSectionId,
+  DecisionEntry,
   Finding,
   FindingLocation,
   Report,
@@ -9,6 +10,7 @@ import type {
   Status,
 } from "../core/types.ts";
 import { SECTION_IDS } from "../core/types.ts";
+import { HISTORY_CHECKS } from "../history/checks.ts";
 import type { Rule } from "../hygiene/evaluate.ts";
 import { activeRules, rulePattern } from "../hygiene/evaluate.ts";
 import type { Ruleset } from "../rules/load.ts";
@@ -215,8 +217,20 @@ function legacyNote(check: CheckResult): string | null {
   return `repolinter said: ${check.legacy.verdict === "pass" ? "Pass" : "Fail"}`;
 }
 
+/** A person's text on one line, so it can't break the list it's in. */
+function oneLine(text: string): string {
+  return text.replace(/\s+/g, " ");
+}
+
+/** For example "Pass (overridden by Jane Doe: Repo moves at outbound)". */
+function statusText(check: CheckResult): string {
+  const label = STATUS_LABELS[check.status];
+  if (check.override === null) return label;
+  return `${label} (overridden by ${oneLine(check.override.by)}: ${oneLine(check.override.reason)})`;
+}
+
 function checkLine(check: CheckResult): string {
-  return `${STATUS_ICONS[check.status]} **${check.title}**: ${STATUS_LABELS[check.status]} (\`${check.id}\`)`;
+  return `${STATUS_ICONS[check.status]} **${check.title}**: ${statusText(check)} (\`${check.id}\`)`;
 }
 
 function renderProblem(
@@ -243,7 +257,11 @@ function renderProblem(
 }
 
 function renderPassed(check: CheckResult): string {
-  const notes = [check.message, legacyNote(check)].filter((n) => n !== null);
+  const notes = [
+    check.override && statusText(check),
+    check.message,
+    legacyNote(check),
+  ].filter((n) => n !== null);
   return `- ${STATUS_ICONS.pass} ${check.title} (\`${check.id}\`)${notes.map((n) => ` · ${n}`).join("")}`;
 }
 
@@ -276,10 +294,6 @@ function renderResults(
     );
   }
   return parts.join("\n\n");
-}
-
-function counted(count: number, one: string, many: string): string {
-  return `${formatCount(count)} ${count === 1 ? one : many}`;
 }
 
 /** For example "Scanned 1,284 commits across 24 branches, 3 tags and 12 old pull requests." */
@@ -319,6 +333,73 @@ function hostsList({ hosts }: Report): string | null {
   return parts.join("\n\n");
 }
 
+/** The fix plan, as numbered steps with what each one covers. */
+function fixPlan({ remediation }: Report): string | null {
+  if (remediation === null) return null;
+  const steps = remediation.steps.map((step, i) => {
+    const details = step.details.slice(0, MAX_FINDINGS).map((d) => `   - ${d}`);
+    if (step.details.length > MAX_FINDINGS) {
+      details.push(
+        `   - …and ${formatCount(step.details.length - MAX_FINDINGS)} more. report.json lists them all.`,
+      );
+    }
+    return [`${i + 1}. ${step.summary}`, ...details].join("\n");
+  });
+  return [
+    "**How to fix the history findings**",
+    remediation.headline,
+    steps.join("\n"),
+  ].join("\n\n");
+}
+
+/** The Questions section's questions, and the checks that are evidence for each. */
+const QUESTIONS = [
+  {
+    title: "Private information (PII or PHI)",
+    checks: [HISTORY_CHECKS.pii.id, HISTORY_CHECKS.dataFiles.id],
+    note: null,
+  },
+  {
+    title: "CMS internal-only systems",
+    checks: [HISTORY_CHECKS.internalHosts.id],
+    note: "Hosts are only part of the answer: code can reach an internal system without naming its host.",
+  },
+  {
+    title: "Keys or credentials",
+    checks: [HISTORY_CHECKS.secrets.id, HISTORY_CHECKS.sensitiveFiles.id],
+    note: null,
+  },
+] as const;
+
+function questionsBlock(report: Report): string {
+  const byId = new Map(report.checks.map((c) => [c.id, c]));
+  const unresolved = new Set(
+    report.findings.filter((f) => f.dismissed === null).map((f) => f.id),
+  );
+  const parts = [
+    "outbounder can't answer these questions, but the history checks below are evidence for each one. Details are under Review Commit History.",
+  ];
+  for (const question of QUESTIONS) {
+    const evidence = question.checks.flatMap((id) => {
+      const check = byId.get(id);
+      if (check === undefined) return [];
+      const open = check.findings.filter((f) => unresolved.has(f)).length;
+      const found =
+        open > 0
+          ? ` · ${counted(open, "unresolved finding", "unresolved findings")}`
+          : "";
+      return [`- ${checkLine(check)}${found}`];
+    });
+    parts.push(
+      `**${question.title}**`,
+      evidence.join("\n"),
+      ...(question.note === null ? [] : [question.note]),
+      "Answer: _to be filled in by a person._",
+    );
+  }
+  return parts.join("\n\n");
+}
+
 function codeAnalysisIntro({ versions }: Report): string {
   const scanning =
     versions.gitleaks === null
@@ -342,6 +423,69 @@ function versionsLine({ tool, versions }: Report): string {
   ]
     .filter((part) => part !== null)
     .join(", ");
+}
+
+function byLine(entry: { by: string; reason: string }): string {
+  return `by ${oneLine(entry.by)}: ${oneLine(entry.reason)}`;
+}
+
+function describeDecision(entry: DecisionEntry): string {
+  switch (entry.kind) {
+    case "false_positive":
+      return entry.finding === null
+        ? `False positive for rule ${inlineCode(entry.rule ?? "")} in ${inlineCode(entry.path ?? "")}, ${byLine(entry)}`
+        : `False positive ${inlineCode(entry.finding)}, ${byLine(entry)}`;
+    case "host":
+      return `Host ${inlineCode(entry.host)} is ${entry.decision}, ${byLine(entry)}`;
+    case "override":
+      return `Override ${inlineCode(entry.check)} to ${STATUS_LABELS[entry.status]}, ${byLine(entry)}`;
+  }
+}
+
+/** Overrides, dismissed findings, and decisions that weren't applied. */
+function decisionsParts(report: Report): string[] {
+  const parts: string[] = [];
+  const overrides = report.checks.flatMap(({ override, ...check }) =>
+    override === null
+      ? []
+      : [
+          `**${check.title}** (\`${check.id}\`): ${STATUS_LABELS[override.status]}, was ${STATUS_LABELS[override.originalStatus]}. Overridden ${byLine(override)}`,
+        ],
+  );
+  if (overrides.length > 0) {
+    parts.push(
+      `**Overrides (${formatCount(overrides.length)})**`,
+      cappedList(overrides),
+    );
+  }
+  const dismissed = report.findings.flatMap((finding) => {
+    const { dismissed: by } = finding;
+    if (by === null) return [];
+    const how = by.kind === "host" ? "host marked public" : "false positive";
+    return [`${findingLine(finding)}: ${how}, ${byLine(by)}`];
+  });
+  if (dismissed.length > 0) {
+    parts.push(
+      `**Dismissed findings (${formatCount(dismissed.length)})**`,
+      cappedList(dismissed),
+    );
+  }
+  const { suggested, stale } = report.decisions;
+  if (suggested.length > 0) {
+    parts.push(
+      `**Suggested, waiting for a person to confirm (${formatCount(suggested.length)})**`,
+      "These aren't applied. To confirm one, a person runs the same `outbounder decide` command without `--suggest`, or sets `confirmed: true` in the decisions file.",
+      cappedList(suggested.map(describeDecision)),
+    );
+  }
+  if (stale.length > 0) {
+    parts.push(
+      `**Stale decisions (${formatCount(stale.length)})**`,
+      "These confirmed decisions don't match anything in this run, so they changed nothing. Remove them, or check them for typos.",
+      cappedList(stale.map(describeDecision)),
+    );
+  }
+  return parts;
 }
 
 function renderSummary(report: Report): string {
@@ -372,6 +516,7 @@ function renderSummary(report: Report): string {
       blocking.map((c) => `- ${checkLine(c)}`).join("\n"),
     );
   }
+  parts.push(...decisionsParts(report));
   if (report.notCovered.length > 0) {
     parts.push(
       "**Not checked by this version.** A person needs to fill these in:",
@@ -476,12 +621,15 @@ function renderBlocks(
   };
   // Facts shown above a section's checks.
   const intros: Partial<Record<SectionId, string>> = {
+    questions: questionsBlock(report),
     "code-analysis": codeAnalysisIntro(report),
     "commit-history": coverageLine(report),
   };
   // Facts shown below a section's checks.
-  const outros: Partial<Record<SectionId, string | null>> = {
-    "commit-history": hostsList(report),
+  const outros: Partial<Record<SectionId, string>> = {
+    "commit-history": [fixPlan(report), hostsList(report)]
+      .filter((part) => part !== null)
+      .join("\n\n"),
   };
   const findingsById = new Map(report.findings.map((f) => [f.id, f]));
   for (const id of layout.results.keys()) {

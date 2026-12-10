@@ -171,6 +171,29 @@ export const decisionEntrySchema = z.discriminatedUnion("kind", [
   }),
 ]);
 
+/** One step of the fix plan (SPEC §5, "The fix, in order"). */
+export const remediationStepSchema = z.strictObject({
+  kind: z.enum([
+    "rotate",
+    "remove",
+    "clean_up",
+    "fresh_history",
+    "pull_requests",
+  ]),
+  summary: z.string(),
+  /** What the step covers, one item per line, such as files or commands. */
+  details: z.array(z.string()),
+});
+
+export const remediationSchema = z.strictObject({
+  headline: z.string(),
+  /** What the plan recommends for the history. */
+  history: z.enum(["none", "clean_up", "fresh_history"]),
+  /** Files and introducing commits in the history with unresolved blocking findings. */
+  affected: z.strictObject({ files: count, commits: count }),
+  steps: z.array(remediationStepSchema),
+});
+
 export const decisionsSchema = z.strictObject({
   applied: z.array(decisionEntrySchema),
   suggested: z.array(decisionEntrySchema),
@@ -194,8 +217,8 @@ export const reportSchema = z
     findings: z.array(findingSchema),
     /** Null when host scanning didn't run. */
     hosts: hostsSchema.nullable(),
-    /** Always null until chunk 15 adds the remediation plan. */
-    remediation: z.null(),
+    /** Null when no blocking history finding is unresolved. */
+    remediation: remediationSchema.nullable(),
     decisions: decisionsSchema,
     /** Checklist sections this version leaves for a person. */
     notCovered: z.array(z.enum(CHECKLIST_SECTION_IDS)),

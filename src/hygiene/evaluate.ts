@@ -161,7 +161,7 @@ function describeSection(
     case "missing": {
       const heading = templateHeading(rule).line;
       return {
-        message: `Add a \`${heading}\` section to ${path}.${note}`,
+        message: `${path} has no \`${heading}\` section.${note}`,
         fix: fix(
           `Add a \`${heading}\` section to ${path}.`,
           [
@@ -173,7 +173,7 @@ function describeSection(
     }
     case "commented_out":
       return {
-        message: `The ${name} section is inside a comment, so readers can't see it. Move it out of the comment and fill it in.${note}`,
+        message: `The ${name} section is inside a comment, so readers can't see it.${note}`,
         fix: fix(
           `Move the ${name} section out of the comment in ${path}.`,
           [
@@ -197,7 +197,7 @@ function describeSection(
     case "placeholder": {
       const tokens = (section.tokens ?? []).map((t) => `\`${t}\``).join(", ");
       return {
-        message: `Replace the template text in the ${name} section: ${tokens}.${note}`,
+        message: `The ${name} section still has template text: ${tokens}.${note}`,
         fix: fix(
           `Replace the template text in the ${name} section of ${path}.`,
           [

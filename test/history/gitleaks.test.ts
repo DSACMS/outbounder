@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FindingInput } from "../../src/core/report.ts";
 import type { PlatformSnapshot } from "../../src/core/types.ts";
 import { acquire } from "../../src/git/acquire.ts";
-import { evaluateHistory } from "../../src/history/evaluate.ts";
+import { evaluateFinal } from "../helpers/history.ts";
 import {
   gitleaksConfig,
   prefixCmsRules,
@@ -45,7 +45,7 @@ describe("secrets scanning", () => {
           token: null,
         },
       );
-      return evaluateHistory({
+      return evaluateFinal({
         repo,
         runDir,
         mode: "local",

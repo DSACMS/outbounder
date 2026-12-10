@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { Command, CommanderError } from "commander";
 import type { CheckDeps } from "./commands/check.ts";
 import { registerCheckCommand } from "./commands/check.ts";
+import { registerDecideCommand } from "./commands/decide.ts";
 import type { CliIo } from "./io.ts";
 import { processIo } from "./io.ts";
 import { EXIT_CODES } from "../core/summary.ts";
@@ -45,6 +46,7 @@ export async function main(
     });
 
   registerCheckCommand(program, io, setExitCode, version, deps);
+  registerDecideCommand(program, io, setExitCode);
 
   try {
     await program.parseAsync([...args], { from: "user" });

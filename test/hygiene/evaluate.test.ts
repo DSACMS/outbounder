@@ -93,17 +93,17 @@ describe("evaluateHygiene", () => {
     expect(checks.get("hygiene.readme-contains-core-team")).toMatchObject({
       title: "README.md has a Core Team section",
       message:
-        "The Core Team section is inside a comment, so readers can't see it. Move it out of the comment and fill it in.",
+        "The Core Team section is inside a comment, so readers can't see it.",
       fix: { file: "README.md" },
     });
     expect(checks.get("hygiene.readme-contains-feedback")?.message).toBe(
-      "Replace the template text in the Feedback section: `{contact_email}`.",
+      "The Feedback section still has template text: `{contact_email}`.",
     );
     expect(
       checks.get("hygiene.readme-contains-about-the-project")?.message,
     ).toBe("The About the Project section has a heading but nothing under it.");
     expect(checks.get("hygiene.readme-contains-community")).toMatchObject({
-      message: "Add a `## Community` section to README.md.",
+      message: "README.md has no `## Community` section.",
       fix: { snippet: expect.stringContaining("## Community") },
     });
     expect(
