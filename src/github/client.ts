@@ -14,6 +14,8 @@ export interface GitHubClient {
   ): Promise<ApiResult<{ topics: string[] }>>;
   /** How many pull requests the repo has had, open or closed. */
   countPullRequests(owner: string, repo: string): Promise<ApiResult<number>>;
+  /** The token's hourly request allowance. `outbounder doctor` uses it to test the connection. */
+  rateLimit(): Promise<ApiResult<{ limit: number; remaining: number }>>;
 }
 
 const TIMEOUT_MS = 10_000;
@@ -22,6 +24,9 @@ const TIMEOUT_MS = 10_000;
 // (docs/LESSONS_LEARNED.md, "Empty topics look different…").
 const repoResponse = z.object({ topics: z.array(z.string()).nullish() });
 const pullsResponse = z.array(z.unknown());
+const rateLimitResponse = z.object({
+  rate: z.object({ limit: z.number(), remaining: z.number() }),
+});
 
 /** The last page number in a `Link` header, or null when there isn't one. */
 export function lastPage(link: string | null): number | null {
@@ -101,6 +106,11 @@ export function createGitHubClient(
           return lastPage(response.headers.get("link")) ?? page.length;
         },
       ),
+    rateLimit: () =>
+      get("/rate_limit", async (response) => {
+        const { rate } = rateLimitResponse.parse(await response.json());
+        return { limit: rate.limit, remaining: rate.remaining };
+      }),
   };
 }
 

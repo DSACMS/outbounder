@@ -72,6 +72,17 @@ describe("createGitHubClient", () => {
     });
   });
 
+  it("reads the rate limit", async () => {
+    const client = createGitHubClient(
+      null,
+      fetchReturning({ rate: { limit: 60, remaining: 59, used: 1 } }),
+    );
+    expect(await client.rateLimit()).toEqual({
+      available: true,
+      value: { limit: 60, remaining: 59 },
+    });
+  });
+
   it("explains a 404 without throwing", async () => {
     const client = createGitHubClient(
       null,
@@ -117,7 +128,11 @@ describe("takePlatformSnapshot", () => {
   });
 
   it("is unavailable without a GitHub origin, and doesn't call GitHub", async () => {
-    const client = { getRepo: vi.fn(), countPullRequests: vi.fn() };
+    const client = {
+      getRepo: vi.fn(),
+      countPullRequests: vi.fn(),
+      rateLimit: vi.fn(),
+    };
     const snapshot = await takePlatformSnapshot(client, null);
     expect(snapshot).toMatchObject({
       available: false,

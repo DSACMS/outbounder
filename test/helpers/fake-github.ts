@@ -9,6 +9,7 @@ export function fakeGitHub(
     return {
       getRepo: () => Promise.resolve(unavailable),
       countPullRequests: () => Promise.resolve(unavailable),
+      rateLimit: () => Promise.resolve(unavailable),
     };
   }
   return {
@@ -16,5 +17,10 @@ export function fakeGitHub(
       Promise.resolve({ available: true, value: { topics: data.topics } }),
     countPullRequests: () =>
       Promise.resolve({ available: true, value: data.pullRequests }),
+    rateLimit: () =>
+      Promise.resolve({
+        available: true,
+        value: { limit: 5000, remaining: 4999 },
+      }),
   };
 }
