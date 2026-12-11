@@ -1171,7 +1171,7 @@
       "sensitiveContent": false
     }
   ],
-  "fingerprint": "sha256:0560ff4b3e37b317852328b38eefb8a76ec4ad634908cff9d10ffe8f751db878",
+  "fingerprint": "sha256:c420775d816c64d21f59e3d14b25fad118d86a177657dcb50d36d92efc59b190",
   "hosts": {
     "flagged": [],
     "ignored": 1,
@@ -1216,7 +1216,7 @@
   },
   "tool": {
     "name": "outbounder",
-    "version": "0.0.0"
+    "version": "0.1.0"
   },
   "versions": {
     "codejsonCore": "0.3.0",

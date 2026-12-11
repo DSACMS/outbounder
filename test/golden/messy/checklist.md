@@ -12,8 +12,8 @@ outbounder fills in the parts of this checklist between its markers and replaces
 - **Commit:** `a9493c82ed16` on main
 - **Tier:** 1
 - **Checks:** 10 pass, 41 fail, 1 need a person, 9 couldn't check
-- **Versions:** outbounder 0.0.0, rules repo-scaffolder@172e445ce022, gitleaks 8.30.1, codejson-core 0.3.0, linguist-js 3.0.4, tldts 7.6.6, rude-word list 1
-- **Fingerprint:** `sha256:0560ff4b3e37b317852328b38eefb8a76ec4ad634908cff9d10ffe8f751db878`
+- **Versions:** outbounder 0.1.0, rules repo-scaffolder@172e445ce022, gitleaks 8.30.1, codejson-core 0.3.0, linguist-js 3.0.4, tldts 7.6.6, rude-word list 1
+- **Fingerprint:** `sha256:c420775d816c64d21f59e3d14b25fad118d86a177657dcb50d36d92efc59b190`
 
 **Blocking items**
 

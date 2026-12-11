@@ -68,5 +68,6 @@ target/
 *.tfstate
 *.tfstate.*
 
-# outbounder review output from local runs
+# outbounder review output from local runs, and from scripts/accuracy-run.ts
 outbounder-review/
+accuracy-review/

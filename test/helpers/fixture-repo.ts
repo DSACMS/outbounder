@@ -13,6 +13,8 @@ export interface FixtureCommit {
   message: string;
   /** Files to write, relative to the repo root. null deletes the file. */
   files: Record<string, string | null>;
+  /** Replaces the fixed author identity for this commit. */
+  author?: { name: string; email: string };
 }
 
 export interface FixtureSpec {
@@ -93,7 +95,13 @@ export async function createFixtureRepo(
       ["commit", "--quiet", "--allow-empty", "-m", commit.message],
       {
         ...inRepo,
-        env: commitEnv(index),
+        env: {
+          ...commitEnv(index),
+          ...(commit.author && {
+            GIT_AUTHOR_NAME: commit.author.name,
+            GIT_AUTHOR_EMAIL: commit.author.email,
+          }),
+        },
       },
     );
     previous = await git.run(["rev-parse", "HEAD"], inRepo);

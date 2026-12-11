@@ -159,7 +159,7 @@ Each check is also **blocking**, a **warning**, or **for your information**. War
 
 ### Repository hygiene
 
-LICENSE, README.md, CONTRIBUTING.md, COMMUNITY.md, SECURITY.md and code.json must exist, in the same places repolinter looked. For each required section, outbounder checks that it's really there and really filled in:
+outbounder looks for LICENSE, README.md, CONTRIBUTING.md, COMMUNITY.md and SECURITY.md in the same places repolinter looked, and code.json must exist. The tier rules decide which missing files block and which are warnings. In this release, a missing CONTRIBUTING.md is a warning. For each required section, outbounder checks that it's really there and really filled in:
 
 | A section fails when | Example |
 |---|---|
@@ -240,7 +240,7 @@ outbounder decide host buildserver --internal --reason "Old Jenkins box" --by "J
 outbounder decide override codejson.repository-url --status pass --reason "Repo moves to DSACMS at outbound" --by "Jane Doe"
 ```
 
-Each finding's fingerprint is listed in `checklist.md` and `report.json`. Decisions are saved in `decisions.yaml` in the output folder (or the file you pass with `--decisions`), and they're applied the next time you run `outbounder check`.
+`checklist.md` lists each finding by its ID, such as `F0001`. Look that ID up in `report.json` to find the finding's fingerprint. Decisions are saved in `decisions.yaml` in the output folder (or the file you pass with `--decisions`), and they're applied the next time you run `outbounder check`.
 
 - **Suggested decisions.** An agent can suggest a decision with `--suggest`, but it isn't applied until a person changes it to `confirmed: true`. The checklist lists suggestions as "waiting for a person to confirm."
 - **Stale decisions.** A decision that no longer matches anything is reported as stale, so old decisions don't pile up unnoticed.
@@ -257,7 +257,7 @@ Each finding's fingerprint is listed in `checklist.md` and `report.json`. Decisi
 
 "Nothing is blocking" means no blocking item is failing, couldn't be checked, or is waiting on a person.
 
-If you're working with the agent, it reads `report.json`. Findings in files that may hold real data are marked `sensitiveContent: true`, and the agent never opens those files, so that data never goes to an AI model. The full format of `report.json` is described in [docs/BUILD_PLAN.md §5.5](docs/BUILD_PLAN.md).
+If you're working with the agent, it reads `report.json`. Findings in files that may hold real data are marked `sensitiveContent: true`, and the agent never opens those files, so that data never goes to an AI model. The full format of `report.json`, and what may change between releases, is described in [docs/REPORT.md](docs/REPORT.md).
 
 ## How it works
 
@@ -285,7 +285,7 @@ This version:
 ```
 .
 ├── .github/          # CI and repo workflows, issue and pull request templates, CODEOWNERS
-├── docs/             # the spec, the build plan, lessons learned, and the accuracy guide
+├── docs/             # the spec, the build plan, lessons learned, the report.json contract and the accuracy guide
 ├── rules/            # Tier 1 rules and checklist copied from repo-scaffolder, plus curated word and host lists
 ├── schema/           # report.schema.json, the JSON Schema for report.json
 ├── scripts/          # sync-rules, gen-report-schema and accuracy-run
@@ -308,6 +308,7 @@ This version:
 | File | What it's for |
 |---|---|
 | [README.md](README.md) | This file: what outbounder is and how to use it |
+| [CHANGELOG.md](CHANGELOG.md) | What changed in each release |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to set up, build, test and contribute |
 | [COMMUNITY.md](COMMUNITY.md) | Who works on the project, and the community guidelines |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | How we expect everyone to behave |
@@ -318,6 +319,8 @@ This version:
 | [docs/SPEC.md](docs/SPEC.md) | The product spec: what outbounder does and why |
 | [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) | The technical design and data contracts, including `report.json` and `decisions.yaml` |
 | [docs/LESSONS_LEARNED.md](docs/LESSONS_LEARNED.md) | Gotchas and quirks found while building outbounder |
+| [docs/REPORT.md](docs/REPORT.md) | The `report.json` contract for agents and other tools |
+| [docs/ACCURACY.md](docs/ACCURACY.md) | How to check outbounder's accuracy against past outbounds |
 
 ## Development and Software Delivery Lifecycle
 

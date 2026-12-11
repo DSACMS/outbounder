@@ -96,6 +96,14 @@ If a new finding is close to an existing entry, update that entry instead of add
 - **Why it matters:** A team's own secret scan can pass while outbounder finds real secrets. outbounder isn't affected, because it always includes the built-in rules.
 - **What to do:** Fix the template in repo-scaffolder (side task S1).
 
+### The built-in rules and the CMS rules report the same secret twice
+
+- **Found in:** chunk 17
+- **Status:** Applies
+- **What happens:** The CMS rules are added next to gitleaks' built-in rules (BUILD_PLAN D5), and some of them match the same values. An AWS key ID matches both `aws-access-token` and `cms-aws-access-key`, and a GitHub token matches both `github-pat` and `cms-github-pat`. Findings are deduplicated by rule, path, commit and line, so each one becomes two findings.
+- **Why it matters:** The `history.secrets` message counts findings, so a repo with 6 leaked keys reports 12 secrets. Anyone counting findings, such as an accuracy comparison or a planted-problems manifest, has to expect two per secret. The fix plan isn't affected, because it counts files and commits.
+- **What to do:** Until the plan changes, expect both rule IDs for these secrets. The fix is to deduplicate by path, commit, line and matched value (in memory, before findings are made) instead of by rule, which changes BUILD_PLAN chunk 10's rule and the finding fingerprints that decisions point at.
+
 ## GitHub
 
 ### Empty topics look different in the REST API and in `gh repo view`
@@ -109,7 +117,7 @@ If a new finding is close to an existing entry, update that entry instead of add
 ### A GitHub mirror clone includes synthetic merge refs
 
 - **Found in:** chunk 02
-- **Status:** Applies
+- **Status:** Fixed in chunk 10. `src/git/acquire.ts` deletes the merge refs from the mirror, so a GitHub check and a local check with PR refs fetched count the same commits.
 - **What happens:** `git clone --mirror` from GitHub fetches `refs/pull/N/merge` as well as `refs/pull/N/head`. The merge refs point at test-merge commits GitHub creates itself. `octocat/Hello-World` has about 2,300 head refs and 1,900 merge refs. The local fetch command the tool suggests (`+refs/pull/*/head:refs/remotes/origin/pull/*`) brings in head refs only.
 - **Why it matters:** `rev-list --all` counts the synthetic merge commits, so the same repo reports a different commit count, and a different report fingerprint, when checked from GitHub than from a local copy with PR refs fetched.
 - **What to do:** Decide in chunk 09 whether to drop the merge refs from the mirror or leave them out of every `--all` walk. Don't count them as PR refs.
