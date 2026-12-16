@@ -50,13 +50,19 @@ describe("outbounder CLI", () => {
     );
   });
 
-  it("exits 2 for a target it can't use", async () => {
-    const result = await run("check", "not/a/target", "--tier", "1");
-    expect(result.code).toBe(2);
-    expect(result.err).toContain(
-      "isn't a folder on this computer or a GitHub repo",
-    );
-  });
+  it.each([
+    ["ORG/REPO", "DSACMS/example", true],
+    ["a GitHub URL", "https://github.com/DSACMS/example", true],
+    ["a missing path", "not/a/target", false],
+  ])(
+    "exits 2 for %s (%s), with clone commands: %s",
+    async (_name, target, clone) => {
+      const result = await run("check", target, "--tier", "1");
+      expect(result.code).toBe(2);
+      expect(result.err).toContain("isn't a folder on this computer.");
+      expect(result.err.includes("git clone https://github.com/")).toBe(clone);
+    },
+  );
 
   it("exits 2 when check has no target", async () => {
     const result = await run("check", "--tier", "1");

@@ -21,9 +21,8 @@ async function codeJsonFor(files: Record<string, string>): Promise<CodeJson> {
   try {
     return await withRunDir(async (runDir) =>
       readCodeJson(
-        await acquire({ kind: "local", path: fixture.path }, runDir, {
+        await acquire(fixture.path, runDir, {
           allowPartial: false,
-          token: null,
         }),
       ),
     );

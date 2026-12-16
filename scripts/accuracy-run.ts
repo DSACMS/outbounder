@@ -9,10 +9,8 @@ import { parseArgs } from "node:util";
 import type { CheckDeps } from "../src/cli/commands/check.ts";
 import { main } from "../src/cli/main.ts";
 import type { Report } from "../src/core/types.ts";
-import { githubCloneCommand } from "../src/git/acquire.ts";
 import { createGit, exit1AsNull } from "../src/git/exec.ts";
 import { parseTarget } from "../src/git/target.ts";
-import { findGitHubToken } from "../src/github/token.ts";
 import type { RunDir } from "../src/run/tempdir.ts";
 import { withRunDir } from "../src/run/tempdir.ts";
 
@@ -21,7 +19,7 @@ export interface AccuracyEntry {
   commit: string;
 }
 
-/** Parses `<path or ORG/REPO>@<commit>` lines. Blank lines and `#` comments are skipped. */
+/** Parses `<path>@<commit>` lines. Blank lines and `#` comments are skipped. */
 export function parseList(text: string): AccuracyEntry[] {
   const entries: AccuracyEntry[] = [];
   for (const [i, raw] of text.split("\n").entries()) {
@@ -33,7 +31,7 @@ export function parseList(text: string): AccuracyEntry[] {
     const commit = line.slice(at + 1);
     if (at <= 0 || !/^[0-9a-f]{7,40}$/i.test(commit)) {
       throw new Error(
-        `Line ${i + 1} should look like <path or ORG/REPO>@<commit>, with the commit as a SHA: ${line}`,
+        `Line ${i + 1} should look like <path>@<commit>, with the commit as a SHA: ${line}`,
       );
     }
     entries.push({ target, commit });
@@ -52,31 +50,18 @@ async function pinnedMirror(
 ): Promise<string> {
   const parsed = parseTarget(entry.target);
   if (!parsed.ok) throw new Error(parsed.message);
-  const { target } = parsed;
   const git = createGit(runDir);
   const dest = join(runDir.path, "pinned.git");
-  if (target.kind === "github") {
-    const clone = githubCloneCommand(
-      target.owner,
-      target.repo,
-      await findGitHubToken(),
-      dest,
-    );
-    await git.run(clone.args, { env: clone.env });
-  } else if (target.kind === "local") {
-    await git.run(["clone", "--mirror", "--quiet", target.path, dest]);
-    const origin = await exit1AsNull(
-      git.run(["config", "--get", "remote.origin.url"], { cwd: target.path }),
-    );
-    await git.run(
-      origin === null
-        ? ["remote", "remove", "origin"]
-        : ["config", "remote.origin.url", origin],
-      { cwd: dest },
-    );
-  } else {
-    throw new Error(`Internal error: ${target.kind} targets aren't listed.`);
-  }
+  await git.run(["clone", "--mirror", "--quiet", parsed.path, dest]);
+  const origin = await exit1AsNull(
+    git.run(["config", "--get", "remote.origin.url"], { cwd: parsed.path }),
+  );
+  await git.run(
+    origin === null
+      ? ["remote", "remove", "origin"]
+      : ["config", "remote.origin.url", origin],
+    { cwd: dest },
+  );
   const sha = await exit1AsNull(
     git.run(["rev-parse", "--verify", "-q", `${entry.commit}^{commit}`], {
       cwd: dest,

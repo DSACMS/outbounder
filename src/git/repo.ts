@@ -34,6 +34,10 @@ export function normalizeGitHubOrigin(url: string): string | null {
   return match ? `github.com/${match[1]}/${match[2]}` : null;
 }
 
+/** Fetches a clone's old pull requests into refs that PULL_REQUEST_REF counts. */
+export const FETCH_PULL_REQUESTS =
+  "git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'";
+
 const PULL_REQUEST_REF =
   /^refs\/pull\/[^/]+\/head$|^refs\/remotes\/[^/]+\/pull\//;
 

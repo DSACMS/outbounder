@@ -53,14 +53,9 @@ describe("HEAD file access", () => {
     });
     try {
       const seen = await withRunDir(async (runDir) => {
-        const acquired = await acquire(
-          { kind: "local", path: repo.path },
-          runDir,
-          {
-            allowPartial: false,
-            token: null,
-          },
-        );
+        const acquired = await acquire(repo.path, runDir, {
+          allowPartial: false,
+        });
         return {
           files: await listHeadFiles(acquired),
           readme: await readHeadFile(acquired, "README.md"),

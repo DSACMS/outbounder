@@ -183,12 +183,10 @@ describe("history.internal-hosts", () => {
   function scan(env: NodeJS.ProcessEnv = process.env) {
     return withRunDir(async (runDir) =>
       evaluateFinal({
-        repo: await acquire({ kind: "local", path: fixture.path }, runDir, {
+        repo: await acquire(fixture.path, runDir, {
           allowPartial: false,
-          token: null,
         }),
         runDir,
-        mode: "local",
         platform: {
           available: true,
           reason: null,

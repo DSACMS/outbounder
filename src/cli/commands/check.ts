@@ -20,7 +20,6 @@ import type { LoadedDecisions } from "../../decisions/load.ts";
 import { DecisionsError, loadDecisions } from "../../decisions/load.ts";
 import { acquire, AcquireError } from "../../git/acquire.ts";
 import { GitError } from "../../git/exec.ts";
-import type { Target } from "../../git/target.ts";
 import { listHeadFiles } from "../../git/repo.ts";
 import { headSnapshot } from "../../git/snapshot.ts";
 import { parseTarget } from "../../git/target.ts";
@@ -135,7 +134,7 @@ function dependencyVersion(name: string): string {
 
 /** Runs the pipeline in BUILD_PLAN §3.3 with the modules built so far. */
 async function runCheck(
-  target: Target,
+  path: string,
   tier: number,
   options: {
     allowPartial: boolean;
@@ -145,17 +144,16 @@ async function runCheck(
   deps: CheckDeps,
 ): Promise<{ report: Report; rules: TierRules }> {
   const rules = loadTierRules(1);
-  let token: Promise<string | null> | undefined;
-  const findToken = (): Promise<string | null> => (token ??= findGitHubToken());
   return withRunDir(async (runDir) => {
-    const repo = await acquire(target, runDir, {
+    const repo = await acquire(path, runDir, {
       allowPartial: options.allowPartial,
-      token: target.kind === "github" ? await findToken() : null,
     });
     const { facts } = repo;
     const platform = await takePlatformSnapshot(
       deps.github ??
-        createGitHubClient(facts.origin === null ? null : await findToken()),
+        createGitHubClient(
+          facts.origin === null ? null : await findGitHubToken(),
+        ),
       facts.origin,
     );
     const snapshot = headSnapshot(repo, join(runDir.path, "head"));
@@ -165,7 +163,6 @@ async function runCheck(
     const history = evaluateHistory({
       repo,
       runDir,
-      mode: target.kind === "local" ? "local" : "github",
       platform,
       gitleaks,
     }).catch((error: unknown): HistoryResult => ({
@@ -280,10 +277,7 @@ export function registerCheckCommand(
   program
     .command("check")
     .description("Check a repository against the outbound checklist.")
-    .argument(
-      "<target>",
-      "a local path, ORG/REPO, or https://github.com/ORG/REPO",
-    )
+    .argument("<target>", "the folder of a local clone of the repo")
     .option(
       "--tier <n>",
       `the checklist tier to review against (this version supports ${SUPPORTED_TIER})`,
@@ -332,7 +326,7 @@ export function registerCheckCommand(
       let result: { report: Report; rules: TierRules };
       try {
         result = await runCheck(
-          parsed.target,
+          parsed.path,
           tier.tier,
           { allowPartial: options.allowPartial, version, decisions },
           deps,

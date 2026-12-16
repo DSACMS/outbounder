@@ -108,7 +108,6 @@ export function finalizeHistory(
 export interface HistoryContext {
   repo: Repo;
   runDir: RunDir;
-  mode: "github" | "local";
   platform: PlatformSnapshot;
   gitleaks: GitleaksLookup;
 }
@@ -458,7 +457,6 @@ export async function evaluateHistory(
 ): Promise<HistoryResult> {
   const { repo } = context;
   const coverage = coverageChecks({
-    mode: context.mode,
     fullHistory: repo.fullHistory,
     pullRequestRefs: repo.facts.pullRequestRefs,
     platform: context.platform,

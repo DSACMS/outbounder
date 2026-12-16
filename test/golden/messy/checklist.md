@@ -13,7 +13,7 @@ outbounder fills in the parts of this checklist between its markers and replaces
 - **Tier:** 1
 - **Checks:** 10 pass, 41 fail, 1 need a person, 9 couldn't check
 - **Versions:** outbounder 0.1.0, rules repo-scaffolder@172e445ce022, gitleaks 8.30.1, codejson-core 0.3.0, linguist-js 3.0.4, tldts 7.6.6, rude-word list 1
-- **Fingerprint:** `sha256:c420775d816c64d21f59e3d14b25fad118d86a177657dcb50d36d92efc59b190`
+- **Fingerprint:** `sha256:a545e282cc034619502763ba370bbacc456250c9f992dfd88644282f8e35be96`
 
 **Blocking items**
 
@@ -326,7 +326,6 @@ Nothing turned up in the history that was scanned, but the scan didn't cover eve
 The local copy has no old pull requests, so they weren't scanned. GitHub says the repo has 3 old pull requests.
 
 1. In the repo, run `git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'`.
-2. Or check the repo on GitHub instead: `outbounder check ORG/REPO --tier 1`.
 
 ⚠️ **No passwords, keys or tokens in the history**: Couldn't check (`history.secrets`)
 

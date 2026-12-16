@@ -74,7 +74,6 @@ function scan(fixture: FixtureRepo): Promise<FinalHistory> {
     evaluateFinal({
       repo: await acquireRepo(fixture, runDir),
       runDir,
-      mode: "local",
       platform: { available: true, reason: null, topics: [], pullRequests: 0 },
       gitleaks: await findGitleaks(runDir, {
         OUTBOUNDER_GITLEAKS: "/nonexistent/gitleaks",
@@ -84,9 +83,8 @@ function scan(fixture: FixtureRepo): Promise<FinalHistory> {
 }
 
 function acquireRepo(fixture: FixtureRepo, runDir: RunDir): Promise<Repo> {
-  return acquire({ kind: "local", path: fixture.path }, runDir, {
+  return acquire(fixture.path, runDir, {
     allowPartial: false,
-    token: null,
   });
 }
 

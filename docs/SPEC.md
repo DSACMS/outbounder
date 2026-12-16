@@ -10,7 +10,8 @@
 - **Clear roles.** The CLI only reads. The agent fixes things on a branch. People make the decisions.
 - **No AI inside the CLI.** Drafting and fixing happen in the agent layer.
 - **Tooling.** Built in TypeScript, reusing codejson-core; gitleaks scans the history. Published on npm and requires Node 26.
-- **First version scope.** It checks hygiene and code.json, plus commit history.
+- **First version scope.** It checks hygiene and code.json, plus commit history, for Tiers 1–4.
+- **Local copies only.** The tool checks a repo you have cloned. It doesn't clone from GitHub itself.
 
 ## What changed since v2
 
@@ -31,12 +32,11 @@
 A command-line tool, published on npm, that checks a repository against the CMS OSPO outbound checklist. It returns a copy of the checklist with the results filled in.
 
 ```
-outbounder check ./my-repo --tier 1             # a copy on your computer (the usual case)
-outbounder check DSACMS/my-repo --tier 1        # a public repo on GitHub
-outbounder check DSACMS/private-repo --tier 1   # a private repo, using your GitHub token
+outbounder check ./my-repo --tier 1    # a copy on your computer
+outbounder check ./my-repo --tier 3    # any tier from 1 to 4
 ```
 
-The tier is always required, so there's never any doubt about which checklist was used.
+The tool checks only a copy of the repo on your computer: clone it first. The tier is always required, so there's never any doubt about which checklist was used.
 
 ## 2. Who does what
 
@@ -130,7 +130,7 @@ Descriptions aren't compared. The README, the GitHub About section and code.json
 
 **What it scans.** The tool scans every commit on every branch and tag, plus old pull requests. GitHub keeps old pull requests, and they become public along with the repo.
 
-When the repo is a copy on your computer, old pull requests usually aren't included. The tool tells you, and gives you the one-line command to fetch them. Until you do, that part of the scan shows "Couldn't check."
+A fresh clone doesn't include old pull requests. The tool tells you, and gives you the one-line command to fetch them. Until you do, that part of the scan shows "Couldn't check."
 
 **What it looks for.**
 
@@ -242,7 +242,8 @@ The tool is accurate enough to replace the manual check for a section when three
 
 1. Fill in the human parts of the checklist (benefits, risks and sign-off) from an answers file.
 2. Add more checks, such as licensing details and dependency scanning.
-3. Support Tiers 2–4.
+
+Support for Tiers 2–4 moved into the first version.
 
 **Later:**
 

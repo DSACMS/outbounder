@@ -28,18 +28,20 @@ Choose 10–20 past outbounds with a finished manual checklist. Include a few th
 
 ### 2. Write the list
 
-Put one outbound per line, as `<path or ORG/REPO>@<commit>`. Lines starting with `#` are skipped.
+outbounder checks copies on your computer, so clone each repo first and fetch its old pull requests. Without them, the old pull requests show "Couldn't check":
+
+```
+git clone https://github.com/DSACMS/example-repo.git
+cd example-repo
+git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'
+```
+
+Put one outbound per line, as `<path>@<commit>`. Lines starting with `#` are skipped.
 
 ```
 # Past outbounds, checked at the commit the manual review looked at
-DSACMS/example-repo@1a2b3c4d5e6f
-/path/to/local/copy@9f8e7d6c5b4a
-```
-
-A GitHub repo includes its old pull requests. For a copy on your computer, fetch them first, or the old pull requests show "Couldn't check":
-
-```
-git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'
+/path/to/example-repo@1a2b3c4d5e6f
+/path/to/another-repo@9f8e7d6c5b4a
 ```
 
 ### 3. Run outbounder on each one

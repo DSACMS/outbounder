@@ -21,14 +21,9 @@ describe("headSnapshot", () => {
         fixture.git.run(["worktree", "list"], { cwd: fixture.path });
       const before = await worktrees();
       await withRunDir(async (runDir) => {
-        const repo = await acquire(
-          { kind: "local", path: fixture.path },
-          runDir,
-          {
-            allowPartial: false,
-            token: null,
-          },
-        );
+        const repo = await acquire(fixture.path, runDir, {
+          allowPartial: false,
+        });
         const snapshot = headSnapshot(repo, join(runDir.path, "head"));
         const dir = await snapshot();
         expect(dir).toBe(join(runDir.path, "head"));

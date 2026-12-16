@@ -34,14 +34,9 @@ describe("makeFinding", () => {
     sources: Omit<FindingSource, "check" | "rule" | "line">[],
   ): Promise<string[]> {
     return withRunDir(async (runDir) => {
-      const repo = await acquire(
-        { kind: "local", path: fixture.path },
-        runDir,
-        {
-          allowPartial: false,
-          token: null,
-        },
-      );
+      const repo = await acquire(fixture.path, runDir, {
+        allowPartial: false,
+      });
       const index = await buildHistoryIndex(repo);
       const findings = await Promise.all(
         sources.map((s) =>

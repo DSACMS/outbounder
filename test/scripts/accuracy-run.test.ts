@@ -10,17 +10,17 @@ import { goodFixtureFiles, GOOD_GITHUB } from "../helpers/good-fixture.ts";
 describe("parseList", () => {
   it("reads targets and commits, skipping blank lines and comments", () => {
     const text =
-      "# past outbounds\n\nDSACMS/example@1a2b3c4\n/home/me/repo@v@abcdef1234567\n";
+      "# past outbounds\n\n/repos/example@1a2b3c4\n/home/me/repo@v@abcdef1234567\n";
     expect(parseList(text)).toEqual([
-      { target: "DSACMS/example", commit: "1a2b3c4" },
+      { target: "/repos/example", commit: "1a2b3c4" },
       { target: "/home/me/repo@v", commit: "abcdef1234567" },
     ]);
   });
 
   it.each([
-    ["no commit", "DSACMS/example"],
+    ["no commit", "/repos/example"],
     ["no target", "@1a2b3c4"],
-    ["a branch name instead of a SHA", "DSACMS/example@main"],
+    ["a branch name instead of a SHA", "/repos/example@main"],
   ])("rejects a line with %s", (_name, line) => {
     expect(() => parseList(`# list\n${line}\n`)).toThrow(/^Line 2 /);
   });

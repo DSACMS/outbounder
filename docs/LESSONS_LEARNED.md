@@ -117,7 +117,7 @@ If a new finding is close to an existing entry, update that entry instead of add
 ### A GitHub mirror clone includes synthetic merge refs
 
 - **Found in:** chunk 02
-- **Status:** Fixed in chunk 10. `src/git/acquire.ts` deletes the merge refs from the mirror, so a GitHub check and a local check with PR refs fetched count the same commits.
+- **Status:** Fixed in chunk 10. `src/git/acquire.ts` deletes the merge refs from the mirror. The tool stopped cloning from GitHub in chunk 18, but the fix stays: a local `git fetch origin '+refs/pull/*:…'` brings the merge refs in the same way.
 - **What happens:** `git clone --mirror` from GitHub fetches `refs/pull/N/merge` as well as `refs/pull/N/head`. The merge refs point at test-merge commits GitHub creates itself. `octocat/Hello-World` has about 2,300 head refs and 1,900 merge refs. The local fetch command the tool suggests (`+refs/pull/*/head:refs/remotes/origin/pull/*`) brings in head refs only.
 - **Why it matters:** `rev-list --all` counts the synthetic merge commits, so the same repo reports a different commit count, and a different report fingerprint, when checked from GitHub than from a local copy with PR refs fetched.
 - **What to do:** Decide in chunk 09 whether to drop the merge refs from the mirror or leave them out of every `--all` walk. Don't count them as PR refs.

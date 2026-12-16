@@ -88,8 +88,7 @@
         "file": null,
         "snippet": null,
         "steps": [
-          "In the repo, run `git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'`.",
-          "Or check the repo on GitHub instead: `outbounder check ORG/REPO --tier 1`."
+          "In the repo, run `git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'`."
         ],
         "summary": "Fetch the old pull requests, then run outbounder again."
       },
@@ -1171,7 +1170,7 @@
       "sensitiveContent": false
     }
   ],
-  "fingerprint": "sha256:c420775d816c64d21f59e3d14b25fad118d86a177657dcb50d36d92efc59b190",
+  "fingerprint": "sha256:a545e282cc034619502763ba370bbacc456250c9f992dfd88644282f8e35be96",
   "hosts": {
     "flagged": [],
     "ignored": 1,

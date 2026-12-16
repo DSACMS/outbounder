@@ -37,18 +37,12 @@ describe("secrets scanning", () => {
 
   function scan(env: NodeJS.ProcessEnv = process.env) {
     return withRunDir(async (runDir) => {
-      const repo = await acquire(
-        { kind: "local", path: fixture.path },
-        runDir,
-        {
-          allowPartial: false,
-          token: null,
-        },
-      );
+      const repo = await acquire(fixture.path, runDir, {
+        allowPartial: false,
+      });
       return evaluateFinal({
         repo,
         runDir,
-        mode: "local",
         platform: PLATFORM,
         gitleaks: await findGitleaks(runDir, env),
       });

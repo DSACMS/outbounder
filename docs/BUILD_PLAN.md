@@ -24,9 +24,12 @@ This plan turns `docs/SPEC.md` (spec v3, agreed) into ordered chunks that Claude
 | 15 | Remediation plan and remaining Results sections | 14 | **M4: feature-complete per SPEC** |
 | 16 | `doctor` and gitleaks install | 10 | |
 | 17 | Accuracy and determinism suite | 15, 16 | |
-| 18 | Docs and release readiness | 17 | **M5: ready to publish** |
-| 19 | Outbound skill (in the **ospo-skills** repo) | 18 | |
-| S1 | repo-scaffolder Appendix A changes (in the **repo-scaffolder** repo), then resync | 03 | any time before 18 |
+| 18 | Local repos only | 17 | |
+| 19 | Vendored rules for Tiers 2–4 | 18 | |
+| 20 | Check against Tiers 2–4 | 19 | |
+| 21 | Docs and release readiness | 20 | **M5: ready to publish** |
+| 22 | Outbound skill (in the **ospo-skills** repo) | 21 | |
+| S1 | repo-scaffolder Appendix A changes (in the **repo-scaffolder** repo), then resync | 03 | any time before 21 |
 
 **Every chunk is done when:**
 
@@ -44,7 +47,7 @@ The spec doesn't settle these. The maintainer should confirm them before chunk 0
 | # | Decision | Why |
 |---|---|---|
 | D1 | The npm package and the command are both named **`outbounder`**. | It matches the repo name, and it's free on npm (`outbound` is taken). codejson-core sets the precedent of an unscoped package published by `cmsopensource`. |
-| D2 | The tool always works on a **temporary mirror clone**, even when you point it at a local repo. | This guarantees the CLI never writes to your repo, and gives one pipeline for local and GitHub repos. Uncommitted files are ignored automatically. |
+| D2 | The tool always works on a **temporary mirror clone** of the local repo. | This guarantees the CLI never writes to your repo. Uncommitted files are ignored automatically. |
 | D3 | git and gitleaks run with **isolated git config**: no global or system config, plus fixed settings. | A user's personal git config (signing, URL rewrites, quoting) can't change results. |
 | D4 | linguist-js always runs with **`offline: true`**. | Without it, linguist-js downloads fresh language data on every run, so results could change between runs. |
 | D5 | The CMS gitleaks rules are renamed with a **`cms-` prefix** when merged into the config. | Two CMS rules share IDs with built-in gitleaks rules (`private-key`, `github-pat`). Without the prefix they would *replace* the stronger defaults instead of adding to them. |
@@ -57,8 +60,10 @@ The spec doesn't settle these. The maintainer should confirm them before chunk 0
 | D12 | A **`codejson.complete`** warning lists required code.json fields that are still blank. | The checklist's Tracking item asks for a *completed* code.json. |
 | D13 | Checklist sections the tool doesn't check are **left exactly as they are** for a person to fill in. | Nothing is faked. The summary at the top lists which sections weren't checked. |
 | D14 | Findings in files that may hold real data are marked **`sensitiveContent: true`**. | The agent uses this flag to know which files it must not open (SPEC §8). |
-| D15 | `--tier` accepts only **1** for now. Other tiers exit with "not supported yet." | Tiers 2–4 come after the first version (SPEC §11). |
+| D15 | `--tier` accepts **1–4**. Each tier has its own vendored repolinter.json and checklist. The CMS gitleaks rules are the same for every tier, and the sync script fails if they ever differ. Tier 0 and anything else exit 2. | Tier 0 is for private repos and has no outbound checklist. Tiers 2–4 were moved into the first version (chunks 19–20). |
 | D16 | Tooling is **npm, Vitest, ESLint and Prettier**. CI runs on Linux and macOS. | These are standard choices, and the lint and format setup matches codejson-core. |
+| D17 | Only **github.com** origins are recognized. Tier 2 repos are released to github.cms.gov, so for them `codejson.repository-url` is "Couldn't check" (a person overrides it) and the platform snapshot is unavailable. | GitHub Enterprise support would need its own origin parsing, token lookup and API base URL. It's on the "Later" list (§7). |
+| D18 | `check` takes **only a local clone**. GitHub targets (`ORG/REPO`, `https://github.com/…`) were removed in chunk 18. The GitHub API is still used for a local repo's github.com origin (topics and pull request count), and it's allowed to be unavailable. | One kind of input to support and test. The person running the review already has the repo cloned (SPEC §3), and no token is ever needed to clone. |
 
 **Known risk:** gitleaks is now "feature complete," and its author ships only security patches; the author has moved to a new project, Betterleaks. All gitleaks code lives in `src/tools/gitleaks.ts` and `src/history/gitleaks-*.ts`, so swapping it out later stays contained.
 
@@ -90,9 +95,9 @@ CLAUDE.md
 docs/SPEC.md  docs/BUILD_PLAN.md  docs/LESSONS_LEARNED.md
 rules/                      # vendored + curated data (shipped in the npm package)
   SOURCE.json               # repo-scaffolder ref + sha + file hashes
-  tier1/repolinter.json     # fully resolved (tier0 + tier1), no "extends"
-  tier1/checklist.md        # official checklist template
-  cms-gitleaks.toml         # CMS rules from tier1 .github/.gitleaks.toml
+  tier{1,2,3,4}/repolinter.json  # fully resolved (tier0 up to that tier), no "extends"
+  tier{1,2,3,4}/checklist.md     # official checklist template for that tier
+  cms-gitleaks.toml         # CMS rules from tier1 .github/.gitleaks.toml (same in every tier)
   impolite-words.txt  public-hosts.txt  cloud-internal-hosts.txt
   internal-host-words.txt  sensitive-files.json
 schema/report.schema.json   # generated from the zod schema
@@ -118,11 +123,11 @@ test/
 
 ### 3.3 How a `check` run works
 
-1. **Parse arguments.** `--tier` is required and must be 1.
+1. **Parse arguments.** `--tier` is required and must be 1–4.
 2. **Load the rules** for that tier from `rules/`.
 3. **Load the decisions file.** If it's invalid, exit with code 3.
-4. **Acquire the repo** into a temporary mirror and record its facts: head commit, branch, refs and coverage.
-5. **Take a platform snapshot** through the GitHub client (topics and pull request count). This happens once, and it's allowed to be unavailable.
+4. **Mirror the local repo** into a temporary folder and record its facts: head commit, branch, refs and coverage.
+5. **Take a platform snapshot** through the GitHub client (topics and pull request count) when the origin is on github.com. This happens once, and it's allowed to be unavailable.
 6. **Run the hygiene, code.json and history modules** in parallel. If a module crashes, its checks become "Couldn't check" with an internal-error message.
 7. **Apply the decisions** (§5.6).
 8. **Build the report**, sort it and compute its fingerprint.
@@ -143,7 +148,7 @@ test/
 - **Streams large output** with a line or record callback.
 - **Keeps error messages clean.** They include git's stderr, but never its stdout.
 
-**Token handling for GitHub clones.** The token is passed through environment config:
+**Token handling for GitHub clones.** _Removed in chunk 18 (D18): the tool no longer clones from GitHub, and the token is used only for API requests._ Until then, the token is passed through environment config:
 
 - `GIT_CONFIG_COUNT=1`
 - `GIT_CONFIG_KEY_0=http.extraHeader`
@@ -155,7 +160,7 @@ The token must never appear in the command arguments or in a URL.
 
 ## 4. Checklist mapping
 
-The tool fills in only the parts of `rules/tier1/checklist.md` listed below and leaves everything else untouched.
+The tool fills in only the parts of the tier's checklist (`rules/tierN/checklist.md`) listed below and leaves everything else untouched. Every tier's template has the same headings for these parts.
 
 | Checklist heading (`###`) | Section id | What the tool fills | Chunk |
 |---|---|---|---|
@@ -169,6 +174,7 @@ The tool fills in only the parts of `rules/tier1/checklist.md` listed below and 
 | Review Project Metadata | `metadata` | Results: all `codejson.*` checks | 07–08 |
 | Flipping the Switch → Tracking | `tracking` | Ticks "Add a completed code.json file" when `codejson.valid` passes | 07 |
 | Benefits, Risks, Code Review, Repository Details, Additional Notes, Sign off, the rest of Flipping the Switch | none | Left untouched. Listed under "Not checked by this version" in the summary block. | n/a |
+| Review OpenSSF Scorecard (Tier 4 only) | none (`openssf-scorecard` in `notCovered`) | Left untouched. Listed as not checked, for Tier 4 only. | 20 |
 
 ## 5. Data contracts
 
@@ -375,19 +381,13 @@ outbounder doctor [--install-gitleaks]
 outbounder --version | --help
 ```
 
-**Targets.** `<target>` is one of:
-
-- an existing local path
-- `ORG/REPO`
-- `https://github.com/ORG/REPO`, with or without `.git`
-
-If the target exists on disk, it's treated as a local path. In GitHub mode the tool checks the default branch.
+**Targets.** `<target>` is a folder on this computer that holds a git repo (D18). The tool checks the commit that's checked out. Anything else exits 2. For `ORG/REPO` or a GitHub URL, the message says to clone the repo and fetch its old pull requests first.
 
 | Exit code | Meaning |
 |---|---|
 | 0 | Clear |
 | 1 | Blocked |
-| 2 | Couldn't run: bad arguments, an unsupported tier, git missing, the repo isn't found or isn't accessible, or a shallow or partial clone without `--allow-partial` |
+| 2 | Couldn't run: bad arguments, an unsupported tier, git missing, the target isn't a local git repo, or a shallow or partial clone without `--allow-partial` |
 | 3 | The decisions file is invalid |
 
 ---
@@ -514,7 +514,7 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
 - The loader rejects unknown rule types.
 - The bundled Tier 1 rules load. For example, `readme-contains-core-team` is `error` and `readme-contains-project-vision` is `off`.
 
-**Note for the maintainer:** once the Appendix A changes land in repo-scaffolder (chunk S1), rerun `npm run sync-rules -- --ref <sha>`.
+**Note for the maintainer:** once the Appendix A changes land in repo-scaffolder (chunk S1), rerun `npm run sync-rules -- --ref <sha>`. From chunk 19 on, this refreshes all four tiers.
 
 **Commit:** `chunk 03: vendored tier 1 rules and checklist`
 
@@ -1007,14 +1007,107 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
 
 **Commit:** `chunk 17: accuracy and determinism suite`
 
-### Chunk 18: Docs and release readiness (Milestone 5)
+### Chunk 18: Local repos only
+
+**Goal:** `check` takes only a local clone (D18). Remote targets and cloning from GitHub are removed. GitHub API lookups for a local repo's github.com origin stay.
+
+**Build:**
+- **`src/git/target.ts`:**
+  - The target is a local folder only, so the `github` and test-only `url` kinds go.
+  - A file, or a path that doesn't exist, exits 2 as before.
+  - When the text looks like `ORG/REPO` or a GitHub URL, the message explains that outbounder checks a copy on your computer. It gives the two commands to run first: `git clone https://github.com/ORG/REPO.git`, then the pull request fetch from chunk 09.
+- **`src/git/acquire.ts`:** remove `githubCloneCommand`, the clone-failure messages and `mirrorRemote`. Keep the local mirror, the shallow and partial clone detection, and `dropMergeRefs`. A local fetch of `refs/pull/*` can still bring in merge refs.
+- **`src/cli/commands/check.ts`:** no token for cloning. The token is still looked up, only when needed, for the GitHub API client.
+- **`src/history/coverage.ts` and `evaluate.ts`:**
+  - Remove `mode`. `history.pull-request-refs` passes when the local copy has PR refs, or when the API says there have been 0 PRs. Otherwise it's `couldnt_check`, as before.
+  - Drop the "Or check the repo on GitHub instead" fix step.
+- **`scripts/accuracy-run.ts`:** local paths only, `<path>@<commit>`. Update `docs/ACCURACY.md`.
+
+**Tests:**
+- Remove these:
+  - the GitHub clone tests
+  - the test that the token never appears in the clone arguments
+  - the `octocat/Hello-World` network test
+- Tests that used the hidden `url` target to reach the GitHub-mode path now use local fixtures, or are dropped when they only covered remote cloning.
+- Target parsing, as a table: `ORG/REPO`, `https://github.com/ORG/REPO` and a missing path exit 2, and the first two show the clone commands.
+- The coverage truth table loses its GitHub-mode row.
+- The golden files don't change.
+
+**Worth a check:** the `doctor` network test and the GitHub API client stay. Only cloning goes.
+
+**Commit:** `chunk 18: local repos only`
+
+### Chunk 19: Vendored rules for Tiers 2–4
+
+**Goal:** the tool ships pinned copies of every tier's rules and checklist. The CLI still accepts only Tier 1 until chunk 20.
+
+**What upstream looks like** (checked at the SHA vendored in chunk 03):
+- Each `tierN/{{cookiecutter.project_slug}}/repolinter.json` `extends` the tier below it (4 → 3 → 2 → 1 → 0). They only change levels. Every rule ID already exists in the resolved Tier 1 file, often as `off`, so there are no new rule bodies or rule types.
+- Tier 2 makes CODE_OF_CONDUCT.md required. Tier 3 adds GOVERNANCE.md as a warning, and Tier 4 makes it required.
+- Every tier's `.gitleaks.toml` has the same rules; only a comment differs.
+
+**Build:**
+- **`scripts/sync-rules.ts`:**
+  - Loop over the tiers. For each one, resolve `tierN/{{cookiecutter.project_slug}}/repolinter.json` with `resolveRuleset` (it already follows the whole `extends` chain at one SHA) and validate it with `rulesetSchema`.
+  - Write `rules/tierN/repolinter.json` and `rules/tierN/checklist.md`.
+  - **gitleaks:** fetch every tier's `.gitleaks.toml` and compare them with comment lines removed. If any differ, fail. The tool ships one CMS rules file, so a difference would otherwise be silently ignored. Keep writing `rules/cms-gitleaks.toml` from Tier 1.
+  - `SOURCE.json` lists every file.
+- **`src/rules/load.ts`:** `export const TIERS = [1, 2, 3, 4] as const`, a `Tier` type, and `loadTierRules(tier: Tier)`.
+- **Run the script once at the SHA already vendored** (`npm run sync-rules -- --ref <SOURCE.json sha>`), so the Tier 1 files don't change. Confirm in the handoff that they're byte-identical.
+
+**Tests:**
+- Sync:
+  - A three-level `extends` chain where the grandchild sets only `level` and keeps the root's `rule`.
+  - Different gitleaks rules between tiers fail the sync.
+- Load, as an `it.each` over the tiers:
+  - The checklist has `## Tier N:`.
+  - Representative levels: Tier 2 `code-of-conduct-file-exists` is `error`; Tier 3 `governance-file-exists` is `warning`; Tier 4 `governance-file-exists` is `error` and `readme-contains-agency-mission` is `off`.
+
+**Commit:** `chunk 19: vendored rules for tiers 2-4`
+
+### Chunk 20: Check against Tiers 2–4
+
+**Goal:** `outbounder check <target> --tier 2|3|4` works end to end.
+
+**Build:**
+- **`src/cli/commands/check.ts`:**
+  - `parseTier` accepts `TIERS`.
+  - A missing `--tier` exits 2 with "Add --tier. This version supports Tiers 1–4."
+  - Any other number (such as 0 or 5) exits 2 with "There's no outbound checklist for Tier N. This version supports Tiers 1–4."
+  - Update the `--tier` help text.
+  - Load the rules for the tier being reviewed. Until now, the run loads Tier 1's.
+- **Tier 4's OpenSSF Scorecard section:**
+  - Add `openssf-scorecard` to `CHECKLIST_SECTION_IDS` (`src/core/types.ts`), between `repository-details` and `additional-notes`, and its heading "Review OpenSSF Scorecard" to the renderer's heading map.
+  - `notCovered` lists only the sections whose `###` heading is in the tier's template, so only Tier 4 lists the Scorecard. Find them from the template, not from a per-tier list, so a resync can't drift.
+  - Regenerate `schema/report.schema.json`. The enum gains a value, which is an additive change.
+  - Leave the section untouched. Scorecard checks run after a repo is public (SPEC §11, "Later").
+- **The `codejson.tier` fix:** when code.json lists a different supported tier, it says to rerun with `--tier <that tier>`.
+- **`test/helpers/good-fixture.ts`:** takes a tier, and code.json's `maturityModelTier` follows it. The extra files, such as CODE_OF_CONDUCT.md and GOVERNANCE.md, come from that tier's rule templates.
+- **`scripts/accuracy-run.ts`:** each line can end with a tier, as `<path>@<commit> [tier]`, with 1 as the default. The CSV gets a tier column. Update `docs/ACCURACY.md`.
+
+**Tests:**
+- For each tier (`it.each`), the good fixture:
+  - exits 0
+  - records `subject.tier`
+  - gives a checklist with `## Tier N:` and every covered marker block
+  - lists `openssf-scorecard` in `notCovered` for Tier 4 only
+- A Tier 2 repo without CODE_OF_CONDUCT.md is blocked on `hygiene.code-of-conduct-file-exists`.
+- `--tier 0` and `--tier 5` exit 2. These replace the old `--tier 2` test.
+- The Tier 1 golden files don't change. Any golden diff needs an explanation in the handoff.
+- If a tier's own templates can't make a clear good fixture, that's a problem in the upstream rules. Report it in the handoff, and in `docs/LESSONS_LEARNED.md` if it isn't obvious. Don't special-case it.
+
+**Done when:** `node dist/cli/main.js check <good fixture> --tier 4` is clear, and the Scorecard section is left as it is.
+
+**Commit:** `chunk 20: check against tiers 2-4`
+
+### Chunk 21: Docs and release readiness (Milestone 5)
 
 **Goal:** ready for the maintainer to publish.
 
 **Build:**
 - **README check.** The README is already written for the finished tool. Check every section against what was actually built and fix any drift (keep the template's policy text as is). It should cover:
   - **Installing:** `npm install -g outbounder` or `npx outbounder`.
-  - **Running:** `outbounder check`, with a local path or a GitHub repo.
+  - **Running:** `outbounder check` on a local clone, any tier from 1 to 4. Explain how to clone and fetch old pull requests first.
   - **What you get back:** the outputs and the statuses.
   - **Decisions:** `outbounder decide`.
   - **Setup:** `outbounder doctor`.
@@ -1030,9 +1123,9 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
 - **Smoke test:** run `outbounder check . --tier 1` on this repo and paste the summary into the handoff. Don't commit the output.
 - **Lessons learned:** read through `docs/LESSONS_LEARNED.md`. Mark entries that are now fixed or no longer apply, and propose plan or spec changes for any that still matter.
 
-**Commit:** `chunk 18: docs and release readiness`
+**Commit:** `chunk 21: docs and release readiness`
 
-### Chunk 19: Outbound skill (in a clone of DSACMS/ospo-skills)
+### Chunk 22: Outbound skill (in a clone of DSACMS/ospo-skills)
 
 **Goal:** the agent layer from SPEC §2, §3 and §8. The same chunk-and-review rule applies in that repo.
 
@@ -1054,11 +1147,11 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
   - Remove secrets only after a person confirms the key was rotated.
   - Run history cleanup only on a local copy, and verify it with the CLI before handing it to a person.
 
-**Commit (in ospo-skills):** `chunk 19: outbound skill`
+**Commit (in ospo-skills):** `chunk 22: outbound skill`
 
 ### Side task S1: repo-scaffolder Appendix A (in a clone of DSACMS/repo-scaffolder)
 
-Do this any time after chunk 03 and before chunk 18.
+Do this any time after chunk 03 and before chunk 21.
 
 1. **Make the SPEC Appendix A changes** as one chunk:
    - Tier 1 `repolinter.json`.
@@ -1066,7 +1159,7 @@ Do this any time after chunk 03 and before chunk 18.
    - Remove `repolinter.json` and `repoHygieneCheck.yml` from the tier templates.
    - **Also recommended** (raised in the first spec, not in v3): add `[extend] useDefault = true` to the template `.github/.gitleaks.toml` files, so teams' own gitleaks workflows keep the built-in rules.
 2. **Merge.** The maintainer reviews, commits and opens the PR there.
-3. **Resync this repo.** Once merged, run `npm run sync-rules -- --ref <merged sha>` here, refresh the golden files with `UPDATE_GOLDEN=1 npm test`, and hand off.
+3. **Resync this repo.** Once merged, run `npm run sync-rules -- --ref <merged sha>` here (it refreshes all four tiers, since Tiers 2–4 extend Tier 1), refresh the golden files with `UPDATE_GOLDEN=1 npm test`, and hand off.
 
 **Commit (here):** `chunk S1: resync rules after repo-scaffolder update`
 
@@ -1078,9 +1171,8 @@ These come from SPEC §11 and the decisions above:
 
 - the answers file for benefits, risks and sign-off
 - licensing details and dependency scanning
-- Tiers 2–4
-- checks after going public
+- GitHub Enterprise (github.cms.gov) origins and API, for Tier 2 repos (D17)
+- checks after going public, including the Tier 4 OpenSSF Scorecard section
 - a GitHub Action
 - IPv6
-- checking a specific branch in GitHub mode
 - a possible move from gitleaks to Betterleaks

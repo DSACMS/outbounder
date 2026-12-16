@@ -1,18 +1,14 @@
 import type { CheckInput } from "../core/report.ts";
 import { formatCount } from "../core/format.ts";
 import type { PlatformSnapshot } from "../core/types.ts";
+import { FETCH_PULL_REQUESTS } from "../git/repo.ts";
 import { HISTORY_CHECKS, historyBase } from "./checks.ts";
 
 export interface CoverageInput {
-  /** GitHub mode clones every ref from GitHub, old pull requests included. */
-  mode: "github" | "local";
   fullHistory: boolean;
   pullRequestRefs: number;
   platform: PlatformSnapshot;
 }
-
-const FETCH_PULL_REQUESTS =
-  "git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'";
 
 function pullRequests(count: number): string {
   return `${formatCount(count)} old pull ${count === 1 ? "request" : "requests"}`;
@@ -42,7 +38,7 @@ function pullRequestRefsCheck(input: CoverageInput): CheckInput {
   const base = historyBase(HISTORY_CHECKS.pullRequestRefs);
   const { platform, pullRequestRefs } = input;
   const apiCount = platform.available ? platform.pullRequests : null;
-  if (pullRequestRefs > 0 || input.mode === "github") {
+  if (pullRequestRefs > 0) {
     const notes = [`Scanned ${pullRequests(pullRequestRefs)}.`];
     if (apiCount !== null && apiCount !== pullRequestRefs) {
       notes.push(`GitHub reports ${pullRequests(apiCount)}.`);
@@ -67,10 +63,7 @@ function pullRequestRefsCheck(input: CoverageInput): CheckInput {
     message: `The local copy has no old pull requests, so they weren't scanned. ${why}`,
     fix: {
       summary: "Fetch the old pull requests, then run outbounder again.",
-      steps: [
-        `In the repo, run \`${FETCH_PULL_REQUESTS}\`.`,
-        "Or check the repo on GitHub instead: `outbounder check ORG/REPO --tier 1`.",
-      ],
+      steps: [`In the repo, run \`${FETCH_PULL_REQUESTS}\`.`],
       file: null,
       snippet: null,
     },

@@ -5,7 +5,6 @@ import type { Git, GitOptions } from "./exec.ts";
 import { createGit, exit1AsNull, GitError } from "./exec.ts";
 import type { Repo } from "./repo.ts";
 import { countHistory, normalizeGitHubOrigin } from "./repo.ts";
-import type { Target } from "./target.ts";
 
 /** A plain-language reason the run can't go on (exit code 2). */
 export class AcquireError extends Error {
@@ -17,74 +16,6 @@ export class AcquireError extends Error {
 
 export interface AcquireOptions {
   allowPartial: boolean;
-  /** Used for GitHub targets only. */
-  token: string | null;
-}
-
-export interface CloneCommand {
-  args: string[];
-  env: Record<string, string>;
-}
-
-/**
- * Builds the GitHub mirror clone. The token travels in environment config,
- * never in the arguments or the URL (BUILD_PLAN §3.4).
- */
-export function githubCloneCommand(
-  owner: string,
-  repo: string,
-  token: string | null,
-  dest: string,
-): CloneCommand {
-  const args = [
-    "clone",
-    "--mirror",
-    "--quiet",
-    `https://github.com/${owner}/${repo}.git`,
-    dest,
-  ];
-  if (token === null) return { args, env: {} };
-  const basic = Buffer.from(`x-access-token:${token}`).toString("base64");
-  return {
-    args,
-    env: {
-      GIT_CONFIG_COUNT: "1",
-      // Scoped to github.com so a redirect can't carry the token elsewhere.
-      GIT_CONFIG_KEY_0: "http.https://github.com/.extraHeader",
-      GIT_CONFIG_VALUE_0: `Authorization: Basic ${basic}`,
-    },
-  };
-}
-
-/** Explains a failed GitHub clone, or returns null if it isn't an access problem. */
-export function describeGitHubCloneFailure(
-  name: string,
-  stderr: string,
-  hadToken: boolean,
-): string | null {
-  if (
-    !/not found|could not read Username|Authentication failed|error: 403/i.test(
-      stderr,
-    )
-  ) {
-    return null;
-  }
-  const hint = hadToken
-    ? "The GitHub token outbounder found doesn't give access to it. Check that the token can read this repo."
-    : "For a private repo, set GITHUB_TOKEN or GH_TOKEN, or sign in with `gh auth login`.";
-  return `Couldn't find ${name} on GitHub, or you don't have access to it. ${hint}`;
-}
-
-async function headOf(git: Git, options: GitOptions): Promise<string | null> {
-  return exit1AsNull(
-    git.run(["rev-parse", "--verify", "-q", "HEAD^{commit}"], options),
-  );
-}
-
-async function branchOf(git: Git, options: GitOptions): Promise<string | null> {
-  return exit1AsNull(
-    git.run(["symbolic-ref", "-q", "--short", "HEAD"], options),
-  );
 }
 
 async function isPartialClone(git: Git, options: GitOptions): Promise<boolean> {
@@ -130,7 +61,9 @@ async function mirrorLocal(
     throw error;
   }
 
-  const headSha = await headOf(git, options);
+  const headSha = await exit1AsNull(
+    git.run(["rev-parse", "--verify", "-q", "HEAD^{commit}"], options),
+  );
   if (headSha === null) throw new AcquireError(`${path} has no commits yet.`);
 
   const shallow =
@@ -148,7 +81,9 @@ async function mirrorLocal(
     );
   }
 
-  const branch = await branchOf(git, options);
+  const branch = await exit1AsNull(
+    git.run(["symbolic-ref", "-q", "--short", "HEAD"], options),
+  );
   const originUrl = await exit1AsNull(
     git.run(["config", "--get", "remote.origin.url"], options),
   );
@@ -168,29 +103,12 @@ async function mirrorLocal(
   return { headSha, branch, originUrl, fullHistory: !(shallow || partial) };
 }
 
-async function mirrorRemote(
-  git: Git,
-  name: string,
-  command: CloneCommand,
-  dest: string,
-): Promise<SourceFacts> {
-  await git.run(command.args, { env: command.env });
-  const options = { cwd: dest };
-  const headSha = await headOf(git, options);
-  if (headSha === null) throw new AcquireError(`${name} has no commits yet.`);
-  const branch = await branchOf(git, options);
-  const originUrl = await git.run(
-    ["config", "--get", "remote.origin.url"],
-    options,
-  );
-  return { headSha, branch, originUrl, fullHistory: true };
-}
-
 /**
  * Deletes pull request merge refs from the mirror. GitHub creates them for
- * its own test merges; nobody pushed them, and the local fetch command we
- * suggest doesn't bring them in. Keeping them would give the same repo a
- * different commit count and fingerprint from GitHub than from a local copy.
+ * its own test merges and nobody pushed them, but a fetch of `refs/pull/*`
+ * brings them in. Keeping them would count those commits, so the same repo
+ * would get a different commit count and fingerprint depending on how its
+ * pull requests were fetched.
  */
 async function dropMergeRefs(git: Git, gitDir: string): Promise<void> {
   const deletes = await git.run(
@@ -209,15 +127,15 @@ async function dropMergeRefs(git: Git, gitDir: string): Promise<void> {
   });
 }
 
-/** Clones the target into a temporary mirror and reads its facts. */
+/** Clones the local repo into a temporary mirror and reads its facts. */
 export async function acquire(
-  target: Target,
+  path: string,
   runDir: RunDir,
   options: AcquireOptions,
 ): Promise<Repo> {
   const git = createGit(runDir);
   const gitDir = join(runDir.path, "repo.git");
-  const source = await mirrorTarget(git, target, gitDir, options);
+  const source = await mirrorLocal(git, path, gitDir, options.allowPartial);
   await dropMergeRefs(git, gitDir);
   return {
     git,
@@ -233,44 +151,4 @@ export async function acquire(
       ...(await countHistory(git, gitDir)),
     },
   };
-}
-
-async function mirrorTarget(
-  git: Git,
-  target: Target,
-  gitDir: string,
-  options: AcquireOptions,
-): Promise<SourceFacts> {
-  switch (target.kind) {
-    case "local":
-      return mirrorLocal(git, target.path, gitDir, options.allowPartial);
-    case "url":
-      return mirrorRemote(
-        git,
-        target.url,
-        { args: ["clone", "--mirror", "--quiet", target.url, gitDir], env: {} },
-        gitDir,
-      );
-    case "github": {
-      const name = `${target.owner}/${target.repo}`;
-      const command = githubCloneCommand(
-        target.owner,
-        target.repo,
-        options.token,
-        gitDir,
-      );
-      try {
-        return await mirrorRemote(git, name, command, gitDir);
-      } catch (error) {
-        if (!(error instanceof GitError)) throw error;
-        const message = describeGitHubCloneFailure(
-          name,
-          error.message,
-          options.token !== null,
-        );
-        if (message === null) throw error;
-        throw new AcquireError(message);
-      }
-    }
-  }
 }

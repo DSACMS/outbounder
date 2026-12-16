@@ -20,9 +20,8 @@ async function hygieneFor(
   try {
     const checks = await withRunDir(async (runDir) =>
       evaluateHygiene(
-        await acquire({ kind: "local", path: fixture.path }, runDir, {
+        await acquire(fixture.path, runDir, {
           allowPartial: false,
-          token: null,
         }),
         rules,
       ),
