@@ -4,7 +4,7 @@ import { compareCodePoints } from "../core/sort.ts";
 import type { PlatformSnapshot } from "../core/types.ts";
 import type { Repo } from "../git/repo.ts";
 import { normalizeGitHubOrigin, readHeadFile } from "../git/repo.ts";
-import type { Ruleset } from "../rules/load.ts";
+import type { Ruleset, Tier } from "../rules/load.ts";
 import type { LicenseId } from "./license.ts";
 import { codeJsonNameMatches, detectLicense } from "./license.ts";
 import type { CodeJson, CodeJsonCheckMeta } from "./validate.ts";
@@ -12,7 +12,7 @@ import { baseCheck, CODEJSON_CHECKS, notComparable } from "./validate.ts";
 
 /** The repo facts code.json is compared with. */
 export interface RepoSide {
-  tier: number;
+  tier: Tier;
   /** `github.com/org/repo`, or null when there's no GitHub origin. */
   origin: string | null;
   /** The LICENSE file and what it was detected as; null when there's none. */
@@ -74,7 +74,7 @@ function couldntCheck(meta: CodeJsonCheckMeta, message: string): CheckInput {
   return { ...baseCheck(meta), status: "couldnt_check", message, fix: null };
 }
 
-function tierCheck(data: Data, tier: number): CheckInput {
+function tierCheck(data: Data, tier: Tier): CheckInput {
   const meta = CODEJSON_CHECKS.tier;
   const listed = data.maturityModelTier;
   if (listed === tier) {
@@ -89,7 +89,9 @@ function tierCheck(data: Data, tier: number): CheckInput {
     `Make code.json's tier match the tier being reviewed.`,
     [
       `If the project is Tier ${tier}, set \`maturityModelTier\` to ${tier} in code.json.`,
-      `If it's really Tier ${listed}, review it against the Tier ${listed} checklist instead.`,
+      listed === 0
+        ? "Tier 0 is for repos that stay private, so it has no outbound checklist."
+        : `If it's really Tier ${listed}, rerun outbounder with \`--tier ${listed}\` instead.`,
     ],
   );
 }

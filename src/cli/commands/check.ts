@@ -36,34 +36,38 @@ import { activeRules, evaluateHygiene } from "../../hygiene/evaluate.ts";
 import { planRemediation } from "../../remediation/plan.ts";
 import type { WrittenOutputs } from "../../render/report-writer.ts";
 import { writeOutputs } from "../../render/report-writer.ts";
+import { hasSection } from "../../render/checklist.ts";
 import { renderTerminal } from "../../render/terminal.ts";
-import type { TierRules } from "../../rules/load.ts";
-import { loadTierRules } from "../../rules/load.ts";
+import type { Tier, TierRules } from "../../rules/load.ts";
+import { loadTierRules, TIERS } from "../../rules/load.ts";
 import { withRunDir } from "../../run/tempdir.ts";
 import { findGitleaks } from "../../tools/gitleaks.ts";
 
-const SUPPORTED_TIER = 1;
-
 export type TierResult =
-  { ok: true; tier: number } | { ok: false; message: string };
+  { ok: true; tier: Tier } | { ok: false; message: string };
+
+const SUPPORTED = "This version supports Tiers 1–4.";
+
+function isTier(n: number): n is Tier {
+  return (TIERS as readonly number[]).includes(n);
+}
 
 /** Validates the raw `--tier` value. */
 export function parseTier(raw: string | undefined): TierResult {
-  const supported = `This version supports Tier ${SUPPORTED_TIER}.`;
   if (raw === undefined) {
-    return { ok: false, message: `Add --tier. ${supported}` };
+    return { ok: false, message: `Add --tier. ${SUPPORTED}` };
   }
   if (!/^[0-9]+$/.test(raw)) {
     return {
       ok: false,
-      message: `--tier must be a whole number, like --tier ${SUPPORTED_TIER}. ${supported}`,
+      message: `--tier must be a whole number, like --tier 1. ${SUPPORTED}`,
     };
   }
   const tier = Number(raw);
-  if (tier !== SUPPORTED_TIER) {
+  if (!isTier(tier)) {
     return {
       ok: false,
-      message: `Tier ${tier} isn't supported yet. ${supported}`,
+      message: `There's no outbound checklist for Tier ${tier}. ${SUPPORTED}`,
     };
   }
   return { ok: true, tier };
@@ -135,7 +139,7 @@ function dependencyVersion(name: string): string {
 /** Runs the pipeline in BUILD_PLAN §3.3 with the modules built so far. */
 async function runCheck(
   path: string,
-  tier: number,
+  tier: Tier,
   options: {
     allowPartial: boolean;
     version: string;
@@ -143,7 +147,7 @@ async function runCheck(
   },
   deps: CheckDeps,
 ): Promise<{ report: Report; rules: TierRules }> {
-  const rules = loadTierRules(1);
+  const rules = loadTierRules(tier);
   return withRunDir(async (runDir) => {
     const repo = await acquire(path, runDir, {
       allowPartial: options.allowPartial,
@@ -252,8 +256,10 @@ async function runCheck(
         ),
       }),
       decisions: applied.decisions,
+      // From the template, so a section a tier doesn't have isn't listed.
       notCovered: CHECKLIST_SECTION_IDS.filter(
-        (id) => !COVERED_SECTIONS.includes(id),
+        (id) =>
+          !COVERED_SECTIONS.includes(id) && hasSection(rules.checklist, id),
       ),
     });
     return { report, rules };
@@ -278,10 +284,7 @@ export function registerCheckCommand(
     .command("check")
     .description("Check a repository against the outbound checklist.")
     .argument("<target>", "the folder of a local clone of the repo")
-    .option(
-      "--tier <n>",
-      `the checklist tier to review against (this version supports ${SUPPORTED_TIER})`,
-    )
+    .option("--tier <n>", "the checklist tier to review against, from 1 to 4")
     .option(
       "--out <dir>",
       "the folder for checklist.md and report.json",

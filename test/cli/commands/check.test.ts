@@ -6,7 +6,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { parseTier } from "../../../src/cli/commands/check.ts";
 import { main } from "../../../src/cli/main.ts";
 import type { Report } from "../../../src/core/types.ts";
+import { SECTION_IDS } from "../../../src/core/types.ts";
 import type { GitHubClient } from "../../../src/github/client.ts";
+import { loadTierRules, TIERS } from "../../../src/rules/load.ts";
 import type { FixtureRepo } from "../../helpers/fixture-repo.ts";
 import { createFixtureRepo } from "../../helpers/fixture-repo.ts";
 import { fakeGitHub } from "../../helpers/fake-github.ts";
@@ -19,6 +21,7 @@ import {
 import {
   createGoodFixture,
   GOOD_GITHUB,
+  goodFixtureFiles,
   validCodeJson,
 } from "../../helpers/good-fixture.ts";
 import {
@@ -27,26 +30,23 @@ import {
 } from "../../helpers/spec-example.ts";
 
 describe("parseTier", () => {
-  it("accepts tier 1", () => {
-    expect(parseTier("1")).toEqual({ ok: true, tier: 1 });
+  it.each([1, 2, 3, 4])("accepts tier %i", (tier) => {
+    expect(parseTier(String(tier))).toEqual({ ok: true, tier });
   });
 
   it("asks for --tier when it's missing", () => {
     expect(parseTier(undefined)).toEqual({
       ok: false,
-      message: "Add --tier. This version supports Tier 1.",
+      message: "Add --tier. This version supports Tiers 1–4.",
     });
   });
 
-  it.each(["0", "2", "3", "4"])(
-    "rejects tier %s as not supported yet",
-    (raw) => {
-      expect(parseTier(raw)).toEqual({
-        ok: false,
-        message: `Tier ${raw} isn't supported yet. This version supports Tier 1.`,
-      });
-    },
-  );
+  it.each(["0", "5"])("rejects tier %s", (raw) => {
+    expect(parseTier(raw)).toEqual({
+      ok: false,
+      message: `There's no outbound checklist for Tier ${raw}. This version supports Tiers 1–4.`,
+    });
+  });
 
   it.each(["", "one", "1.0", "-1", " 1"])(
     "rejects %j as not a whole number",
@@ -54,7 +54,7 @@ describe("parseTier", () => {
       const result = parseTier(raw);
       expect(result.ok).toBe(false);
       expect(result.ok === false && result.message).toBe(
-        "--tier must be a whole number, like --tier 1. This version supports Tier 1.",
+        "--tier must be a whole number, like --tier 1. This version supports Tiers 1–4.",
       );
     },
   );
@@ -169,25 +169,76 @@ describe("outbounder check", () => {
     },
   );
 
-  itWithGitleaks("reports the good fixture as clear and exits 0", async () => {
-    const repo = await fixture(createGoodFixture);
-    const out = await tempOut();
-    const result = await runWith(
-      GOOD_GITHUB,
-      "check",
-      repo.path,
-      "--tier",
-      "1",
-      "--out",
-      out,
-    );
-    expect(result.out).toContain("Clear: every blocking check passes.");
-    expect(result.code).toBe(0);
-    const report = JSON.parse(
-      await readFile(join(out, "report.json"), "utf8"),
-    ) as Report;
-    expect(report.summary).toMatchObject({ result: "clear", fail: 0 });
+  describe.each(TIERS)("the Tier %i good fixture", (tier) => {
+    itWithGitleaks("is clear and exits 0", async () => {
+      const repo = await fixture(() => createGoodFixture(tier));
+      const out = await tempOut();
+      const result = await runWith(
+        GOOD_GITHUB,
+        "check",
+        repo.path,
+        "--tier",
+        String(tier),
+        "--out",
+        out,
+      );
+      expect(result.out).toContain("Clear: every blocking check passes.");
+      expect(result.code).toBe(0);
+      const report = JSON.parse(
+        await readFile(join(out, "report.json"), "utf8"),
+      ) as Report;
+      expect(report.summary).toMatchObject({ result: "clear", fail: 0 });
+      expect(report.subject.tier).toBe(tier);
+      expect(report.notCovered.includes("openssf-scorecard")).toBe(tier === 4);
+
+      const checklist = await readFile(join(out, "checklist.md"), "utf8");
+      expect(checklist).toContain(`\n## Tier ${tier}:`);
+      for (const id of ["summary", "review-content", ...SECTION_IDS]) {
+        expect(checklist).toContain(`<!-- outbounder:begin ${id} -->`);
+      }
+      // The Scorecard section is left exactly as the template has it.
+      const { checklist: template } = loadTierRules(tier);
+      const scorecard = /### Review OpenSSF Scorecard\n[\s\S]*?\n(?=### )/.exec(
+        template,
+      );
+      expect(scorecard !== null).toBe(tier === 4);
+      if (scorecard !== null) expect(checklist).toContain(scorecard[0]);
+    });
   });
+
+  itWithGitleaks(
+    "blocks a Tier 2 repo without CODE_OF_CONDUCT.md",
+    async () => {
+      const files = goodFixtureFiles(2);
+      delete files["CODE_OF_CONDUCT.md"];
+      const repo = await fixture(() =>
+        createFixtureRepo({
+          commits: [{ id: "a", message: "Add the project files", files }],
+          branches: { main: "a" },
+          checkout: { branch: "main" },
+        }),
+      );
+      const out = await tempOut();
+      const result = await runWith(
+        GOOD_GITHUB,
+        "check",
+        repo.path,
+        "--tier",
+        "2",
+        "--out",
+        out,
+      );
+      expect(result.code).toBe(1);
+      const report = JSON.parse(
+        await readFile(join(out, "report.json"), "utf8"),
+      ) as Report;
+      expect(
+        report.checks.find(
+          (c) => c.id === "hygiene.code-of-conduct-file-exists",
+        ),
+      ).toMatchObject({ level: "blocking", status: "fail" });
+    },
+  );
 
   it("writes identical bytes on two runs", async () => {
     const repo = await fixture(createMessyFixture);

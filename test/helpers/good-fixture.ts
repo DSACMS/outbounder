@@ -1,5 +1,6 @@
 import type { GitHubClient } from "../../src/github/client.ts";
 import { activeRules } from "../../src/hygiene/evaluate.ts";
+import type { Tier } from "../../src/rules/load.ts";
 import { loadTierRules } from "../../src/rules/load.ts";
 import type { FixtureRepo } from "./fixture-repo.ts";
 import { fakeGitHub } from "./fake-github.ts";
@@ -14,7 +15,7 @@ export const GOOD_GITHUB: GitHubClient = fakeGitHub({
 });
 
 /** A code.json that passes the CMS schema, with every required field filled in. */
-export function validCodeJson(): Record<string, unknown> {
+export function validCodeJson(tier: Tier = 1): Record<string, unknown> {
   return {
     name: "good-example",
     description: "A fully compliant example project.",
@@ -53,7 +54,7 @@ export function validCodeJson(): Record<string, unknown> {
     projects: ["example"],
     subsetInHealthcare: ["operational"],
     userType: ["government"],
-    maturityModelTier: 1,
+    maturityModelTier: tier,
   };
 }
 
@@ -74,14 +75,13 @@ function filledIn(template: string, fallbackHeading: string | null): string {
 }
 
 /**
- * The files of a fully compliant Tier 1 repo, built from the rules' own
- * templates so it keeps up when the rules change. Later chunks add to it so
- * it always stays clear.
+ * The files of a repo that's fully compliant for the tier, built from that
+ * tier's own rule templates so it keeps up when the rules change.
  */
-export function goodFixtureFiles(): Record<string, string> {
+export function goodFixtureFiles(tier: Tier = 1): Record<string, string> {
   const files: Record<string, string> = {};
   // Existence templates (the file's title) come first, so sections follow them.
-  const rules = activeRules(loadTierRules(1).rules).sort(
+  const rules = activeRules(loadTierRules(tier).rules).sort(
     (a, b) =>
       Number(a.rule.type === "file-contents") -
       Number(b.rule.type === "file-contents"),
@@ -97,16 +97,20 @@ export function goodFixtureFiles(): Record<string, string> {
   // A recognizable license text (still matching the LICENSE rule), a
   // code.json that agrees with the repo, and code in the language it lists.
   files.LICENSE = `Creative Commons Legal Code\n\nCC0 1.0 Universal\n\n${files.LICENSE}`;
-  files["code.json"] = `${JSON.stringify(validCodeJson(), null, 2)}\n`;
+  files["code.json"] = `${JSON.stringify(validCodeJson(tier), null, 2)}\n`;
   files["src/index.ts"] = 'export const greeting: string = "hello";\n';
   return files;
 }
 
 /** The good fixture repo. Check it with GOOD_GITHUB as the GitHub client. */
-export async function createGoodFixture(): Promise<FixtureRepo> {
+export async function createGoodFixture(tier: Tier = 1): Promise<FixtureRepo> {
   const fixture = await createFixtureRepo({
     commits: [
-      { id: "a", message: "Add the project files", files: goodFixtureFiles() },
+      {
+        id: "a",
+        message: "Add the project files",
+        files: goodFixtureFiles(tier),
+      },
     ],
     branches: { main: "a" },
     checkout: { branch: "main" },

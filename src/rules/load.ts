@@ -42,6 +42,10 @@ const sourceSchema = z.object({ sha: z.string().regex(/^[0-9a-f]{40}$/) });
 
 export type Ruleset = z.infer<typeof rulesetSchema>;
 
+/** The tiers with an outbound checklist. Tier 0 repos stay private. */
+export const TIERS = [1, 2, 3, 4] as const;
+export type Tier = (typeof TIERS)[number];
+
 export interface TierRules {
   rules: Ruleset["rules"];
   /** The official checklist template, byte for byte. */
@@ -68,7 +72,7 @@ function parseRulesFile<T>(path: string, schema: z.ZodType<T>): T {
   return result.data;
 }
 
-export function loadTierRules(tier: 1): TierRules {
+export function loadTierRules(tier: Tier): TierRules {
   const { rules } = parseRulesFile(`tier${tier}/repolinter.json`, rulesetSchema);
   const { sha } = parseRulesFile("SOURCE.json", sourceSchema);
   return {

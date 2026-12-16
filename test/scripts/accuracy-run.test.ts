@@ -8,12 +8,12 @@ import { createFixtureRepo } from "../helpers/fixture-repo.ts";
 import { goodFixtureFiles, GOOD_GITHUB } from "../helpers/good-fixture.ts";
 
 describe("parseList", () => {
-  it("reads targets and commits, skipping blank lines and comments", () => {
+  it("reads targets, commits and tiers, skipping blank lines and comments", () => {
     const text =
-      "# past outbounds\n\n/repos/example@1a2b3c4\n/home/me/repo@v@abcdef1234567\n";
+      "# past outbounds\n\n/repos/example@1a2b3c4\n/home/me/my repo@v@abcdef1234567 3\n";
     expect(parseList(text)).toEqual([
-      { target: "/repos/example", commit: "1a2b3c4" },
-      { target: "/home/me/repo@v", commit: "abcdef1234567" },
+      { target: "/repos/example", commit: "1a2b3c4", tier: 1 },
+      { target: "/home/me/my repo@v", commit: "abcdef1234567", tier: 3 },
     ]);
   });
 
@@ -21,8 +21,9 @@ describe("parseList", () => {
     ["no commit", "/repos/example"],
     ["no target", "@1a2b3c4"],
     ["a branch name instead of a SHA", "/repos/example@main"],
+    ["a tier with no checklist", "/repos/example@1a2b3c4 5"],
   ])("rejects a line with %s", (_name, line) => {
-    expect(() => parseList(`# list\n${line}\n`)).toThrow(/^Line 2 /);
+    expect(() => parseList(`# list\n${line}\n`)).toThrow(/^Line 2/);
   });
 });
 
@@ -59,9 +60,10 @@ describe("accuracyRun", () => {
     const log: string[] = [];
     const csv = await accuracyRun(
       [
-        { target: fixture.path, commit: fixture.shas.old ?? "" },
-        { target: fixture.path, commit: fixture.shas.new ?? "" },
-        { target: fixture.path, commit: "0123456789abcdef" },
+        { target: fixture.path, commit: fixture.shas.old ?? "", tier: 1 },
+        { target: fixture.path, commit: fixture.shas.new ?? "", tier: 1 },
+        { target: fixture.path, commit: fixture.shas.new ?? "", tier: 2 },
+        { target: fixture.path, commit: "0123456789abcdef", tier: 1 },
       ],
       outDir,
       (line) => log.push(line),
@@ -72,16 +74,31 @@ describe("accuracyRun", () => {
       .split("\n")
       .map((line) => line.split(","));
     const column = (id: string) => rows.map((row) => row[header.indexOf(id)]);
-    expect(header.slice(0, 3)).toEqual(["repo", "commit", "result"]);
-    expect(column("codejson.valid")).toEqual(["fail", "pass", ""]);
+    expect(header.slice(0, 4)).toEqual(["repo", "commit", "tier", "result"]);
+    expect(column("tier")).toEqual(["1", "1", "2", "1"]);
+    expect(column("codejson.valid")).toEqual(["fail", "pass", "pass", ""]);
     // The mirror kept the source's GitHub origin.
     expect(column("codejson.repository-url")).toEqual([
       "couldnt_check",
       "pass",
+      "pass",
       "",
     ]);
-    expect(column("result")[2]).toBe("couldnt_run");
-    expect(log[2]).toContain("has no commit 0123456789abcdef.");
+    // The same repo, reviewed as Tier 2, gets Tier 2's rules.
+    expect(column("codejson.tier")).toEqual([
+      "couldnt_check",
+      "pass",
+      "fail",
+      "",
+    ]);
+    expect(column("hygiene.code-of-conduct-file-exists")).toEqual([
+      "",
+      "",
+      "fail",
+      "",
+    ]);
+    expect(column("result")[3]).toBe("couldnt_run");
+    expect(log[3]).toContain("has no commit 0123456789abcdef.");
     // The source repo still has the commit it had checked out.
     expect(
       await fixture.git.run(["rev-parse", "HEAD"], { cwd: fixture.path }),

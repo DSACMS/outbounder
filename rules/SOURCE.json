@@ -1,10 +1,16 @@
 {
   "repo": "DSACMS/repo-scaffolder",
-  "ref": "main",
+  "ref": "172e445ce022d98d06b457ca03a0a5cb8e4b1dad",
   "sha": "172e445ce022d98d06b457ca03a0a5cb8e4b1dad",
   "files": {
     "tier1/repolinter.json": "d9728608a7b1295ec85e7e8585ff25eec332cf2db55e384c4e416fbdf291346d",
     "tier1/checklist.md": "2db11127ebd16a19074f23bfb7c3317e81168925860801292a927ee9a6e45c79",
-    "cms-gitleaks.toml": "c8ddb82f6aa6c24c10aec39f0bbd7e2ff1f2a5eeff5ba02de4223c44af058114"
+    "cms-gitleaks.toml": "c8ddb82f6aa6c24c10aec39f0bbd7e2ff1f2a5eeff5ba02de4223c44af058114",
+    "tier2/repolinter.json": "8e92990e165d0638744042908ad6774cf3eb823ee6a938a2736e86f57ac83203",
+    "tier2/checklist.md": "144144230f7cdf1dfd94bace288d8857085870b4aa17d6f509bca17368528c77",
+    "tier3/repolinter.json": "4886dbfa1010fecf1d74fa250ebbec6067894e260eedb05ecf40fac8c80c5e91",
+    "tier3/checklist.md": "7741754365082c9318a9c6f62a415141c0284f48ca37c71e54641638288fa60e",
+    "tier4/repolinter.json": "d85d9bca9a41749d84a2abad01be469224b0263344059dcc6665f52a359a64fb",
+    "tier4/checklist.md": "7b125f5a2201d0f30e1256bd7ab23a3f64f94f5e55343690cee69dbc03b610e0"
   }
 }

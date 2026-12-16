@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   extendsPath,
   resolveRuleset,
+  vendoredFiles,
   type FetchFile,
 } from "../../scripts/sync-rules.ts";
 
@@ -78,6 +79,72 @@ describe("resolveRuleset", () => {
       "tier1/{{cookiecutter.project_slug}}/repolinter.json",
       "tier0/{{cookiecutter.project_slug}}/repolinter.json",
     ]);
+  });
+});
+
+const SLUG = "{{cookiecutter.project_slug}}";
+const extendsTier = (tier: number) =>
+  `https://raw.githubusercontent.com/DSACMS/repo-scaffolder/main/tier${tier}/%7B%7Bcookiecutter.project_slug%7D%7D/repolinter.json`;
+const GITLEAKS = '# CMS rules\n[[rules]]\nid = "cms-example"\n';
+
+/** An upstream commit where each tier extends the one below it. */
+function upstream(gitleaks: Record<number, string> = {}): FetchFile {
+  const tiers: Record<string, unknown> = {
+    0: parent,
+    1: { ...child, extends: extendsTier(0) },
+    2: { extends: extendsTier(1), rules: {} },
+    3: { extends: extendsTier(2), rules: {} },
+    // Sets only the level of a rule defined two tiers up.
+    4: {
+      extends: extendsTier(3),
+      rules: { "community-file-exists": { level: "warning" } },
+    },
+  };
+  return (path) => {
+    const [dir = "", ...rest] = path.split("/");
+    const tier = Number(dir.slice("tier".length));
+    const file = rest.join("/");
+    if (file === `${SLUG}/repolinter.json`) {
+      return Promise.resolve(Buffer.from(JSON.stringify(tiers[tier])));
+    }
+    if (file === "checklist.md") {
+      return Promise.resolve(Buffer.from(`## Tier ${tier}: Example\n`));
+    }
+    if (file === `${SLUG}/.github/.gitleaks.toml`) {
+      return Promise.resolve(Buffer.from(gitleaks[tier] ?? GITLEAKS));
+    }
+    throw new Error(`unexpected fetch: ${path}`);
+  };
+}
+
+describe("vendoredFiles", () => {
+  it("writes each tier's resolved rules and checklist, and Tier 1's gitleaks file", async () => {
+    const files = await vendoredFiles(
+      upstream({ 3: GITLEAKS.replace("CMS rules", "CMS rules, tier 3") }),
+    );
+    expect(Object.keys(files).sort()).toEqual([
+      "cms-gitleaks.toml",
+      ...[1, 2, 3, 4].flatMap((t) => [
+        `tier${t}/checklist.md`,
+        `tier${t}/repolinter.json`,
+      ]),
+    ]);
+    expect(String(files["cms-gitleaks.toml"])).toBe(GITLEAKS);
+    const tier4 = JSON.parse(String(files["tier4/repolinter.json"])) as {
+      rules: Record<string, unknown>;
+    };
+    expect(tier4).not.toHaveProperty("extends");
+    // The grandchild's level, with the rule body from Tier 1.
+    expect(tier4.rules["community-file-exists"]).toEqual({
+      level: "warning",
+      rule: existence("COMMUNITY.md"),
+    });
+  });
+
+  it("fails when a tier's gitleaks rules differ from Tier 1's", async () => {
+    await expect(
+      vendoredFiles(upstream({ 2: `${GITLEAKS}regex = "other"\n` })),
+    ).rejects.toThrow("Tier 2's .gitleaks.toml has different rules");
   });
 });
 

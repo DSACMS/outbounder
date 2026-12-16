@@ -789,6 +789,7 @@
           "hygiene",
           "metadata",
           "repository-details",
+          "openssf-scorecard",
           "additional-notes",
           "sign-off",
           "flipping-the-switch",

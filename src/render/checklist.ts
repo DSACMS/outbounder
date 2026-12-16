@@ -17,7 +17,7 @@ import type { Ruleset } from "../rules/load.ts";
 import { PINNED_GITLEAKS_VERSION } from "../tools/gitleaks.ts";
 import { hasMarkers, replaceBlocks, wrapBlock } from "./markers.ts";
 
-/** Checklist headings, as written in the Tier 1 template. */
+/** Checklist headings, as written in the tier templates. */
 const SECTION_HEADINGS: Record<ChecklistSectionId, string> = {
   prerequisites: "Prerequisites",
   benefits: "State the Benefits of Open Sourcing the Project",
@@ -30,6 +30,7 @@ const SECTION_HEADINGS: Record<ChecklistSectionId, string> = {
   hygiene: "Review Repository Hygiene",
   metadata: "Review Project Metadata",
   "repository-details": "Review Repository Details",
+  "openssf-scorecard": "Review OpenSSF Scorecard",
   "additional-notes": "Additional Notes & Questions",
   "sign-off":
     "Sign off on risk acceptance of open-sourcing the software product",
@@ -63,6 +64,11 @@ interface Layout {
   results: Map<SectionId, number>;
   /** The Tracking checkbox line, when `tracking` is covered. */
   tracking: number | null;
+}
+
+/** Whether the template has this section's `###` heading. */
+export function hasSection(template: string, id: ChecklistSectionId): boolean {
+  return template.split("\n").includes(`### ${SECTION_HEADINGS[id]}`);
 }
 
 function findLine(

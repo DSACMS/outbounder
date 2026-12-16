@@ -5,6 +5,7 @@ import {
   loadTierRules,
   RULES_DIR,
   rulesetSchema,
+  TIERS,
 } from "../../src/rules/load.ts";
 
 const contents = {
@@ -41,20 +42,23 @@ describe("rulesetSchema", () => {
   });
 });
 
-describe("loadTierRules(1)", () => {
-  const tier1 = loadTierRules(1);
-
-  it.each([
-    ["readme-contains-core-team", "error"],
-    ["readme-contains-project-vision", "off"],
-    ["security-file-exists", "error"],
-  ])("has %s at level %s", (id, level) => {
-    expect(tier1.rules[id]?.level).toBe(level);
+describe("loadTierRules", () => {
+  it.each(TIERS)("loads Tier %i with its own checklist", (tier) => {
+    const { checklist, rulesVersion } = loadTierRules(tier);
+    expect(checklist).toContain(`## Tier ${tier}:`);
+    expect(rulesVersion).toMatch(/^repo-scaffolder@[0-9a-f]{12}$/);
   });
 
-  it("includes the checklist template and the rules version", () => {
-    expect(tier1.checklist).toContain("## Tier 1: One-Time Release");
-    expect(tier1.rulesVersion).toMatch(/^repo-scaffolder@[0-9a-f]{12}$/);
+  it.each([
+    [1, "readme-contains-core-team", "error"],
+    [1, "readme-contains-project-vision", "off"],
+    [1, "security-file-exists", "error"],
+    [2, "code-of-conduct-file-exists", "error"],
+    [3, "governance-file-exists", "warning"],
+    [4, "governance-file-exists", "error"],
+    [4, "readme-contains-agency-mission", "off"],
+  ] as const)("Tier %i has %s at level %s", (tier, id, level) => {
+    expect(loadTierRules(tier).rules[id]?.level).toBe(level);
   });
 
   it("matches the hashes in rules/SOURCE.json (rerun `npm run sync-rules` instead of editing rules/)", () => {

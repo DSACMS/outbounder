@@ -13,7 +13,7 @@ outbounder fills in the parts of this checklist between its markers and replaces
 - **Tier:** 1
 - **Checks:** 10 pass, 41 fail, 1 need a person, 9 couldn't check
 - **Versions:** outbounder 0.1.0, rules repo-scaffolder@172e445ce022, gitleaks 8.30.1, codejson-core 0.3.0, linguist-js 3.0.4, tldts 7.6.6, rude-word list 1
-- **Fingerprint:** `sha256:a545e282cc034619502763ba370bbacc456250c9f992dfd88644282f8e35be96`
+- **Fingerprint:** `sha256:8d97b9921e66ebd87fb76035e1deac1449dc1ca345a7aa7cea44ffc8cee72d17`
 
 **Blocking items**
 
@@ -105,7 +105,7 @@ Does your repository align with the requirements of a Tier 1 project? To verify:
 This review is for Tier 1, but code.json says Tier 2.
 
 1. If the project is Tier 1, set `maturityModelTier` to 1 in code.json.
-2. If it's really Tier 2, review it against the Tier 2 checklist instead.
+2. If it's really Tier 2, rerun outbounder with `--tier 2` instead.
 
 <!-- outbounder:end prerequisites -->
 
@@ -1056,7 +1056,7 @@ code.json's `repositoryURL` is https://github.com/DSACMS/some-other-repo, but th
 This review is for Tier 1, but code.json says Tier 2.
 
 1. If the project is Tier 1, set `maturityModelTier` to 1 in code.json.
-2. If it's really Tier 2, review it against the Tier 2 checklist instead.
+2. If it's really Tier 2, rerun outbounder with `--tier 2` instead.
 
 ❌ **code.json's usage type isn't an exemption**: Fail (`codejson.usage-type`)
 

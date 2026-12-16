@@ -39,14 +39,14 @@ describe("outbounder CLI", () => {
   it("exits 2 and asks for --tier when it's missing", async () => {
     const result = await run("check", ".");
     expect(result.code).toBe(2);
-    expect(result.err).toBe("Add --tier. This version supports Tier 1.\n");
+    expect(result.err).toBe("Add --tier. This version supports Tiers 1–4.\n");
   });
 
-  it("exits 2 for a tier that isn't supported", async () => {
-    const result = await run("check", ".", "--tier", "2");
+  it.each(["0", "5"])("exits 2 for tier %s", async (tier) => {
+    const result = await run("check", ".", "--tier", tier);
     expect(result.code).toBe(2);
     expect(result.err).toBe(
-      "Tier 2 isn't supported yet. This version supports Tier 1.\n",
+      `There's no outbound checklist for Tier ${tier}. This version supports Tiers 1–4.\n`,
     );
   });
 

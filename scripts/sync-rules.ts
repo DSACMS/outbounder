@@ -6,7 +6,7 @@ import { parseArgs } from "node:util";
 import { z } from "zod";
 import { sha256Hex } from "../src/core/canonical.ts";
 import { findGitHubToken } from "../src/github/token.ts";
-import { RULES_DIR, rulesetSchema } from "../src/rules/load.ts";
+import { RULES_DIR, rulesetSchema, TIERS } from "../src/rules/load.ts";
 
 const REPO = "DSACMS/repo-scaffolder";
 const SLUG = "{{cookiecutter.project_slug}}";
@@ -70,6 +70,53 @@ export async function resolveRuleset(
   };
 }
 
+/** A gitleaks config without its comment lines, to compare rules only. */
+function gitleaksRules(file: string | Buffer): string {
+  return file
+    .toString()
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("#"))
+    .join("\n");
+}
+
+/**
+ * Builds every file vendored in rules/ (path → contents) from one commit's
+ * files. Each tier's ruleset is fully resolved, so it has no `extends`.
+ */
+export async function vendoredFiles(
+  fetchFile: FetchFile,
+): Promise<Record<string, string | Buffer>> {
+  const outputs: Record<string, string | Buffer> = {};
+  for (const tier of TIERS) {
+    const ruleset = await resolveRuleset(
+      `tier${tier}/${SLUG}/repolinter.json`,
+      fetchFile,
+    );
+    // Fail here, not at run time, if upstream uses something we don't support.
+    rulesetSchema.parse(ruleset);
+    outputs[`tier${tier}/repolinter.json`] =
+      `${JSON.stringify(ruleset, null, 2)}\n`;
+    outputs[`tier${tier}/checklist.md`] = await fetchFile(
+      `tier${tier}/checklist.md`,
+    );
+    // The tool ships one CMS rules file for every tier, so a tier with other
+    // rules would be silently ignored.
+    const gitleaks = await fetchFile(
+      `tier${tier}/${SLUG}/.github/.gitleaks.toml`,
+    );
+    // Tier 1's copy is the one shipped.
+    outputs["cms-gitleaks.toml"] ??= gitleaks;
+    if (
+      gitleaksRules(gitleaks) !== gitleaksRules(outputs["cms-gitleaks.toml"])
+    ) {
+      throw new Error(
+        `Tier ${tier}'s .gitleaks.toml has different rules from Tier 1's. outbounder ships one CMS rules file for every tier, so they need to match.`,
+      );
+    }
+  }
+  return outputs;
+}
+
 async function github(
   path: string,
   accept: string,
@@ -108,24 +155,10 @@ async function syncRules(ref: string): Promise<void> {
       token,
     );
 
-  const ruleset = await resolveRuleset(
-    `tier1/${SLUG}/repolinter.json`,
-    fetchFile,
-  );
-  // Fail here, not at run time, if upstream uses something we don't support.
-  rulesetSchema.parse(ruleset);
-
-  const outputs: Record<string, string | Buffer> = {
-    "tier1/repolinter.json": `${JSON.stringify(ruleset, null, 2)}\n`,
-    "tier1/checklist.md": await fetchFile("tier1/checklist.md"),
-    "cms-gitleaks.toml": await fetchFile(
-      `tier1/${SLUG}/.github/.gitleaks.toml`,
-    ),
-  };
-
-  mkdirSync(new URL("tier1/", RULES_DIR), { recursive: true });
+  const outputs = await vendoredFiles(fetchFile);
   const files: Record<string, string> = {};
   for (const [path, data] of Object.entries(outputs)) {
+    mkdirSync(new URL(".", new URL(path, RULES_DIR)), { recursive: true });
     writeFileSync(new URL(path, RULES_DIR), data);
     files[path] = sha256Hex(data);
   }

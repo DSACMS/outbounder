@@ -7,34 +7,42 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import type { CheckDeps } from "../src/cli/commands/check.ts";
+import { parseTier } from "../src/cli/commands/check.ts";
 import { main } from "../src/cli/main.ts";
 import type { Report } from "../src/core/types.ts";
 import { createGit, exit1AsNull } from "../src/git/exec.ts";
 import { parseTarget } from "../src/git/target.ts";
+import type { Tier } from "../src/rules/load.ts";
 import type { RunDir } from "../src/run/tempdir.ts";
 import { withRunDir } from "../src/run/tempdir.ts";
 
 export interface AccuracyEntry {
   target: string;
   commit: string;
+  tier: Tier;
 }
 
-/** Parses `<path>@<commit>` lines. Blank lines and `#` comments are skipped. */
+/**
+ * Parses `<path>@<commit> [tier]` lines; the tier is 1 when it's left out.
+ * Blank lines and `#` comments are skipped.
+ */
 export function parseList(text: string): AccuracyEntry[] {
   const entries: AccuracyEntry[] = [];
   for (const [i, raw] of text.split("\n").entries()) {
     const line = raw.trim();
     if (line === "" || line.startsWith("#")) continue;
-    // A local path may contain "@", so the commit is after the last one.
-    const at = line.lastIndexOf("@");
-    const target = line.slice(0, at);
-    const commit = line.slice(at + 1);
-    if (at <= 0 || !/^[0-9a-f]{7,40}$/i.test(commit)) {
+    // A local path may contain "@" and spaces, so the commit is after the
+    // last "@", and the tier after the commit.
+    const match = /^(.+)@([0-9a-f]{7,40})(?:\s+(\S+))?$/i.exec(line);
+    if (match === null) {
       throw new Error(
-        `Line ${i + 1} should look like <path>@<commit>, with the commit as a SHA: ${line}`,
+        `Line ${i + 1} should look like <path>@<commit> [tier], with the commit as a SHA: ${line}`,
       );
     }
-    entries.push({ target, commit });
+    const [, target = "", commit = "", rawTier = "1"] = match;
+    const tier = parseTier(rawTier);
+    if (!tier.ok) throw new Error(`Line ${i + 1}: ${tier.message}`);
+    entries.push({ target, commit, tier: tier.tier });
   }
   return entries;
 }
@@ -81,8 +89,8 @@ function csvField(value: string): string {
 
 /**
  * Checks each entry into its own folder under `outDir` and returns the CSV:
- * the repo, the commit, the result and each check's status. A repo that
- * couldn't be checked gets the result `couldnt_run` and no statuses.
+ * the repo, the commit, the tier, the result and each check's status. A repo
+ * that couldn't be checked gets the result `couldnt_run` and no statuses.
  */
 export async function accuracyRun(
   entries: readonly AccuracyEntry[],
@@ -110,7 +118,7 @@ export async function accuracyRun(
             "check",
             await pinnedMirror(entry, runDir),
             "--tier",
-            "1",
+            String(entry.tier),
             "--out",
             out,
           ],
@@ -135,12 +143,13 @@ export async function accuracyRun(
   const checkIds = [
     ...new Set(rows.flatMap((r) => r.report?.checks.map((c) => c.id) ?? [])),
   ];
-  const lines = [["repo", "commit", "result", ...checkIds]];
+  const lines = [["repo", "commit", "tier", "result", ...checkIds]];
   for (const { entry, report } of rows) {
     const statuses = new Map(report?.checks.map((c) => [c.id, c.status]));
     lines.push([
       entry.target,
       entry.commit,
+      String(entry.tier),
       report?.summary.result ?? "couldnt_run",
       ...checkIds.map((id) => statuses.get(id) ?? ""),
     ]);

@@ -36,12 +36,12 @@ cd example-repo
 git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'
 ```
 
-Put one outbound per line, as `<path>@<commit>`. Lines starting with `#` are skipped.
+Put one outbound per line, as `<path>@<commit>`, followed by the tier it was reviewed at when that isn't Tier 1. Lines starting with `#` are skipped.
 
 ```
 # Past outbounds, checked at the commit the manual review looked at
 /path/to/example-repo@1a2b3c4d5e6f
-/path/to/another-repo@9f8e7d6c5b4a
+/path/to/another-repo@9f8e7d6c5b4a 3
 ```
 
 ### 3. Run outbounder on each one
@@ -52,7 +52,7 @@ From a clone of this repo, after `npm ci`:
 node scripts/accuracy-run.ts outbounds.txt --out ./accuracy-review
 ```
 
-For each line, the script makes a temporary mirror with that commit checked out, runs `outbounder check --tier 1` on it into its own folder, and prints the result. Your copies are never changed. When it's done, it writes `accuracy.csv` with one row per outbound: the repo, the commit, the result, and the status of every check. A repo that couldn't be checked shows `couldnt_run`, and the reason is printed.
+For each line, the script makes a temporary mirror with that commit checked out, runs `outbounder check` on it at that line's tier into its own folder, and prints the result. Your copies are never changed. When it's done, it writes `accuracy.csv` with one row per outbound: the repo, the commit, the tier, the result, and the status of every check. A repo that couldn't be checked shows `couldnt_run`, and the reason is printed.
 
 The output holds the findings of real repos, which can include internal hostnames and the locations of real secrets. Keep it somewhere private, and never commit it to this repo.
 

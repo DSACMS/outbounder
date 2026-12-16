@@ -1082,7 +1082,7 @@
         "snippet": null,
         "steps": [
           "If the project is Tier 1, set `maturityModelTier` to 1 in code.json.",
-          "If it's really Tier 2, review it against the Tier 2 checklist instead."
+          "If it's really Tier 2, rerun outbounder with `--tier 2` instead."
         ],
         "summary": "Make code.json's tier match the tier being reviewed."
       },
@@ -1170,7 +1170,7 @@
       "sensitiveContent": false
     }
   ],
-  "fingerprint": "sha256:a545e282cc034619502763ba370bbacc456250c9f992dfd88644282f8e35be96",
+  "fingerprint": "sha256:8d97b9921e66ebd87fb76035e1deac1449dc1ca345a7aa7cea44ffc8cee72d17",
   "hosts": {
     "flagged": [],
     "ignored": 1,

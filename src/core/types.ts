@@ -47,7 +47,8 @@ export type SectionId = (typeof SECTION_IDS)[number];
 
 /**
  * Every checklist section the report can name, in the order they appear in
- * the Tier 1 checklist. The ones not in SECTION_IDS are left for a person.
+ * the checklists. The ones not in SECTION_IDS are left for a person. Only
+ * Tier 4's checklist has `openssf-scorecard`.
  * `tracking` is a subsection of `flipping-the-switch`, so it comes last.
  */
 export const CHECKLIST_SECTION_IDS = [
@@ -62,6 +63,7 @@ export const CHECKLIST_SECTION_IDS = [
   "hygiene",
   "metadata",
   "repository-details",
+  "openssf-scorecard",
   "additional-notes",
   "sign-off",
   "flipping-the-switch",
