@@ -1,7 +1,6 @@
-// The planted-problems repo (BUILD_PLAN chunk 17): one of every problem the
+// The planted-problems repo (SPEC §10): one of every problem the
 // history checks look for, in the places a scan has to reach, plus look-alikes
 // that must not be reported. Every secret and PII value is built at runtime.
-import { readImpoliteWords } from "../../src/history/impolite.ts";
 import {
   breakCheckDigit,
   fakeAwsKeyId,
@@ -16,11 +15,6 @@ import {
 } from "../helpers/fake-data.ts";
 import type { FixtureSpec } from "../helpers/fixture-repo.ts";
 import { goodFixtureFiles } from "../helpers/good-fixture.ts";
-
-/** Any word from the list will do, so no rude word is written out here. */
-export const RUDE_WORD = readImpoliteWords().words[0] ?? "";
-
-export const PERSONAL_EMAIL = "planted.person@example.net";
 
 const secrets = {
   current: fakeAwsKeyId("planted-current"),
@@ -92,8 +86,6 @@ export function plantedSpec(): FixtureSpec {
             "data: https://data.cms.gov/",
             "",
           ].join("\n"),
-          // A rude word in code, and words that only contain one.
-          "src/messages.ts": `// ${RUDE_WORD} this\n// class assert passed\n`,
           // Credential files, one per category, and templates that are fine.
           ".env": "DEBUG=true\n",
           ".env.example": "DEBUG=false\n",
@@ -116,8 +108,7 @@ export function plantedSpec(): FixtureSpec {
       },
       {
         id: "main",
-        message: `Clean up ${RUDE_WORD} leftovers`,
-        author: { name: "Planted Person", email: PERSONAL_EMAIL },
+        message: "Clean up leftovers",
         files: { "old/deleted.ts": null, ".env": null },
       },
       {

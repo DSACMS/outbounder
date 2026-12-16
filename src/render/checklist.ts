@@ -193,12 +193,7 @@ const MAX_FINDINGS = 25;
 
 function findingLine(finding: Finding): string {
   let where = `${inlineCode(finding.path)}${finding.line === null ? "" : ` line ${formatCount(finding.line)}`}`;
-  if (finding.path === "") {
-    where =
-      finding.check === "history.emails"
-        ? "commit author or committer"
-        : "commit message";
-  }
+  if (finding.path === "") where = "commit message";
   const parts = [
     `\`${finding.id}\` ${where}, commit \`${finding.commit.slice(0, 12)}\` (${LOCATION_LABELS[finding.location]})`,
   ];
@@ -216,11 +211,6 @@ function cappedList(items: readonly string[]): string {
     );
   }
   return lines.join("\n");
-}
-
-function legacyNote(check: CheckResult): string | null {
-  if (check.legacy === null) return null;
-  return `repolinter said: ${check.legacy.verdict === "pass" ? "Pass" : "Fail"}`;
 }
 
 /** A person's text on one line, so it can't break the list it's in. */
@@ -257,17 +247,13 @@ function renderProblem(
     }
     if (check.fix.snippet !== null) parts.push(codeFence(check.fix.snippet));
   }
-  const legacy = legacyNote(check);
-  if (legacy !== null) parts.push(`_${legacy}_`);
   return parts.join("\n\n");
 }
 
 function renderPassed(check: CheckResult): string {
-  const notes = [
-    check.override && statusText(check),
-    check.message,
-    legacyNote(check),
-  ].filter((n) => n !== null);
+  const notes = [check.override && statusText(check), check.message].filter(
+    (n) => n !== null,
+  );
   return `- ${STATUS_ICONS.pass} ${check.title} (\`${check.id}\`)${notes.map((n) => ` · ${n}`).join("")}`;
 }
 
@@ -425,7 +411,6 @@ function versionsLine({ tool, versions }: Report): string {
     versions.codejsonCore && `codejson-core ${versions.codejsonCore}`,
     versions.linguist && `linguist-js ${versions.linguist}`,
     versions.publicSuffixList,
-    versions.impoliteWords && `rude-word list ${versions.impoliteWords}`,
   ]
     .filter((part) => part !== null)
     .join(", ");
@@ -480,7 +465,7 @@ function decisionsParts(report: Report): string[] {
   if (suggested.length > 0) {
     parts.push(
       `**Suggested, waiting for a person to confirm (${formatCount(suggested.length)})**`,
-      "These aren't applied. To confirm one, a person runs the same `outbounder decide` command without `--suggest`, or sets `confirmed: true` in the decisions file.",
+      "These aren't applied. To confirm one, a person sets `confirmed: true` in the decisions file.",
       cappedList(suggested.map(describeDecision)),
     );
   }

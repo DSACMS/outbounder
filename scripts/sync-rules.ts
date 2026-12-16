@@ -5,7 +5,6 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { sha256Hex } from "../src/core/canonical.ts";
-import { findGitHubToken } from "../src/github/token.ts";
 import { RULES_DIR, rulesetSchema, TIERS } from "../src/rules/load.ts";
 
 const REPO = "DSACMS/repo-scaffolder";
@@ -136,7 +135,8 @@ async function github(
 }
 
 async function syncRules(ref: string): Promise<void> {
-  const token = await findGitHubToken();
+  // Optional: repo-scaffolder is public, and a token only raises the rate limit.
+  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || null;
   const sha = (
     await github(
       `commits/${encodeURIComponent(ref)}`,

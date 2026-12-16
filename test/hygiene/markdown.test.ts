@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeSection, legacyMatch } from "../../src/hygiene/markdown.ts";
+import { analyzeSection } from "../../src/hygiene/markdown.ts";
 import { SPEC_README } from "../helpers/spec-example.ts";
 
 describe("analyzeSection on the SPEC §4 example", () => {
@@ -25,7 +25,6 @@ describe("analyzeSection on the SPEC §4 example", () => {
       ...expected,
       warnings: [],
     });
-    expect(legacyMatch(SPEC_README, pattern)).toBe(true);
   });
 });
 

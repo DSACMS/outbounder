@@ -1,27 +1,23 @@
 import type { FindingLocation, Status } from "../../src/core/types.ts";
-import { PERSONAL_EMAIL } from "./repo.ts";
-
 /** What the planted repo must give each history check. */
 export const EXPECTED_STATUSES: Record<string, Status> = {
   "history.full-history": "pass",
   "history.pull-request-refs": "pass",
   "history.secrets": "fail",
   "history.pii": "needs_person",
-  "history.impolite": "needs_person",
   "history.internal-hosts": "needs_person",
   "history.sensitive-files": "fail",
   "history.data-files": "needs_person",
-  "history.emails": "needs_person",
   "history.suppressions": "needs_person",
 };
 
 export interface ExpectedFinding {
   check: string;
   rule: string;
-  /** "" for commit metadata (messages and emails). */
+  /** "" for a commit message. */
   path: string;
   location: FindingLocation;
-  /** The host, for host findings. The address, for email findings. */
+  /** The host, for host findings. */
   shown?: string;
 }
 
@@ -85,18 +81,8 @@ export const EXPECTED_BLOCKING: ExpectedFinding[] = [
   file("history.data-files", "data-large-table", "data/big.csv"),
 ];
 
-/** Findings of warning and info checks that must be there. Others may be too. */
+/** Findings of info checks that must be there. Others may be too. */
 export const EXPECTED_NON_BLOCKING: ExpectedFinding[] = [
-  file("history.impolite", "impolite", "src/messages.ts"),
-  // The rude word in the "Clean up" commit message.
-  file("history.impolite", "impolite", "", "history_only"),
-  {
-    check: "history.emails",
-    rule: "outbounder-email-author",
-    path: "",
-    location: "history_only",
-    shown: PERSONAL_EMAIL,
-  },
   file("history.suppressions", "gitleaks-allow", "allowed.ts"),
   file("history.suppressions", "gitleaksignore", ".gitleaksignore"),
 ];

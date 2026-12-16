@@ -9,7 +9,6 @@ const REPO: RepoSide = {
   tier: 1,
   origin: "github.com/DSACMS/good-example",
   license: { path: "LICENSE", id: "CC0-1.0" },
-  platform: { available: true, reason: null, topics: ["cms"], pullRequests: 0 },
 };
 
 function valid(overrides: Record<string, unknown> = {}): CodeJson {
@@ -43,7 +42,6 @@ describe("consistencyChecks", () => {
       "codejson.license pass",
       "codejson.repository-url pass",
       "codejson.usage-type pass",
-      "codejson.tags pass",
     ]);
   });
 
@@ -99,27 +97,6 @@ describe("consistencyChecks", () => {
       "pass",
       valid(permissions({ usageType: ["governmentWideReuse"] })),
       {},
-    ],
-    ["codejson.tags", "fail", valid({ tags: ["other"] }), {}],
-    ["codejson.tags", "pass", valid({ tags: ["CMS"] }), {}],
-    [
-      "codejson.tags",
-      "pass",
-      valid({ tags: [] }),
-      { platform: { ...REPO.platform, topics: [] } },
-    ],
-    [
-      "codejson.tags",
-      "couldnt_check",
-      valid(),
-      {
-        platform: {
-          available: false,
-          reason: "Offline.",
-          topics: null,
-          pullRequests: null,
-        },
-      },
     ],
   ])("%s is %s (case %#)", (id, status, codeJson, repo) => {
     expect(statusOf(id, codeJson, repo)).toBe(status);

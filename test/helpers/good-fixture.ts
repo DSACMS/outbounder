@@ -1,18 +1,10 @@
-import type { GitHubClient } from "../../src/github/client.ts";
 import { activeRules } from "../../src/hygiene/evaluate.ts";
 import type { Tier } from "../../src/rules/load.ts";
 import { loadTierRules } from "../../src/rules/load.ts";
 import type { FixtureRepo } from "./fixture-repo.ts";
-import { fakeGitHub } from "./fake-github.ts";
 import { createFixtureRepo } from "./fixture-repo.ts";
 
 const REPO_URL = "https://github.com/DSACMS/good-example";
-
-/** What GitHub says about the good fixture. Its code.json lists these topics. */
-export const GOOD_GITHUB: GitHubClient = fakeGitHub({
-  topics: ["cms", "open-source"],
-  pullRequests: 0,
-});
 
 /** A code.json that passes the CMS schema, with every required field filled in. */
 export function validCodeJson(tier: Tier = 1): Record<string, unknown> {
@@ -102,7 +94,10 @@ export function goodFixtureFiles(tier: Tier = 1): Record<string, string> {
   return files;
 }
 
-/** The good fixture repo. Check it with GOOD_GITHUB as the GitHub client. */
+/**
+ * The good fixture repo. It has one fetched pull request, since a local copy
+ * with none can't show the pull request scan is complete.
+ */
 export async function createGoodFixture(tier: Tier = 1): Promise<FixtureRepo> {
   const fixture = await createFixtureRepo({
     commits: [
@@ -113,6 +108,7 @@ export async function createGoodFixture(tier: Tier = 1): Promise<FixtureRepo> {
       },
     ],
     branches: { main: "a" },
+    pullRequests: { 1: "a" },
     checkout: { branch: "main" },
   });
   await fixture.git.run(["remote", "add", "origin", `${REPO_URL}.git`], {

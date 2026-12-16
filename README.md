@@ -10,7 +10,7 @@ outbounder does the parts of that review a tool can check reliably:
 
 - **Repository hygiene:** the required files exist, and each required section is really there and really filled in, not just a heading, a comment or leftover template text.
 - **code.json:** the file is valid against the CMS schema and agrees with the repo.
-- **Commit history:** every commit on every branch and tag, plus old pull requests, is scanned for secrets, internal URLs and IP addresses, PII/PHI, data files, files that shouldn't be there, personal email addresses and rude language.
+- **Commit history:** every commit on every branch and tag, plus old pull requests, is scanned for secrets, internal URLs and IP addresses, PII/PHI, data files and files that shouldn't be there.
 
 It writes `checklist.md`, the official checklist with the Results sections and plain fix instructions filled in, and `report.json`, the same results for an agent to act on.
 
@@ -78,48 +78,34 @@ Or run it without installing:
 npx outbounder check ./my-repo --tier 1
 ```
 
-Then check your setup:
-
-```
-outbounder doctor
-```
-
-`doctor` checks your Node, git and gitleaks versions, whether it found a GitHub token, and whether it can reach the GitHub API. It never prints your token. If gitleaks is missing or the wrong version, it can install the pinned version for you:
-
-```
-outbounder doctor --install-gitleaks
-```
-
-This downloads gitleaks 8.30.1, checks its checksum, and installs it in outbounder's own cache folder. It never touches anything already on your PATH.
+outbounder finds gitleaks on your PATH, or at the full path in `OUTBOUNDER_GITLEAKS`. If it isn't found, the history checks show "Couldn't check" and say how to install it. Download gitleaks 8.30.1 from its [releases page](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1).
 
 All of these tools are fine to run on CMS machines.
 
 ## Running a check
 
 ```
-outbounder check ./my-repo --tier 1               # a copy on your computer (the usual case)
-outbounder check DSACMS/my-repo --tier 1          # a public repo on GitHub
-outbounder check DSACMS/private-repo --tier 1     # a private repo, using your GitHub token
+outbounder check ./my-repo --tier 1
 ```
 
-The target can be a folder on your computer, `ORG/REPO`, or `https://github.com/ORG/REPO`. For a GitHub repo, outbounder checks the default branch. For a copy on your computer, it checks the commit you have checked out. Uncommitted changes are ignored.
+outbounder checks a copy of the repo on your computer, so clone it first. It checks the commit you have checked out. Uncommitted changes are ignored.
 
 The tier is always required, so there's never any doubt about which checklist was used.
 
 | Option | What it does |
 |---|---|
-| `--tier <n>` | Required. The checklist tier to review against. This version supports Tier 1. |
+| `--tier <n>` | Required. The checklist tier to review against, from 1 to 4. |
 | `--out <dir>` | Where to write the results. The default is `./outbounder-review`. |
 | `--decisions <file>` | The decisions file to apply. The default is `decisions.yaml` in the output folder. |
 | `--allow-partial` | Run even if the local copy is missing history. The history checks show "Couldn't check." |
-
-**GitHub token.** For a private repo, and for the GitHub details outbounder looks up (topics and the number of pull requests), it uses `GITHUB_TOKEN`, then `GH_TOKEN`, then `gh auth token` if the GitHub CLI is installed.
 
 **Old pull requests.** GitHub keeps old pull requests, and they become public along with the repo, so outbounder scans them too. A copy on your computer usually doesn't include them. When that happens, outbounder tells you, and that part of the scan shows "Couldn't check" until you fetch them:
 
 ```
 git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'
 ```
+
+outbounder works only from your copy, so it can't tell a repo that never had a pull request from one whose pull requests weren't fetched. If the repo has never had one, a person overrides the `history.pull-request-refs` check in the decisions file.
 
 **Missing history.** If your copy is a shallow or partial clone, outbounder stops and explains how to get the full history (for example, `git fetch --unshallow`). To run anyway, add `--allow-partial`. The history checks will show "Couldn't check."
 
@@ -152,7 +138,7 @@ Each check is also **blocking**, a **warning**, or **for your information**. War
 |---|---|
 | 0 | Clear |
 | 1 | Blocked |
-| 2 | Couldn't run: bad arguments, an unsupported tier, git missing, the repo isn't found or you don't have access, or the history is incomplete and `--allow-partial` wasn't used |
+| 2 | Couldn't run: bad arguments, an unsupported tier, git missing, the target isn't a git repo on your computer, or the history is incomplete and `--allow-partial` wasn't used |
 | 3 | The decisions file isn't valid |
 
 ## What it checks
@@ -170,7 +156,7 @@ outbounder looks for LICENSE, README.md, CONTRIBUTING.md, COMMUNITY.md and SECUR
 
 Standard policy text (Open Source Policy, Public Domain, and Security and Responsible Disclosure) is meant to be copied word for word, so unchanged template text is fine in those sections.
 
-The rules come from each tier's repolinter.json in [repo-scaffolder](https://github.com/DSACMS/repo-scaffolder). Each release of outbounder includes a fixed copy of them, so you don't need repolinter.json or the repoHygieneCheck.yml workflow in your own repo. While teams move over, the checklist also shows what repolinter would have said, so you can see why something that used to pass now fails.
+The rules come from each tier's repolinter.json in [repo-scaffolder](https://github.com/DSACMS/repo-scaffolder). Each release of outbounder includes a fixed copy of them, so you don't need repolinter.json or the repoHygieneCheck.yml workflow in your own repo.
 
 ### code.json
 
@@ -184,7 +170,6 @@ First outbounder checks that code.json is valid against the CMS schema, using [c
 | The usage type isn't an exemption | Blocking |
 | The required fields are filled in | Warning |
 | The languages match what's in the repo | Warning |
-| The tags include the repo's GitHub topics | Warning |
 
 Languages are detected with linguist-js, which uses the same rules GitHub uses, so results match what GitHub shows. Descriptions aren't compared. The README, the GitHub About section and code.json can say different things.
 
@@ -201,8 +186,6 @@ outbounder scans every commit on every branch and tag, plus old pull requests, i
 | PII/PHI: SSNs, Medicare IDs (MBI and HICN), NPIs, credit card numbers, ITINs and DEA numbers. Each match is checked against that number's format or checksum rules to cut down on false alarms. | Needs a person (blocking) |
 | Data files: databases, spreadsheets, large CSVs, and CSVs with columns like name, date of birth or beneficiary ID | Needs a person (blocking) |
 | Internal URLs and IP addresses (see below) | Needs a person (blocking) |
-| Rude language, from a short published word list | Needs a person (warning) |
-| Personal (non-.gov) email addresses in commits, which become public | For your information |
 | gitleaks suppression comments and `.gitleaksignore` files. They don't hide anything from outbounder's scan. | For your information |
 
 **Internal URLs without a list.** "Internal" is different for every organization, so outbounder uses rules that spot addresses that *can't* be public, and lists everything else for a quick skim:
@@ -233,18 +216,39 @@ Every problem in `checklist.md` comes with plain fix instructions, so teams that
 
 A person can override any result, mark a finding as a false positive, or mark a host as public or internal. Every decision needs a reason and a name, and the checklist shows it, so it's always clear what a person changed and why.
 
-```
-outbounder decide false-positive <fingerprint> --reason "Dummy value used in unit tests" --by "Jane Doe"
-outbounder decide false-positive --rule generic-api-key --path "test/fixtures/**" --reason "All fixtures use fake keys" --by "Jane Doe"
-outbounder decide host buildserver --internal --reason "Old Jenkins box" --by "Jane Doe"
-outbounder decide override codejson.repository-url --status pass --reason "Repo moves to DSACMS at outbound" --by "Jane Doe"
+Decisions live in `decisions.yaml` in the output folder (or the file you pass with `--decisions`). Edit it by hand, or let the agent add suggestions. They're applied the next time you run `outbounder check`.
+
+```yaml
+version: 1
+false_positives:
+  - finding: "history.secrets:generic-api-key:test/fixtures/config.ts:9f86d081884c:12"
+    reason: Dummy value used in unit tests
+    by: Jane Doe
+    confirmed: true
+  - rule: generic-api-key # or match every finding of a rule in matching files
+    path: "test/fixtures/**"
+    reason: All fixtures use fake keys
+    by: Jane Doe
+    confirmed: true
+hosts:
+  - host: buildserver
+    decision: internal # internal or public
+    reason: Old Jenkins box
+    by: Jane Doe
+    confirmed: true
+overrides:
+  - check: codejson.repository-url
+    status: pass # pass or fail
+    reason: Repo moves to DSACMS at outbound
+    by: Jane Doe
+    confirmed: false # suggested by the agent, waiting for a person
 ```
 
-`checklist.md` lists each finding by its ID, such as `F0001`. Look that ID up in `report.json` to find the finding's fingerprint. Decisions are saved in `decisions.yaml` in the output folder (or the file you pass with `--decisions`), and they're applied the next time you run `outbounder check`.
+`checklist.md` lists each finding by its ID, such as `F0001`. Look that ID up in `report.json` to find the finding's fingerprint. If the file isn't valid, outbounder says which line is wrong and exits with code 3.
 
-- **Suggested decisions.** An agent can suggest a decision with `--suggest`, but it isn't applied until a person changes it to `confirmed: true`. The checklist lists suggestions as "waiting for a person to confirm."
+- **Suggested decisions.** An agent can suggest a decision with `confirmed: false`, but it isn't applied until a person changes it to `confirmed: true`. The checklist lists suggestions as "waiting for a person to confirm."
 - **Stale decisions.** A decision that no longer matches anything is reported as stale, so old decisions don't pile up unnoticed.
-- **Host decisions.** Marking a host `--public` clears all of its findings. Marking it `--internal` turns them into failures that have to be fixed.
+- **Host decisions.** Marking a host `public` clears all of its findings. Marking it `internal` turns them into failures that have to be fixed.
 
 ## A typical outbound
 
@@ -273,11 +277,9 @@ outbounder never writes to the repo it's checking. It makes a temporary mirror c
 
 This version:
 
-- supports **Tier 1** only. Tiers 2–4 come later.
 - checks hygiene, code.json and commit history. It doesn't run static code analysis, check licensing details beyond the LICENSE file, or scan dependencies.
 - doesn't fill in the checklist sections that need a person: Benefits, Risks, Code Review, Repository Details, Additional Notes, Sign off, and most of Flipping the Switch. It does tick "Add a completed code.json file" when code.json is valid.
 - checks **IPv4** addresses only, not IPv6.
-- checks the **default branch** of a GitHub repo. To check another branch, clone it and run outbounder on your copy.
 - doesn't check settings that matter after the repo goes public, such as branch protection, Dependabot and secret scanning.
 
 ## Repository Structure
@@ -286,22 +288,20 @@ This version:
 .
 ├── .github/          # CI and repo workflows, issue and pull request templates, CODEOWNERS
 ├── docs/             # the spec, the build plan, lessons learned, the report.json contract and the accuracy guide
-├── rules/            # Tier 1 rules and checklist copied from repo-scaffolder, plus curated word and host lists
-├── schema/           # report.schema.json, the JSON Schema for report.json
-├── scripts/          # sync-rules, gen-report-schema and accuracy-run
+├── rules/            # tier rules and checklists copied from repo-scaffolder, plus curated host and file lists
+├── scripts/          # sync-rules
 ├── src/              # the CLI source code
-│   ├── cli/          # command-line parsing and the check, decide and doctor commands
+│   ├── cli/          # command-line parsing and the check command
 │   ├── core/         # the result model, report schema, sorting and fingerprints
 │   ├── git/          # running git safely, the temporary mirror, and repo facts
-│   ├── github/       # the GitHub API client and token lookup
 │   ├── rules/        # loading the bundled tier rules
 │   ├── hygiene/      # the markdown section analyzer and hygiene checks
 │   ├── codejson/     # code.json validation and consistency checks
-│   ├── history/      # commit history scanning: secrets, PII, hosts, files, emails
-│   ├── decisions/    # loading, applying and writing decisions.yaml
+│   ├── history/      # commit history scanning: secrets, PII, hosts and files
+│   ├── decisions/    # loading and applying decisions.yaml
 │   ├── remediation/  # the ordered fix plan
 │   ├── render/       # checklist.md, report.json and the terminal summary
-│   └── tools/        # finding and installing gitleaks
+│   └── tools/        # finding gitleaks
 └── test/             # tests mirroring src/, test helpers, golden files and the planted-problems repo
 ```
 
@@ -349,7 +349,6 @@ npm run lint         # eslint
 npm run format       # prettier --write
 npm test             # vitest run
 npm run sync-rules   # refresh the copied repo-scaffolder rules
-npm run gen-schema   # regenerate schema/report.schema.json
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for testing conventions and the rules for test data.

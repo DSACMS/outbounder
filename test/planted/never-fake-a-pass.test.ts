@@ -12,10 +12,8 @@ import {
 } from "vitest";
 import { main } from "../../src/cli/main.ts";
 import type { Report, Status } from "../../src/core/types.ts";
-import type { GitHubClient } from "../../src/github/client.ts";
-import { fakeGitHub } from "../helpers/fake-github.ts";
 import type { FixtureRepo } from "../helpers/fixture-repo.ts";
-import { createGoodFixture, GOOD_GITHUB } from "../helpers/good-fixture.ts";
+import { createGoodFixture } from "../helpers/good-fixture.ts";
 
 // SPEC §7 rule 2: something in the way means Couldn't check, never Pass. Each
 // case starts from the good fixture, which is clear when nothing is in the way.
@@ -23,7 +21,6 @@ import { createGoodFixture, GOOD_GITHUB } from "../helpers/good-fixture.ts";
 const GITLEAKS_CHECKS = [
   "history.secrets",
   "history.pii",
-  "history.impolite",
   "history.internal-hosts",
 ];
 
@@ -35,9 +32,7 @@ const HISTORY_CONTENT_CHECKS = [
 ];
 
 interface Case {
-  setup: (
-    fixture: FixtureRepo,
-  ) => Promise<{ args: string[]; github: GitHubClient }>;
+  setup: (fixture: FixtureRepo, scratch: string) => Promise<string[]>;
   couldntCheck: string[];
 }
 
@@ -47,7 +42,7 @@ const CASES: [string, Case][] = [
     {
       setup: (fixture) => {
         vi.stubEnv("OUTBOUNDER_GITLEAKS", "/nonexistent/gitleaks");
-        return Promise.resolve({ args: [fixture.path], github: GOOD_GITHUB });
+        return Promise.resolve([fixture.path]);
       },
       couldntCheck: GITLEAKS_CHECKS,
     },
@@ -55,22 +50,23 @@ const CASES: [string, Case][] = [
   [
     "the local copy is a shallow clone, run with --allow-partial",
     {
-      setup: async (fixture) => ({
-        args: [await fixture.cloneAs("shallow"), "--allow-partial"],
-        github: GOOD_GITHUB,
-      }),
+      setup: async (fixture) => [
+        await fixture.cloneAs("shallow"),
+        "--allow-partial",
+      ],
       couldntCheck: ["history.full-history", ...HISTORY_CONTENT_CHECKS],
     },
   ],
   [
-    "the GitHub API can't be reached",
+    "the local copy has no old pull requests",
     {
-      setup: (fixture) =>
-        Promise.resolve({
-          args: [fixture.path],
-          github: fakeGitHub({ reason: "GitHub didn't answer in time." }),
-        }),
-      couldntCheck: ["codejson.tags", "history.pull-request-refs"],
+      // A plain clone doesn't fetch the fixture's pull request ref.
+      setup: async (fixture, scratch) => {
+        const clone = join(scratch, "clone");
+        await fixture.git.run(["clone", "--quiet", fixture.path, clone]);
+        return [clone];
+      },
+      couldntCheck: ["history.pull-request-refs", ...HISTORY_CONTENT_CHECKS],
     },
   ],
 ];
@@ -93,13 +89,13 @@ describe("never fake a pass", () => {
   it.each(CASES)(
     "shows Couldn't check, and exits 1, when %s",
     async (name, { setup, couldntCheck }) => {
-      const { args, github } = await setup(fixture);
-      const out = join(outRoot, name);
+      const scratch = join(outRoot, name);
+      const args = await setup(fixture, scratch);
+      const out = join(scratch, "out");
       const io = { out: () => {}, err: () => {}, color: false };
       const code = await main(
         ["check", ...args, "--tier", "1", "--out", out],
         io,
-        { github },
       );
       const report = JSON.parse(
         await readFile(join(out, "report.json"), "utf8"),

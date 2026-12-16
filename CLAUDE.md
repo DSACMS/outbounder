@@ -101,7 +101,7 @@ The rules in the section above always win over brevity.
 
 **Build fixture repos with `test/helpers/fixture-repo.ts`.** It creates them in temp directories with fixed author and committer names, emails and dates, and with isolated git config. That keeps commit SHAs stable and makes golden files possible.
 
-**Tests never use the network** unless `OUTBOUNDER_NETWORK_TESTS=1` is set. All GitHub API access goes through an injectable client.
+**Tests never use the network** unless `OUTBOUNDER_NETWORK_TESTS=1` is set.
 
 **Tests that need gitleaks:** locally, they skip with a visible warning if gitleaks isn't installed. In CI (`CI=true`), a missing gitleaks fails the test run.
 
@@ -122,6 +122,5 @@ npm run typecheck    # tsc --noEmit (src, test, scripts)
 npm run lint         # eslint
 npm run format       # prettier --write
 npm test             # vitest run
-npm run sync-rules   # refresh vendored repo-scaffolder rules (chunk 03)
-npm run gen-schema   # regenerate schema/report.schema.json (chunk 01)
+npm run sync-rules   # refresh vendored repo-scaffolder rules
 ```

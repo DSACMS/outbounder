@@ -2,7 +2,7 @@
 
 `report.json` holds the same results as `checklist.md`, in a form an agent can act on. This page describes every field, and what may and may not change between releases.
 
-The zod schema in `src/core/report.ts` is the source of truth. `schema/report.schema.json` is generated from it and ships in the npm package, so you can validate a report with any JSON Schema tool.
+The zod schema in `src/core/report.ts` is the source of truth.
 
 ## How the file is written
 
@@ -39,10 +39,9 @@ The overall result, `summary.result`, is `clear` when every blocking check has s
 |---|---|
 | `schema` | Always `"outbounder-report/v1"` for this version of the contract |
 | `tool` | `name` (`"outbounder"`) and `version`, the outbounder version that wrote the report |
-| `versions` | Every version the result depends on: `rules` (`repo-scaffolder@<sha12>`), `gitleaks`, `gitleaksPinned` (false when a different gitleaks version ran), `codejsonCore`, `linguist`, `publicSuffixList` and `impoliteWords`. A tool that didn't run is `null`. |
+| `versions` | Every version the result depends on: `rules` (`repo-scaffolder@<sha12>`), `gitleaks`, `gitleaksPinned` (false when a different gitleaks version ran), `codejsonCore`, `linguist` and `publicSuffixList`. A tool that didn't run is `null`. |
 | `subject` | What was checked: `repo` (`github.com/org/repo`, or `null` when there's no GitHub origin), `head` (the 40-character commit), `branch` (`null` for a detached HEAD) and `tier` |
 | `coverage` | How much history was scanned: `commits`, `branches`, `tags`, `pullRequestRefs` and `fullHistory` (false for a shallow or partial clone) |
-| `platform` | What GitHub said: `available`, `reason` (why it wasn't available), `topics` and `pullRequests`. When `available` is false, `topics` and `pullRequests` are `null`. |
 | `inputs` | `decisions`: `sha256:<hex>` of the decisions file that was applied, or `null` when there wasn't one |
 | `summary` | `result`, `blocking` (how many blocking checks don't pass), and how many checks have each status: `pass`, `fail`, `needsPerson`, `couldntCheck` |
 | `checks` | Every check, sorted by checklist section, then by ID (below) |
@@ -64,14 +63,13 @@ The overall result, `summary.result`, is `clear` when every blocking check has s
 | `message` | What was found, in plain language, or `null` when there's nothing to say |
 | `findings` | The IDs of this check's findings, in report order |
 | `fix` | How to fix it (below), or `null` |
-| `legacy` | For hygiene checks, what repolinter would have said: `{ "verdict": "pass" }` or `"fail"`. `null` for other checks. |
 | `override` | When a person overrode the result: the new `status`, the `originalStatus`, the `reason` and who did it (`by`). Otherwise `null`. |
 
 Check IDs start with the module that made them:
 
 - **`hygiene.<rule-id>`**: one for each active rule in the tier's repolinter.json. These IDs come from the rules, so they can change when the rules are updated.
-- **`codejson.*`**: `valid`, `complete`, `tier`, `license`, `repository-url`, `usage-type`, `languages` and `tags`.
-- **`history.*`**: `full-history` and `pull-request-refs` (how much was scanned), then `secrets`, `pii`, `impolite`, `internal-hosts`, `sensitive-files`, `data-files`, `emails` and `suppressions`.
+- **`codejson.*`**: `valid`, `complete`, `tier`, `license`, `repository-url`, `usage-type` and `languages`.
+- **`history.*`**: `full-history` and `pull-request-refs` (how much was scanned), then `secrets`, `pii`, `internal-hosts`, `sensitive-files`, `data-files` and `suppressions`.
 
 **Fix objects** have four fields:
 
@@ -91,7 +89,7 @@ A finding is one problem the history checks found.
 | `id` | `F0001`, `F0002`, … assigned after sorting. IDs can change between runs when findings come and go, so don't store them. Use `fingerprint` instead. |
 | `check` | The check it belongs to |
 | `rule` | The gitleaks rule ID, or outbounder's own rule ID (they start with `outbounder-`) |
-| `path` | The file, relative to the repo root. `""` for a commit message or commit author. |
+| `path` | The file, relative to the repo root. `""` for a commit message. |
 | `line` | The line number, or `null` when the finding is about a whole file or a commit |
 | `commit` | The commit that introduced it |
 | `location` | `head` (still in the current files), `history_only` (only in older commits) or `pr_ref_only` (only reachable from old pull requests) |
@@ -110,8 +108,6 @@ Findings are sorted by check, path, line, commit and rule, all by code point.
 | Secret | Its first 4 characters and "…" when it's 16 or more characters long; otherwise just "…" |
 | PII number | The type of number, such as `Social Security number` |
 | CSV with personal-data columns | The column names only |
-| Rude word | The matched word |
-| Email address | The address |
 | Anything else | `null` |
 
 **`sensitiveContent: true` means don't open the file.** It's set on every `history.pii`, `history.data-files` and `history.sensitive-files` finding. An agent must never open, read or send these files to an AI model, at any commit. A person handles them.
@@ -124,7 +120,7 @@ Findings are sorted by check, path, line, commit and rule, all by code point.
 - **`skim`**: other hosts that aren't known to be public, each with `host` and `occurrences`, for a quick look. They don't affect any status.
 - **`ignored`**: how many hosts were ignored because they're well-known public sites, or local or example addresses.
 
-A person can mark a host as public or internal with `outbounder decide host`.
+A person can mark a host as public or internal in the decisions file.
 
 ## Remediation
 
@@ -147,7 +143,7 @@ Always do the `rotate` step first. A secret that was ever committed must be trea
 - **`suggested`**: entries with `confirmed: false`, waiting for a person to confirm. They aren't applied.
 - **`stale`**: confirmed entries that no longer match anything
 
-An agent may suggest a decision with `outbounder decide … --suggest`. Only a person can confirm one.
+The decisions file is `decisions.yaml` in the output folder, or the file given with `--decisions`. The README shows its format. An agent may suggest a decision by adding it with `confirmed: false`. Only a person can confirm one.
 
 ## The fingerprint
 
@@ -158,7 +154,7 @@ An agent may suggest a decision with `outbounder decide … --suggest`. Only a p
 The contract follows semantic versioning, through the schema ID and outbounder's own version:
 
 - **Breaking changes** get a new schema ID, `outbounder-report/v2`, and a new major version of outbounder. This covers removing or renaming a field, changing a field's type or meaning, and adding a value to a fixed list, such as a status, level, location, section or remediation step kind.
-- **New fields** come in a minor version and keep the `v1` schema ID. `schema/report.schema.json` is updated with them. It doesn't allow fields it doesn't list, so validate a report with the schema from the same outbounder version.
+- **New fields** come in a minor version and keep the `v1` schema ID.
 - **New checks, rules and wording** can come in any minor version. Check IDs, rule IDs, titles, messages and fix text aren't fixed. Hygiene check IDs follow the tier rules, and finding rule IDs follow gitleaks and outbounder's own rules. Don't match on message text.
 
 Before outbounder reaches 1.0.0, a breaking change to the report still gets a new schema ID, even though outbounder's own version only moves up a minor version.

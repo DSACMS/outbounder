@@ -61,7 +61,6 @@ npm run lint         # eslint
 npm run format       # prettier --write
 npm test             # vitest run
 npm run sync-rules   # refresh the copied repo-scaffolder rules
-npm run gen-schema   # regenerate schema/report.schema.json
 ```
 
 Scripts in `scripts/` run directly with `node scripts/<name>.ts`, without a build step.
@@ -86,7 +85,7 @@ We follow the [GitHub Flow Workflow](https://guides.github.com/introduction/flow
 - **Golden files** live in `test/golden/`. When a change is meant to alter output, refresh them with `UPDATE_GOLDEN=1 npm test`, and call out the golden changes in your pull request.
 - **Fixture repos** are built with `test/helpers/fixture-repo.ts`. It creates them in temp folders with fixed author and committer names, emails and dates, and with isolated git config. That keeps commit SHAs stable, so golden files stay the same on every machine.
 - **The good fixture** (`test/helpers/good-fixture.ts`) is a fully compliant Tier 1 repo. It must always come out clear. If your change makes it blocked, either the change or the fixture needs fixing.
-- **No network.** Tests never use the network unless `OUTBOUNDER_NETWORK_TESTS=1` is set. All GitHub API access goes through an injectable client, and tests use the fake in `test/helpers/fake-github.ts`.
+- **No network.** Tests never use the network unless `OUTBOUNDER_NETWORK_TESTS=1` is set.
 - **gitleaks.** Tests that need gitleaks skip locally, with a warning, if it isn't installed. In CI (`CI=true`), a missing gitleaks fails the run.
 - **Never write realistic secrets or PII as literals** anywhere: source, tests or fixtures. Build them at runtime from pieces using `test/helpers/fake-data.ts`. Otherwise GitHub push protection and secret scanners would flag this repo.
 - Tests may create and change git repos in temp folders, but never the repo being checked. The tool itself must never write to the repo it's checking.
@@ -128,7 +127,7 @@ When creating an issue please try to adhere to the following format:
     List all relevant steps to reproduce the observed behavior. Include the
     `outbounder` version and the command you ran.
 
-Use an area that matches the part of the tool, such as `hygiene`, `codejson`, `history`, `decisions`, `render`, `doctor` or `docs`.
+Use an area that matches the part of the tool, such as `hygiene`, `codejson`, `history`, `decisions`, `render` or `docs`.
 
 **Never paste secrets, PII or internal hostnames into an issue.** If the tool found something sensitive in a repo, describe the check ID and the kind of finding, not its value. To report a vulnerability in the tool itself, follow [SECURITY.md](SECURITY.md).
 

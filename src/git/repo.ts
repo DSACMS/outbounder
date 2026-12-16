@@ -41,7 +41,7 @@ export const FETCH_PULL_REQUESTS =
 const PULL_REQUEST_REF =
   /^refs\/pull\/[^/]+\/head$|^refs\/remotes\/[^/]+\/pull\//;
 
-/** Counts commits and refs in the mirror (BUILD_PLAN chunk 02). */
+/** Counts commits and refs in the mirror. */
 export async function countHistory(
   git: Git,
   gitDir: string,

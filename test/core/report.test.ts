@@ -18,7 +18,6 @@ function check(overrides: Partial<CheckInput> & { id: string }): CheckInput {
     status: "pass",
     message: null,
     fix: null,
-    legacy: null,
     override: null,
     ...overrides,
   };
@@ -56,7 +55,6 @@ function sampleInput(): ReportInput {
       codejsonCore: null,
       linguist: null,
       publicSuffixList: null,
-      impoliteWords: null,
     },
     subject: {
       repo: "github.com/DSACMS/example",
@@ -71,12 +69,6 @@ function sampleInput(): ReportInput {
       pullRequestRefs: 0,
       fullHistory: true,
     },
-    platform: {
-      available: true,
-      reason: null,
-      topics: ["zeta", "cms", "Alpha"],
-      pullRequests: 3,
-    },
     inputs: { decisions: null },
     checks: [
       check({ id: "codejson.valid", section: "metadata" }),
@@ -84,7 +76,6 @@ function sampleInput(): ReportInput {
         id: "hygiene.readme-contains-core-team",
         status: "fail",
         message: "The Core Team section is inside a comment.",
-        legacy: { verdict: "pass" },
       }),
       check({
         id: "history.secrets",
@@ -92,7 +83,7 @@ function sampleInput(): ReportInput {
         status: "fail",
       }),
       check({
-        id: "history.impolite",
+        id: "history.pii",
         section: "commit-history",
         level: "warning",
         status: "needs_person",
@@ -101,7 +92,7 @@ function sampleInput(): ReportInput {
     ],
     findings: [
       finding({ check: "history.secrets", path: "src/b.ts", line: 9 }),
-      finding({ check: "history.impolite", path: "README.md" }),
+      finding({ check: "history.pii", path: "README.md" }),
       finding({ check: "history.secrets", path: "src/a.ts", line: 12 }),
       finding({
         check: "history.secrets",
@@ -163,10 +154,6 @@ function reversedInput(): ReportInput {
     ...input,
     checks: [...input.checks].reverse(),
     findings: [...input.findings].reverse(),
-    platform: {
-      ...input.platform,
-      topics: [...(input.platform.topics ?? [])].reverse(),
-    },
     hosts: input.hosts && {
       ...input.hosts,
       flagged: [...input.hosts.flagged].reverse(),
@@ -184,7 +171,7 @@ describe("buildReport", () => {
   it("sorts checks by section order, then ID", () => {
     const report = buildReport(sampleInput());
     expect(report.checks.map((c) => c.id)).toEqual([
-      "history.impolite",
+      "history.pii",
       "history.secrets",
       "hygiene.license-file-exists",
       "hygiene.readme-contains-core-team",
@@ -196,7 +183,7 @@ describe("buildReport", () => {
     const report = buildReport(sampleInput());
     expect(report.findings.map((f) => [f.id, f.check, f.path, f.line])).toEqual(
       [
-        ["F0001", "history.impolite", "README.md", 1],
+        ["F0001", "history.pii", "README.md", 1],
         ["F0002", "history.secrets", "src/a.ts", null],
         ["F0003", "history.secrets", "src/a.ts", 3],
         ["F0004", "history.secrets", "src/a.ts", 12],
@@ -208,7 +195,7 @@ describe("buildReport", () => {
   it("links each check to its finding IDs", () => {
     const report = buildReport(sampleInput());
     const byId = new Map(report.checks.map((c) => [c.id, c.findings]));
-    expect(byId.get("history.impolite")).toEqual(["F0001"]);
+    expect(byId.get("history.pii")).toEqual(["F0001"]);
     expect(byId.get("history.secrets")).toEqual([
       "F0002",
       "F0003",
@@ -218,9 +205,8 @@ describe("buildReport", () => {
     expect(byId.get("codejson.valid")).toEqual([]);
   });
 
-  it("sorts topics, hosts and decisions, and orders notCovered by the checklist", () => {
+  it("sorts hosts and decisions, and orders notCovered by the checklist", () => {
     const report = buildReport(sampleInput());
-    expect(report.platform.topics).toEqual(["Alpha", "cms", "zeta"]);
     expect(report.hosts?.flagged.map((h) => h.host)).toEqual([
       "buildserver",
       "db01.prod.internal",
@@ -272,7 +258,7 @@ describe("buildReport", () => {
     const changed: ReportInput = {
       ...input,
       checks: input.checks.map((c) =>
-        c.id === "history.impolite" ? { ...c, status: "pass" } : c,
+        c.id === "history.pii" ? { ...c, status: "pass" } : c,
       ),
     };
     expect(buildReport(changed).fingerprint).not.toBe(
@@ -295,9 +281,9 @@ describe("buildReport", () => {
     const input = sampleInput();
     const orphan: ReportInput = {
       ...input,
-      findings: [finding({ check: "history.pii", path: "x.txt" })],
+      findings: [finding({ check: "history.data-files", path: "x.txt" })],
     };
-    expect(() => buildReport(orphan)).toThrow(/history\.pii/);
+    expect(() => buildReport(orphan)).toThrow(/history\.data-files/);
   });
 
   it("rejects values that break the contract", () => {

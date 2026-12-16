@@ -2,7 +2,7 @@ import type { ToolRule } from "./gitleaks-config.ts";
 import type { Leak } from "./gitleaks-run.ts";
 import { dedupeLeaks } from "./gitleaks-run.ts";
 
-// PII number detection (BUILD_PLAN chunk 11). gitleaks finds candidates with
+// PII number detection (SPEC §5). gitleaks finds candidates with
 // these rules; each candidate then has to pass its number's format or
 // checksum rules here, so random digits don't become findings.
 

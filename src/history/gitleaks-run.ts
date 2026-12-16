@@ -37,7 +37,7 @@ async function readReport(path: string): Promise<unknown> {
 }
 
 /**
- * Scans every commit in the mirror (BUILD_PLAN chunk 10). The report file
+ * Scans every commit in the mirror. The report file
  * sits in the run's private folder and is deleted as soon as it's read.
  */
 export async function scanWithGitleaks(
@@ -97,11 +97,10 @@ export async function scanWithGitleaks(
   }
 }
 
-/** Which check a gitleaks rule's matches belong to (BUILD_PLAN chunk 10). */
+/** Which check a gitleaks rule's matches belong to (BUILD_PLAN §5.2). */
 export function checkForRule(rule: string): string {
   if (rule.startsWith("outbounder-pii-")) return "history.pii";
   if (rule.startsWith("outbounder-host-")) return "history.internal-hosts";
-  if (rule === "outbounder-impolite") return "history.impolite";
   return "history.secrets";
 }
 

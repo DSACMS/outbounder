@@ -187,8 +187,3 @@ export function analyzeSection(
   const result = judged.find((r) => r.verdict === "ok") ?? first;
   return { ...result, warnings };
 }
-
-/** What repolinter did: the pattern appears anywhere in the file. */
-export function legacyMatch(raw: string, pattern: RegExp): boolean {
-  return pattern.test(raw);
-}

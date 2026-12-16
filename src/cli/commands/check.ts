@@ -23,12 +23,6 @@ import { GitError } from "../../git/exec.ts";
 import { listHeadFiles } from "../../git/repo.ts";
 import { headSnapshot } from "../../git/snapshot.ts";
 import { parseTarget } from "../../git/target.ts";
-import type { GitHubClient } from "../../github/client.ts";
-import {
-  createGitHubClient,
-  takePlatformSnapshot,
-} from "../../github/client.ts";
-import { findGitHubToken } from "../../github/token.ts";
 import { HISTORY_CHECKS, historyBase } from "../../history/checks.ts";
 import type { HistoryResult } from "../../history/evaluate.ts";
 import { evaluateHistory } from "../../history/evaluate.ts";
@@ -85,11 +79,6 @@ const COVERED_SECTIONS: readonly ChecklistSectionId[] = [
   "tracking",
 ];
 
-/** What the check command needs from outside. Tests pass a fake GitHub client. */
-export interface CheckDeps {
-  github?: GitHubClient;
-}
-
 /** The checks of a module that crashed, all marked Couldn't check. */
 function crashed(
   checks: readonly Pick<CheckInput, "id" | "section" | "title" | "level">[],
@@ -101,7 +90,6 @@ function crashed(
       status: "couldnt_check",
       message: `outbounder hit an internal error while checking this: ${detail}`,
       fix: null,
-      legacy: null,
       override: null,
     }));
   };
@@ -145,7 +133,6 @@ async function runCheck(
     version: string;
     decisions: LoadedDecisions | null;
   },
-  deps: CheckDeps,
 ): Promise<{ report: Report; rules: TierRules }> {
   const rules = loadTierRules(tier);
   return withRunDir(async (runDir) => {
@@ -153,13 +140,6 @@ async function runCheck(
       allowPartial: options.allowPartial,
     });
     const { facts } = repo;
-    const platform = await takePlatformSnapshot(
-      deps.github ??
-        createGitHubClient(
-          facts.origin === null ? null : await findGitHubToken(),
-        ),
-      facts.origin,
-    );
     const snapshot = headSnapshot(repo, join(runDir.path, "head"));
     const codeJson = readCodeJson(repo);
     const { languages, ...coreMetas } = CODEJSON_CHECKS;
@@ -167,12 +147,10 @@ async function runCheck(
     const history = evaluateHistory({
       repo,
       runDir,
-      platform,
       gitleaks,
     }).catch((error: unknown): HistoryResult => ({
       coverage: crashed(Object.values(HISTORY_CHECKS).map(historyBase))(error),
       scans: [],
-      impoliteWords: null,
       hosts: null,
     }));
     const groups = await Promise.all([
@@ -199,7 +177,6 @@ async function runCheck(
             tier,
             origin: facts.origin,
             license,
-            platform,
           }),
         ];
       })().catch(crashed(metadataChecks(Object.values(coreMetas)))),
@@ -210,7 +187,7 @@ async function runCheck(
         .then((check) => [check])
         .catch(crashed(metadataChecks([languages]))),
     ]);
-    const { coverage, scans, impoliteWords, hosts } = await history;
+    const { coverage, scans, hosts } = await history;
     const applied = applyDecisions({
       checks: groups.flat(),
       coverage,
@@ -227,7 +204,6 @@ async function runCheck(
         codejsonCore: dependencyVersion("codejson-core"),
         linguist: dependencyVersion("linguist-js"),
         publicSuffixList: `tldts ${dependencyVersion("tldts")}`,
-        impoliteWords,
       },
       subject: {
         repo: facts.origin,
@@ -242,7 +218,6 @@ async function runCheck(
         pullRequestRefs: facts.pullRequestRefs,
         fullHistory: repo.fullHistory,
       },
-      platform,
       inputs: { decisions: options.decisions?.hash ?? null },
       checks: applied.checks,
       findings: applied.findings,
@@ -250,10 +225,7 @@ async function runCheck(
       remediation: planRemediation({
         checks: applied.checks,
         findings: applied.findings,
-        pullRequests: Math.max(
-          facts.pullRequestRefs,
-          platform.pullRequests ?? 0,
-        ),
+        pullRequests: facts.pullRequestRefs,
       }),
       decisions: applied.decisions,
       // From the template, so a section a tier doesn't have isn't listed.
@@ -278,7 +250,6 @@ export function registerCheckCommand(
   io: CliIo,
   setExitCode: (code: number) => void,
   version: string,
-  deps: CheckDeps,
 ): void {
   program
     .command("check")
@@ -328,12 +299,11 @@ export function registerCheckCommand(
 
       let result: { report: Report; rules: TierRules };
       try {
-        result = await runCheck(
-          parsed.path,
-          tier.tier,
-          { allowPartial: options.allowPartial, version, decisions },
-          deps,
-        );
+        result = await runCheck(parsed.path, tier.tier, {
+          allowPartial: options.allowPartial,
+          version,
+          decisions,
+        });
       } catch (error) {
         if (!(error instanceof AcquireError || error instanceof GitError)) {
           throw error;

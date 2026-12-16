@@ -8,7 +8,6 @@ import type {
   fixSchema,
   hostsSchema,
   overrideSchema,
-  platformSnapshotSchema,
   remediationSchema,
   remediationStepSchema,
   reportSchema,
@@ -91,7 +90,6 @@ export type Dismissal = z.infer<typeof dismissalSchema>;
 export type CheckResult = z.infer<typeof checkResultSchema>;
 export type Finding = z.infer<typeof findingSchema>;
 export type Coverage = z.infer<typeof coverageSchema>;
-export type PlatformSnapshot = z.infer<typeof platformSnapshotSchema>;
 export type Versions = z.infer<typeof versionsSchema>;
 export type Hosts = z.infer<typeof hostsSchema>;
 export type DecisionEntry = z.infer<typeof decisionEntrySchema>;

@@ -56,7 +56,7 @@ export function renderTerminal(
     }
   }
   if (report.remediation !== null) {
-    lines.push("", `Fix plan: ${report.remediation.headline}`);
+    lines.push("", `Suggested fix plan: ${report.remediation.headline}`);
   }
   if (report.notCovered.length > 0) {
     lines.push(

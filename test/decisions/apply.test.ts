@@ -55,7 +55,6 @@ const HYGIENE: CheckInput = {
   status: "fail",
   message: "README.md is missing.",
   fix: null,
-  legacy: null,
   override: null,
 };
 

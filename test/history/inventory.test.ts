@@ -10,7 +10,6 @@ import {
   readHeader,
   readSensitiveFiles,
 } from "../../src/history/inventory.ts";
-import { isExpectedEmail } from "../../src/history/metadata.ts";
 import type { RunDir } from "../../src/run/tempdir.ts";
 import { withRunDir } from "../../src/run/tempdir.ts";
 import { findGitleaks } from "../../src/tools/gitleaks.ts";
@@ -74,7 +73,6 @@ function scan(fixture: FixtureRepo): Promise<FinalHistory> {
     evaluateFinal({
       repo: await acquireRepo(fixture, runDir),
       runDir,
-      platform: { available: true, reason: null, topics: [], pullRequests: 0 },
       gitleaks: await findGitleaks(runDir, {
         OUTBOUNDER_GITLEAKS: "/nonexistent/gitleaks",
       }),
@@ -127,9 +125,9 @@ describe("history file inventory", () => {
   });
   afterAll(() => fixture.cleanup());
 
-  it("finds credential and data files, suppressions and emails", async () => {
+  it("finds credential and data files, and suppressions", async () => {
     const { checks, findings } = await scan(fixture);
-    const { a, b } = fixture.shas;
+    const { a } = fixture.shas;
     const of = (check: string) =>
       findings
         .filter((f) => f.check === check)
@@ -152,19 +150,9 @@ describe("history file inventory", () => {
       "outbounder-gitleaks-allow src/app.ts a",
       "outbounder-gitleaksignore .gitleaksignore b",
     ]);
-    expect(of("history.emails")).toEqual([
-      "outbounder-email-author  history_only author@example.com",
-      "outbounder-email-committer  history_only committer@example.com",
-    ]);
-    // The oldest commit each address is on.
-    expect(
-      findings.filter((f) => f.check === "history.emails").map((f) => f.commit),
-    ).toEqual([a, a]);
-    expect(b).not.toBe(a);
     const status = (id: string) => checks.find((c) => c.id === id)?.status;
     expect(status("history.sensitive-files")).toBe("fail");
     expect(status("history.data-files")).toBe("needs_person");
-    expect(status("history.emails")).toBe("needs_person");
     expect(status("history.suppressions")).toBe("needs_person");
     expect(
       findings
@@ -184,21 +172,5 @@ describe("history file inventory", () => {
       expect(Buffer.byteLength(header)).toBe(HEADER_LIMIT);
       expect(header.startsWith("id\tamount\n")).toBe(true);
     });
-  });
-});
-
-describe("isExpectedEmail", () => {
-  it.each([
-    ["Jane", "jane@cms.hhs.gov", true],
-    ["Jane", "jane@army.mil", true],
-    ["Jane", "123+jane@users.noreply.github.com", true],
-    ["GitHub", "noreply@github.com", true],
-    ["dependabot[bot]", "support@dependabot.com", true],
-    ["Bot", "41898282+github-actions[bot]@users.noreply.github.com", true],
-    ["Jane", "jane@example.com", false],
-    ["Jane", "jane@gov.example.com", false],
-    ["Jane", "jane@notgov", false],
-  ])("%s <%s>: %s", (name, email, expected) => {
-    expect(isExpectedEmail(name, email)).toBe(expected);
   });
 });

@@ -21,7 +21,7 @@ const CHECKS = [
   HISTORY_CHECKS.internalHosts,
   HISTORY_CHECKS.sensitiveFiles,
   HISTORY_CHECKS.dataFiles,
-  HISTORY_CHECKS.impolite,
+  HISTORY_CHECKS.suppressions,
 ].map((meta) => check(meta));
 
 let commitNumber = 0;
@@ -165,8 +165,8 @@ describe("planRemediation", () => {
       [check(HISTORY_CHECKS.secrets, "pass")],
     ],
     [
-      "findings of a warning check",
-      [finding(HISTORY_CHECKS.impolite.id, "a.ts")],
+      "findings of an info check",
+      [finding(HISTORY_CHECKS.suppressions.id, "a.ts")],
       CHECKS,
     ],
   ])("is null with %s", (_name, findings, checks) => {

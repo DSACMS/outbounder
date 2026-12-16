@@ -7,7 +7,7 @@ import { RULES_DIR } from "../rules/load.ts";
 import type { ToolRule } from "./gitleaks-config.ts";
 import type { Leak } from "./gitleaks-run.ts";
 
-// Internal URLs and IP addresses (SPEC §5, BUILD_PLAN chunk 12). gitleaks
+// Internal URLs and IP addresses (SPEC §5). gitleaks
 // and the commit-message pass find candidates with these rules; each one is
 // then classified here without any network lookup.
 
@@ -184,7 +184,7 @@ function hasInternalWord(host: string): boolean {
 
 /**
  * Sorts a lowercased host into flagged, skim or ignored, following the SPEC
- * §5 table. The first rule that matches wins (BUILD_PLAN chunk 12).
+ * §5 table. The first rule that matches wins.
  */
 export function classifyHost(host: string): HostClass {
   if (ipaddr.IPv4.isValidFourPartDecimal(host)) return classifyIpv4(host);

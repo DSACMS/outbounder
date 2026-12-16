@@ -103,11 +103,6 @@ export const CODEJSON_CHECKS = {
     title: "code.json's languages match the repo",
     level: "warning",
   },
-  tags: {
-    id: "codejson.tags",
-    title: "code.json's tags include the repo's GitHub topics",
-    level: "warning",
-  },
 } as const satisfies Record<string, Pick<CheckInput, "id" | "title" | "level">>;
 
 export type CodeJsonCheckMeta =
@@ -116,11 +111,8 @@ export type CodeJsonCheckMeta =
 /** The fields every codejson check shares. */
 export function baseCheck(
   meta: CodeJsonCheckMeta,
-): Pick<
-  CheckInput,
-  "id" | "section" | "title" | "level" | "legacy" | "override"
-> {
-  return { ...meta, section: "metadata", legacy: null, override: null };
+): Pick<CheckInput, "id" | "section" | "title" | "level" | "override"> {
+  return { ...meta, section: "metadata", override: null };
 }
 
 /** The couldnt_check result for a check that compares code.json with the repo. */

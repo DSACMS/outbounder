@@ -35,7 +35,7 @@ export interface PlanInput {
   /** Every check, after decisions are applied. */
   checks: readonly CheckInput[];
   findings: readonly FindingInput[];
-  /** How many old pull requests the repo has, from the clone or GitHub. */
+  /** How many old pull requests the local copy has. */
   pullRequests: number;
 }
 
@@ -95,7 +95,7 @@ function removeStep(findings: readonly FindingInput[]): RemediationStep {
   return {
     kind: "remove",
     summary:
-      "Remove the problems from the current files. Where a person has to check a finding, remove only what they confirm is real, and record the rest as false positives with `outbounder decide`.",
+      "Remove the problems from the current files. Where a person has to check a finding, remove only what they confirm is real, and record the rest as false positives in the decisions file.",
     details: unique([...byPath.keys()]).map(
       (path) =>
         `\`${path}\`: ${[...(byPath.get(path) ?? [])].sort(compareCodePoints).join(", ")}`,

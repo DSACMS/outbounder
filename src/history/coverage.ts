@@ -1,13 +1,11 @@
 import type { CheckInput } from "../core/report.ts";
 import { formatCount } from "../core/format.ts";
-import type { PlatformSnapshot } from "../core/types.ts";
 import { FETCH_PULL_REQUESTS } from "../git/repo.ts";
 import { HISTORY_CHECKS, historyBase } from "./checks.ts";
 
 export interface CoverageInput {
   fullHistory: boolean;
   pullRequestRefs: number;
-  platform: PlatformSnapshot;
 }
 
 function pullRequests(count: number): string {
@@ -34,43 +32,38 @@ function fullHistoryCheck(fullHistory: boolean): CheckInput {
   };
 }
 
-function pullRequestRefsCheck(input: CoverageInput): CheckInput {
+function pullRequestRefsCheck(pullRequestRefs: number): CheckInput {
   const base = historyBase(HISTORY_CHECKS.pullRequestRefs);
-  const { platform, pullRequestRefs } = input;
-  const apiCount = platform.available ? platform.pullRequests : null;
   if (pullRequestRefs > 0) {
-    const notes = [`Scanned ${pullRequests(pullRequestRefs)}.`];
-    if (apiCount !== null && apiCount !== pullRequestRefs) {
-      notes.push(`GitHub reports ${pullRequests(apiCount)}.`);
-    }
-    return { ...base, status: "pass", message: notes.join(" "), fix: null };
-  }
-  if (apiCount === 0) {
     return {
       ...base,
       status: "pass",
-      message: "GitHub says the repo has never had a pull request.",
+      message: `Scanned ${pullRequests(pullRequestRefs)}.`,
       fix: null,
     };
   }
-  const why =
-    apiCount === null
-      ? `outbounder couldn't ask GitHub whether the repo has any: ${platform.reason ?? "GitHub was unavailable."}`
-      : `GitHub says the repo has ${pullRequests(apiCount)}.`;
+  // A local copy can't tell "never had one" from "never fetched them".
   return {
     ...base,
     status: "couldnt_check",
-    message: `The local copy has no old pull requests, so they weren't scanned. ${why}`,
+    message:
+      "The local copy has no old pull requests, so they weren't scanned. outbounder can't tell from a local copy whether the repo ever had any.",
     fix: {
       summary: "Fetch the old pull requests, then run outbounder again.",
-      steps: [`In the repo, run \`${FETCH_PULL_REQUESTS}\`.`],
+      steps: [
+        `In the repo, run \`${FETCH_PULL_REQUESTS}\`.`,
+        "If the repo has never had a pull request, a person overrides this check to Pass in the decisions file, with that as the reason.",
+      ],
       file: null,
       snippet: null,
     },
   };
 }
 
-/** `history.full-history` and `history.pull-request-refs` (BUILD_PLAN chunk 09). */
+/** `history.full-history` and `history.pull-request-refs` (BUILD_PLAN §5.2). */
 export function coverageChecks(input: CoverageInput): CheckInput[] {
-  return [fullHistoryCheck(input.fullHistory), pullRequestRefsCheck(input)];
+  return [
+    fullHistoryCheck(input.fullHistory),
+    pullRequestRefsCheck(input.pullRequestRefs),
+  ];
 }

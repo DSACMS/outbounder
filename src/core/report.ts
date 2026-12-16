@@ -18,9 +18,7 @@ import {
 } from "./types.ts";
 
 // The report contract (BUILD_PLAN §5.5). These schemas are the source of
-// truth: schema/report.schema.json is generated from them with
-// `npm run gen-schema`, and a test fails if the committed copy drifts.
-// Every object is strict, and absent values are null, never omitted.
+// truth. Every object is strict, and absent values are null, never omitted.
 
 export const REPORT_SCHEMA_ID = "outbounder-report/v1";
 
@@ -43,11 +41,6 @@ export const overrideSchema = z.strictObject({
   by: z.string(),
 });
 
-/** What repolinter would have said, shown during rollout (SPEC §4). */
-export const legacySchema = z.strictObject({
-  verdict: z.enum(["pass", "fail"]),
-});
-
 export const checkResultSchema = z.strictObject({
   id: z.string().min(1),
   section: z.enum(SECTION_IDS),
@@ -58,7 +51,6 @@ export const checkResultSchema = z.strictObject({
   /** IDs of this check's findings, in report order. */
   findings: z.array(findingId),
   fix: fixSchema.nullable(),
-  legacy: legacySchema.nullable(),
   override: overrideSchema.nullable(),
 });
 
@@ -91,7 +83,6 @@ export const versionsSchema = z.strictObject({
   codejsonCore: z.string().nullable(),
   linguist: z.string().nullable(),
   publicSuffixList: z.string().nullable(),
-  impoliteWords: z.string().nullable(),
 });
 
 export const subjectSchema = z.strictObject({
@@ -108,13 +99,6 @@ export const coverageSchema = z.strictObject({
   tags: count,
   pullRequestRefs: count,
   fullHistory: z.boolean(),
-});
-
-export const platformSnapshotSchema = z.strictObject({
-  available: z.boolean(),
-  reason: z.string().nullable(),
-  topics: z.array(z.string()).nullable(),
-  pullRequests: count.nullable(),
 });
 
 export const inputsSchema = z.strictObject({
@@ -210,7 +194,6 @@ export const reportSchema = z
     versions: versionsSchema,
     subject: subjectSchema,
     coverage: coverageSchema,
-    platform: platformSnapshotSchema,
     inputs: inputsSchema,
     summary: summarySchema,
     checks: z.array(checkResultSchema),
@@ -322,13 +305,6 @@ export function buildReport(input: ReportInput): Report {
     versions: input.versions,
     subject: input.subject,
     coverage: input.coverage,
-    platform: {
-      ...input.platform,
-      topics:
-        input.platform.topics === null
-          ? null
-          : [...input.platform.topics].sort(compareCodePoints),
-    },
     inputs: input.inputs,
     summary: summarize(checks),
     checks,

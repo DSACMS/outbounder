@@ -4,7 +4,6 @@
       "findings": [],
       "fix": null,
       "id": "history.data-files",
-      "legacy": null,
       "level": "blocking",
       "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
       "override": null,
@@ -13,32 +12,9 @@
       "title": "No data files in the history"
     },
     {
-      "findings": [
-        "F0001",
-        "F0002"
-      ],
-      "fix": {
-        "file": null,
-        "snippet": null,
-        "steps": [
-          "If someone wants their address kept private, rewrite the history with `git filter-repo --mailmap`, or start the repo with fresh history."
-        ],
-        "summary": "Nothing has to change unless someone wants their address kept private."
-      },
-      "id": "history.emails",
-      "legacy": null,
-      "level": "info",
-      "message": "Found 2 email addresses in commits that aren't .gov or .mil addresses. They become public with the history. This is for your information and doesn't block.",
-      "override": null,
-      "section": "commit-history",
-      "status": "needs_person",
-      "title": "Email addresses that become public"
-    },
-    {
       "findings": [],
       "fix": null,
       "id": "history.full-history",
-      "legacy": null,
       "level": "blocking",
       "message": null,
       "override": null,
@@ -49,20 +25,7 @@
     {
       "findings": [],
       "fix": null,
-      "id": "history.impolite",
-      "legacy": null,
-      "level": "warning",
-      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
-      "override": null,
-      "section": "commit-history",
-      "status": "couldnt_check",
-      "title": "No rude language in the history"
-    },
-    {
-      "findings": [],
-      "fix": null,
       "id": "history.internal-hosts",
-      "legacy": null,
       "level": "blocking",
       "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
       "override": null,
@@ -74,7 +37,6 @@
       "findings": [],
       "fix": null,
       "id": "history.pii",
-      "legacy": null,
       "level": "blocking",
       "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
       "override": null,
@@ -88,14 +50,14 @@
         "file": null,
         "snippet": null,
         "steps": [
-          "In the repo, run `git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'`."
+          "In the repo, run `git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'`.",
+          "If the repo has never had a pull request, a person overrides this check to Pass in the decisions file, with that as the reason."
         ],
         "summary": "Fetch the old pull requests, then run outbounder again."
       },
       "id": "history.pull-request-refs",
-      "legacy": null,
       "level": "blocking",
-      "message": "The local copy has no old pull requests, so they weren't scanned. GitHub says the repo has 3 old pull requests.",
+      "message": "The local copy has no old pull requests, so they weren't scanned. outbounder can't tell from a local copy whether the repo ever had any.",
       "override": null,
       "section": "commit-history",
       "status": "couldnt_check",
@@ -105,7 +67,6 @@
       "findings": [],
       "fix": null,
       "id": "history.secrets",
-      "legacy": null,
       "level": "blocking",
       "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
       "override": null,
@@ -117,7 +78,6 @@
       "findings": [],
       "fix": null,
       "id": "history.sensitive-files",
-      "legacy": null,
       "level": "blocking",
       "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
       "override": null,
@@ -129,7 +89,6 @@
       "findings": [],
       "fix": null,
       "id": "history.suppressions",
-      "legacy": null,
       "level": "info",
       "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
       "override": null,
@@ -148,9 +107,6 @@
         "summary": "Create COMMUNITY.md."
       },
       "id": "hygiene.community-contains-table-of-project-members",
-      "legacy": {
-        "verdict": "pass"
-      },
       "level": "blocking",
       "message": "COMMUNITY.md is missing.",
       "override": null,
@@ -169,9 +125,6 @@
         "summary": "Create COMMUNITY.md."
       },
       "id": "hygiene.community-file-exists",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "blocking",
       "message": "COMMUNITY.md is missing.",
       "override": null,
@@ -190,9 +143,6 @@
         "summary": "Fill in the Building Dependencies section in CONTRIBUTING.md."
       },
       "id": "hygiene.contributing-contains-building-dependencies",
-      "legacy": {
-        "verdict": "pass"
-      },
       "level": "blocking",
       "message": "The Building Dependencies section has a heading but nothing under it.",
       "override": null,
@@ -211,9 +161,6 @@
         "summary": "Add a `### Building the Project` section to CONTRIBUTING.md."
       },
       "id": "hygiene.contributing-contains-building-the-project",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "blocking",
       "message": "CONTRIBUTING.md has no `### Building the Project` section.",
       "override": null,
@@ -232,9 +179,6 @@
         "summary": "Add a `### Coding Style and Linters` section to CONTRIBUTING.md."
       },
       "id": "hygiene.contributing-contains-coding-style-and-linters",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "CONTRIBUTING.md has no `### Coding Style and Linters` section.",
       "override": null,
@@ -253,9 +197,6 @@
         "summary": "Add a `## Documentation` section to CONTRIBUTING.md."
       },
       "id": "hygiene.contributing-contains-documentation",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "CONTRIBUTING.md has no `## Documentation` section.",
       "override": null,
@@ -267,9 +208,6 @@
       "findings": [],
       "fix": null,
       "id": "hygiene.contributing-contains-getting-started",
-      "legacy": {
-        "verdict": "pass"
-      },
       "level": "blocking",
       "message": null,
       "override": null,
@@ -288,9 +226,6 @@
         "summary": "Add a `## How to Contribute` section to CONTRIBUTING.md."
       },
       "id": "hygiene.contributing-contains-how-to-contribute",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "CONTRIBUTING.md has no `## How to Contribute` section.",
       "override": null,
@@ -302,9 +237,6 @@
       "findings": [],
       "fix": null,
       "id": "hygiene.contributing-contains-open-source-policy",
-      "legacy": {
-        "verdict": "pass"
-      },
       "level": "blocking",
       "message": null,
       "override": null,
@@ -316,9 +248,6 @@
       "findings": [],
       "fix": null,
       "id": "hygiene.contributing-contains-policies",
-      "legacy": {
-        "verdict": "pass"
-      },
       "level": "blocking",
       "message": null,
       "override": null,
@@ -337,9 +266,6 @@
         "summary": "Add a `## Public Domain` section to CONTRIBUTING.md."
       },
       "id": "hygiene.contributing-contains-public-domain",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "blocking",
       "message": "CONTRIBUTING.md has no `## Public Domain` section.",
       "override": null,
@@ -358,9 +284,6 @@
         "summary": "Add a `### Security and Responsible Disclosure Policy` section to CONTRIBUTING.md."
       },
       "id": "hygiene.contributing-contains-security-and-responsible-disclosure-policy",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "blocking",
       "message": "CONTRIBUTING.md has no `### Security and Responsible Disclosure Policy` section.",
       "override": null,
@@ -379,9 +302,6 @@
         "summary": "Add a `### Testing Conventions` section to CONTRIBUTING.md."
       },
       "id": "hygiene.contributing-contains-testing-conventions",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "CONTRIBUTING.md has no `### Testing Conventions` section.",
       "override": null,
@@ -400,9 +320,6 @@
         "summary": "Add a `### Workflow and Branching` section to CONTRIBUTING.md."
       },
       "id": "hygiene.contributing-contains-workflow-and-branching",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "CONTRIBUTING.md has no `### Workflow and Branching` section.",
       "override": null,
@@ -421,9 +338,6 @@
         "summary": "Add a `### Writing Issues` section to CONTRIBUTING.md."
       },
       "id": "hygiene.contributing-contains-writing-issues",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "blocking",
       "message": "CONTRIBUTING.md has no `### Writing Issues` section.",
       "override": null,
@@ -435,9 +349,6 @@
       "findings": [],
       "fix": null,
       "id": "hygiene.contributing-file-exists",
-      "legacy": {
-        "verdict": "pass"
-      },
       "level": "warning",
       "message": null,
       "override": null,
@@ -456,9 +367,6 @@
         "summary": "Create LICENSE."
       },
       "id": "hygiene.license-contains-license",
-      "legacy": {
-        "verdict": "pass"
-      },
       "level": "blocking",
       "message": "LICENSE is missing.",
       "override": null,
@@ -470,9 +378,6 @@
       "findings": [],
       "fix": null,
       "id": "hygiene.license-file-exists",
-      "legacy": {
-        "verdict": "pass"
-      },
       "level": "blocking",
       "message": null,
       "override": null,
@@ -491,9 +396,6 @@
         "summary": "Fill in the About the Project section in README.md."
       },
       "id": "hygiene.readme-contains-about-the-project",
-      "legacy": {
-        "verdict": "pass"
-      },
       "level": "blocking",
       "message": "The About the Project section has a heading but nothing under it.",
       "override": null,
@@ -512,9 +414,6 @@
         "summary": "Add a `## Agency Mission` section to README.md."
       },
       "id": "hygiene.readme-contains-agency-mission",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "README.md has no `## Agency Mission` section.",
       "override": null,
@@ -533,9 +432,6 @@
         "summary": "Add a `## Branching Model` section to README.md."
       },
       "id": "hygiene.readme-contains-branching-model",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "README.md has no `## Branching Model` section.",
       "override": null,
@@ -554,9 +450,6 @@
         "summary": "Add a `## Codeowners` section to README.md."
       },
       "id": "hygiene.readme-contains-codeowners",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "README.md has no `## Codeowners` section.",
       "override": null,
@@ -575,9 +468,6 @@
         "summary": "Add a `## Coding Style and Linters` section to README.md."
       },
       "id": "hygiene.readme-contains-coding-style-and-linters",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "README.md has no `## Coding Style and Linters` section.",
       "override": null,
@@ -596,9 +486,6 @@
         "summary": "Add a `## Community` section to README.md."
       },
       "id": "hygiene.readme-contains-community",
-      "legacy": {
-        "verdict": "pass"
-      },
       "level": "warning",
       "message": "README.md has no `## Community` section.",
       "override": null,
@@ -617,9 +504,6 @@
         "summary": "Add a `## Community Guidelines` section to README.md."
       },
       "id": "hygiene.readme-contains-community-guidelines",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "README.md has no `## Community Guidelines` section.",
       "override": null,
@@ -638,9 +522,6 @@
         "summary": "Add a `## Contributing` section to README.md."
       },
       "id": "hygiene.readme-contains-contributing",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "README.md has no `## Contributing` section.",
       "override": null,
@@ -660,9 +541,6 @@
         "summary": "Move the Core Team section out of the comment in README.md."
       },
       "id": "hygiene.readme-contains-core-team",
-      "legacy": {
-        "verdict": "pass"
-      },
       "level": "blocking",
       "message": "The Core Team section is inside a comment, so readers can't see it.",
       "override": null,
@@ -681,9 +559,6 @@
         "summary": "Add a `## Development and Software Delivery Lifecycle` section to README.md."
       },
       "id": "hygiene.readme-contains-development-and-software-delivery-lifecycle",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "README.md has no `## Development and Software Delivery Lifecycle` section.",
       "override": null,
@@ -702,9 +577,6 @@
         "summary": "Add a `## Documentation Index` section to README.md."
       },
       "id": "hygiene.readme-contains-documentation-index",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "README.md has no `## Documentation Index` section.",
       "override": null,
@@ -723,9 +595,6 @@
         "summary": "Replace the template text in the Feedback section of README.md."
       },
       "id": "hygiene.readme-contains-feedback",
-      "legacy": {
-        "verdict": "pass"
-      },
       "level": "warning",
       "message": "The Feedback section still has template text: `{contact_email}`.",
       "override": null,
@@ -744,9 +613,6 @@
         "summary": "Add a `## Glossary` section to README.md."
       },
       "id": "hygiene.readme-contains-glossary",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "README.md has no `## Glossary` section.",
       "override": null,
@@ -765,9 +631,6 @@
         "summary": "Add a `## Local Development` section to README.md."
       },
       "id": "hygiene.readme-contains-local-development",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "README.md has no `## Local Development` section.",
       "override": null,
@@ -786,9 +649,6 @@
         "summary": "Add a `### Open Source Policy` section to README.md."
       },
       "id": "hygiene.readme-contains-open-source-policy",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "blocking",
       "message": "README.md has no `### Open Source Policy` section.",
       "override": null,
@@ -807,9 +667,6 @@
         "summary": "Add a `## Policies` section to README.md."
       },
       "id": "hygiene.readme-contains-policies",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "blocking",
       "message": "README.md has no `## Policies` section.",
       "override": null,
@@ -828,9 +685,6 @@
         "summary": "Add a `## Project Mission` section to README.md."
       },
       "id": "hygiene.readme-contains-project-mission",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "README.md has no `## Project Mission` section.",
       "override": null,
@@ -849,9 +703,6 @@
         "summary": "Add a `## Public Domain` section to README.md."
       },
       "id": "hygiene.readme-contains-public-domain",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "blocking",
       "message": "README.md has no `## Public Domain` section.",
       "override": null,
@@ -870,9 +721,6 @@
         "summary": "Add a `## Repository Structure` section to README.md."
       },
       "id": "hygiene.readme-contains-repository-structure",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "README.md has no `## Repository Structure` section.",
       "override": null,
@@ -891,9 +739,6 @@
         "summary": "Add a `### Software Bill of Materials (SBOM)` section to README.md."
       },
       "id": "hygiene.readme-contains-sbom",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "blocking",
       "message": "README.md has no `### Software Bill of Materials (SBOM)` section.",
       "override": null,
@@ -912,9 +757,6 @@
         "summary": "Add a `### Security and Responsible Disclosure Policy` section to README.md."
       },
       "id": "hygiene.readme-contains-security-and-responsible-disclosure-policy",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "blocking",
       "message": "README.md has no `### Security and Responsible Disclosure Policy` section.",
       "override": null,
@@ -933,9 +775,6 @@
         "summary": "Add a `## Team Mission` section to README.md."
       },
       "id": "hygiene.readme-contains-team-mission",
-      "legacy": {
-        "verdict": "fail"
-      },
       "level": "warning",
       "message": "README.md has no `## Team Mission` section.",
       "override": null,
@@ -947,9 +786,6 @@
       "findings": [],
       "fix": null,
       "id": "hygiene.readme-file-exists",
-      "legacy": {
-        "verdict": "pass"
-      },
       "level": "blocking",
       "message": null,
       "override": null,
@@ -961,9 +797,6 @@
       "findings": [],
       "fix": null,
       "id": "hygiene.security-contains-security-and-responsible-disclosure-policy",
-      "legacy": {
-        "verdict": "pass"
-      },
       "level": "warning",
       "message": null,
       "override": null,
@@ -975,9 +808,6 @@
       "findings": [],
       "fix": null,
       "id": "hygiene.security-file-exists",
-      "legacy": {
-        "verdict": "pass"
-      },
       "level": "blocking",
       "message": null,
       "override": null,
@@ -997,7 +827,6 @@
         "summary": "Fill in the blank required fields in code.json."
       },
       "id": "codejson.complete",
-      "legacy": null,
       "level": "warning",
       "message": "These required code.json fields are still blank: `contractNumber`.",
       "override": null,
@@ -1016,7 +845,6 @@
         "summary": "Make code.json's languages match the repo."
       },
       "id": "codejson.languages",
-      "legacy": null,
       "level": "warning",
       "message": "code.json lists `Python`, but outbounder didn't find it in the repo.",
       "override": null,
@@ -1028,7 +856,6 @@
       "findings": [],
       "fix": null,
       "id": "codejson.license",
-      "legacy": null,
       "level": "blocking",
       "message": "outbounder doesn't recognize the license text in license.md, so a person needs to check that it matches code.json (MIT).",
       "override": null,
@@ -1048,7 +875,6 @@
         "summary": "Set code.json's repositoryURL to the repo's URL."
       },
       "id": "codejson.repository-url",
-      "legacy": null,
       "level": "blocking",
       "message": "code.json's `repositoryURL` is https://github.com/DSACMS/some-other-repo, but the repo is https://github.com/DSACMS/messy-example.",
       "override": null,
@@ -1062,32 +888,12 @@
         "file": "code.json",
         "snippet": null,
         "steps": [
-          "Add `claims` to `tags` in code.json."
-        ],
-        "summary": "Add the repo's GitHub topics to code.json's tags."
-      },
-      "id": "codejson.tags",
-      "legacy": null,
-      "level": "warning",
-      "message": "These GitHub topics aren't in code.json's tags: `claims`.",
-      "override": null,
-      "section": "metadata",
-      "status": "fail",
-      "title": "code.json's tags include the repo's GitHub topics"
-    },
-    {
-      "findings": [],
-      "fix": {
-        "file": "code.json",
-        "snippet": null,
-        "steps": [
           "If the project is Tier 1, set `maturityModelTier` to 1 in code.json.",
           "If it's really Tier 2, rerun outbounder with `--tier 2` instead."
         ],
         "summary": "Make code.json's tier match the tier being reviewed."
       },
       "id": "codejson.tier",
-      "legacy": null,
       "level": "blocking",
       "message": "This review is for Tier 1, but code.json says Tier 2.",
       "override": null,
@@ -1107,7 +913,6 @@
         "summary": "Remove the exemption from code.json's usage type."
       },
       "id": "codejson.usage-type",
-      "legacy": null,
       "level": "blocking",
       "message": "code.json lists `exemptByCIO` as its usage type, which exempts the code from being shared.",
       "override": null,
@@ -1119,7 +924,6 @@
       "findings": [],
       "fix": null,
       "id": "codejson.valid",
-      "legacy": null,
       "level": "blocking",
       "message": null,
       "override": null,
@@ -1140,37 +944,8 @@
     "stale": [],
     "suggested": []
   },
-  "findings": [
-    {
-      "check": "history.emails",
-      "commit": "a9493c82ed164ed1cc66986d19a35a49e3468d50",
-      "dismissed": null,
-      "fingerprint": "history.emails:outbounder-email-author::a9493c82ed16:0",
-      "host": null,
-      "id": "F0001",
-      "line": null,
-      "location": "history_only",
-      "path": "",
-      "preview": "author@example.com",
-      "rule": "outbounder-email-author",
-      "sensitiveContent": false
-    },
-    {
-      "check": "history.emails",
-      "commit": "a9493c82ed164ed1cc66986d19a35a49e3468d50",
-      "dismissed": null,
-      "fingerprint": "history.emails:outbounder-email-committer::a9493c82ed16:0",
-      "host": null,
-      "id": "F0002",
-      "line": null,
-      "location": "history_only",
-      "path": "",
-      "preview": "committer@example.com",
-      "rule": "outbounder-email-committer",
-      "sensitiveContent": false
-    }
-  ],
-  "fingerprint": "sha256:8d97b9921e66ebd87fb76035e1deac1449dc1ca345a7aa7cea44ffc8cee72d17",
+  "findings": [],
+  "fingerprint": "sha256:3e06f45ed0a3142fc102fbf207073b2123d971b3d2433114ccee1c98afb94ea8",
   "hosts": {
     "flagged": [],
     "ignored": 1,
@@ -1188,15 +963,6 @@
     "sign-off",
     "flipping-the-switch"
   ],
-  "platform": {
-    "available": true,
-    "pullRequests": 3,
-    "reason": null,
-    "topics": [
-      "claims",
-      "cms"
-    ]
-  },
   "remediation": null,
   "schema": "outbounder-report/v1",
   "subject": {
@@ -1207,9 +973,9 @@
   },
   "summary": {
     "blocking": 25,
-    "couldntCheck": 9,
-    "fail": 41,
-    "needsPerson": 1,
+    "couldntCheck": 8,
+    "fail": 40,
+    "needsPerson": 0,
     "pass": 10,
     "result": "blocked"
   },
@@ -1221,7 +987,6 @@
     "codejsonCore": "0.3.0",
     "gitleaks": "8.30.1",
     "gitleaksPinned": true,
-    "impoliteWords": "1",
     "linguist": "3.0.4",
     "publicSuffixList": "tldts 7.6.6",
     "rules": "repo-scaffolder@172e445ce022"

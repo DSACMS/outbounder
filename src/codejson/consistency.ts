@@ -1,7 +1,6 @@
 import picomatch from "picomatch";
 import type { CheckInput } from "../core/report.ts";
 import { compareCodePoints } from "../core/sort.ts";
-import type { PlatformSnapshot } from "../core/types.ts";
 import type { Repo } from "../git/repo.ts";
 import { normalizeGitHubOrigin, readHeadFile } from "../git/repo.ts";
 import type { Ruleset, Tier } from "../rules/load.ts";
@@ -17,7 +16,6 @@ export interface RepoSide {
   origin: string | null;
   /** The LICENSE file and what it was detected as; null when there's none. */
   license: { path: string; id: LicenseId | null } | null;
-  platform: PlatformSnapshot;
 }
 
 /**
@@ -179,27 +177,7 @@ function usageTypeCheck(data: Data): CheckInput {
   );
 }
 
-function tagsCheck(data: Data, platform: PlatformSnapshot): CheckInput {
-  const meta = CODEJSON_CHECKS.tags;
-  if (!platform.available || platform.topics === null) {
-    return couldntCheck(
-      meta,
-      `outbounder couldn't read the repo's GitHub topics: ${platform.reason ?? "GitHub wasn't available"}`,
-    );
-  }
-  const tags = new Set(data.tags.map((t) => t.toLowerCase()));
-  const missing = platform.topics.filter((t) => !tags.has(t.toLowerCase()));
-  if (missing.length === 0) return pass(meta, null);
-  const list = missing.map((t) => `\`${t}\``).join(", ");
-  return fail(
-    meta,
-    `These GitHub topics aren't in code.json's tags: ${list}.`,
-    "Add the repo's GitHub topics to code.json's tags.",
-    [`Add ${list} to \`tags\` in code.json.`],
-  );
-}
-
-/** The checks that compare code.json with the repo and GitHub (SPEC §4). */
+/** The checks that compare code.json with the repo (SPEC §4). */
 export function consistencyChecks(
   codeJson: CodeJson,
   repo: RepoSide,
@@ -209,7 +187,6 @@ export function consistencyChecks(
     CODEJSON_CHECKS.license,
     CODEJSON_CHECKS.repositoryUrl,
     CODEJSON_CHECKS.usageType,
-    CODEJSON_CHECKS.tags,
   ];
   if (codeJson.kind !== "valid") {
     return metas.map((meta) => notComparable(meta, codeJson));
@@ -220,6 +197,5 @@ export function consistencyChecks(
     licenseCheck(data, repo.license),
     repositoryUrlCheck(data, repo.origin),
     usageTypeCheck(data),
-    tagsCheck(data, repo.platform),
   ];
 }

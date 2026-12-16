@@ -11,9 +11,9 @@ outbounder fills in the parts of this checklist between its markers and replaces
 - **Repo:** github.com/DSACMS/messy-example
 - **Commit:** `a9493c82ed16` on main
 - **Tier:** 1
-- **Checks:** 10 pass, 41 fail, 1 need a person, 9 couldn't check
-- **Versions:** outbounder 0.1.0, rules repo-scaffolder@172e445ce022, gitleaks 8.30.1, codejson-core 0.3.0, linguist-js 3.0.4, tldts 7.6.6, rude-word list 1
-- **Fingerprint:** `sha256:8d97b9921e66ebd87fb76035e1deac1449dc1ca345a7aa7cea44ffc8cee72d17`
+- **Checks:** 10 pass, 40 fail, 0 need a person, 8 couldn't check
+- **Versions:** outbounder 0.1.0, rules repo-scaffolder@172e445ce022, gitleaks 8.30.1, codejson-core 0.3.0, linguist-js 3.0.4, tldts 7.6.6
+- **Fingerprint:** `sha256:3e06f45ed0a3142fc102fbf207073b2123d971b3d2433114ccee1c98afb94ea8`
 
 **Blocking items**
 
@@ -272,15 +272,13 @@ LICENSE is missing.
 Remove this line and attach the license that is being used for this project. For helping choosing a license, visit this website: https://choosealicense.com/
 ```
 
-_repolinter said: Pass_
-
 ⚠️ **code.json's license matches the LICENSE file**: Couldn't check (`codejson.license`)
 
 outbounder doesn't recognize the license text in license.md, so a person needs to check that it matches code.json (MIT).
 
 **Passed (1)**
 
-- ✅ LICENSE exists (`hygiene.license-file-exists`) · repolinter said: Pass
+- ✅ LICENSE exists (`hygiene.license-file-exists`)
 
 <!-- outbounder:end licensing -->
 
@@ -323,9 +321,10 @@ Nothing turned up in the history that was scanned, but the scan didn't cover eve
 
 ⚠️ **The scan covers old pull requests**: Couldn't check (`history.pull-request-refs`)
 
-The local copy has no old pull requests, so they weren't scanned. GitHub says the repo has 3 old pull requests.
+The local copy has no old pull requests, so they weren't scanned. outbounder can't tell from a local copy whether the repo ever had any.
 
 1. In the repo, run `git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'`.
+2. If the repo has never had a pull request, a person overrides this check to Pass in the decisions file, with that as the reason.
 
 ⚠️ **No passwords, keys or tokens in the history**: Couldn't check (`history.secrets`)
 
@@ -335,22 +334,7 @@ Nothing turned up in the history that was scanned, but the scan didn't cover eve
 
 Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
 
-**Warnings (1)**
-
-⚠️ **No rude language in the history**: Couldn't check (`history.impolite`)
-
-Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
-
-**For your information (2)**
-
-🔎 **Email addresses that become public**: Needs a person (`history.emails`)
-
-Found 2 email addresses in commits that aren't .gov or .mil addresses. They become public with the history. This is for your information and doesn't block.
-
-- `F0001` commit author or committer, commit `a9493c82ed16` (in the history only) · `author@example.com`
-- `F0002` commit author or committer, commit `a9493c82ed16` (in the history only) · `committer@example.com`
-
-1. If someone wants their address kept private, rewrite the history with `git filter-repo --mailmap`, or start the repo with fresh history.
+**For your information (1)**
 
 ⚠️ **gitleaks suppressions in the repo**: Couldn't check (`history.suppressions`)
 
@@ -501,15 +485,11 @@ COMMUNITY.md is missing.
 | {role} | {names} | {affiliations} |
 ```
 
-_repolinter said: Pass_
-
 ❌ **COMMUNITY.md exists**: Fail (`hygiene.community-file-exists`)
 
 COMMUNITY.md is missing.
 
 1. Create COMMUNITY.md at the top of the repo.
-
-_repolinter said: Fail_
 
 ❌ **CONTRIBUTING.md has a Building Dependencies section**: Fail (`hygiene.contributing-contains-building-dependencies`)
 
@@ -522,8 +502,6 @@ The Building Dependencies section has a heading but nothing under it.
 <!--- TODO: This step is often skipped, so don't forget to include the steps needed to install on your platform. If you project can be multi-platform, this is an excellent place for first time contributors to send patches!-->
 ```
 
-_repolinter said: Pass_
-
 ❌ **CONTRIBUTING.md has a Building the Project section**: Fail (`hygiene.contributing-contains-building-the-project`)
 
 CONTRIBUTING.md has no `### Building the Project` section.
@@ -534,8 +512,6 @@ CONTRIBUTING.md has no `### Building the Project` section.
 ### Building the Project 
 <!--- TODO: Be sure to include build scripts and instructions, not just the source code itself! -->
 ```
-
-_repolinter said: Fail_
 
 ❌ **CONTRIBUTING.md has a Public Domain section**: Fail (`hygiene.contributing-contains-public-domain`)
 
@@ -549,8 +525,6 @@ This project is in the public domain within the United States, and copyright and
  All contributions to this project will be released under the CC0 dedication. By submitting a pull request or issue, you are agreeing to comply with this waiver of copyright interest.
 ```
 
-_repolinter said: Fail_
-
 ❌ **CONTRIBUTING.md has a Security and Responsible Disclosure Policy section**: Fail (`hygiene.contributing-contains-security-and-responsible-disclosure-policy`)
 
 CONTRIBUTING.md has no `### Security and Responsible Disclosure Policy` section.
@@ -562,8 +536,6 @@ CONTRIBUTING.md has no `### Security and Responsible Disclosure Policy` section.
 *Submit a vulnerability:* Vulnerability reports can be submitted through [Bugcrowd](https://bugcrowd.com/cms-vdp). Reports may be submitted anonymously. If you share contact information, we will acknowledge receipt of your report within 3 business days.
  For more information about our Security, Vulnerability, and Responsible Disclosure Policies, see [SECURITY.md](SECURITY.md).
 ```
-
-_repolinter said: Fail_
 
 ❌ **CONTRIBUTING.md has a Writing Issues section**: Fail (`hygiene.contributing-contains-writing-issues`)
 
@@ -586,8 +558,6 @@ CONTRIBUTING.md has no `### Writing Issues` section.
  -->
 ```
 
-_repolinter said: Fail_
-
 ❌ **LICENSE includes "license"**: Fail (`hygiene.license-contains-license`)
 
 LICENSE is missing.
@@ -598,8 +568,6 @@ LICENSE is missing.
 # License 
 Remove this line and attach the license that is being used for this project. For helping choosing a license, visit this website: https://choosealicense.com/
 ```
-
-_repolinter said: Pass_
 
 ❌ **README.md has an About the Project section**: Fail (`hygiene.readme-contains-about-the-project`)
 
@@ -612,16 +580,12 @@ The About the Project section has a heading but nothing under it.
 <!-- This should be a longer-form description of the project. It can include history, background, details, problem statements, links to design documents or other supporting materials, or any other information/context that a user or contributor might be interested in. -->
 ```
 
-_repolinter said: Pass_
-
 ❌ **README.md has a Core Team section**: Fail (`hygiene.readme-contains-core-team`)
 
 The Core Team section is inside a comment, so readers can't see it.
 
 1. In README.md, move the Core Team section (line 8) out of the comment it's in.
 2. Fill it in with details about this project.
-
-_repolinter said: Pass_
 
 ❌ **README.md has an Open Source Policy section**: Fail (`hygiene.readme-contains-open-source-policy`)
 
@@ -634,8 +598,6 @@ README.md has no `### Open Source Policy` section.
 We adhere to the [CMS Open Source Policy](https://github.com/CMSGov/cms-open-source-policy). If you have any questions, just [shoot us an email](mailto:opensource@cms.hhs.gov).
 ```
 
-_repolinter said: Fail_
-
 ❌ **README.md has a Policies section**: Fail (`hygiene.readme-contains-policies`)
 
 README.md has no `## Policies` section.
@@ -645,8 +607,6 @@ README.md has no `## Policies` section.
 ```markdown
 ## Policies
 ```
-
-_repolinter said: Fail_
 
 ❌ **README.md has a Public Domain section**: Fail (`hygiene.readme-contains-public-domain`)
 
@@ -659,8 +619,6 @@ README.md has no `## Public Domain` section.
 This project is in the public domain within the United States, and copyright and related rights in the work worldwide are waived through the [CC0 1.0 Universal public domain dedication](https://creativecommons.org/publicdomain/zero/1.0/) as indicated in [LICENSE](LICENSE).
 All contributions to this project will be released under the CC0 dedication. By submitting a pull request or issue, you are agreeing to comply with this waiver of copyright interest.
 ```
-
-_repolinter said: Fail_
 
 ❌ **README.md has a Software Bill of Materials (SBOM) section**: Fail (`hygiene.readme-contains-sbom`)
 
@@ -675,8 +633,6 @@ In the spirit of [Executive Order 14028 - Improving the Nation's Cyber Security]
 For more information and resources about SBOMs, visit: https://www.cisa.gov/sbom.
 ```
 
-_repolinter said: Fail_
-
 ❌ **README.md has a Security and Responsible Disclosure Policy section**: Fail (`hygiene.readme-contains-security-and-responsible-disclosure-policy`)
 
 README.md has no `### Security and Responsible Disclosure Policy` section.
@@ -688,8 +644,6 @@ README.md has no `### Security and Responsible Disclosure Policy` section.
 *Submit a vulnerability:* Vulnerability reports can be submitted through [Bugcrowd](https://bugcrowd.com/cms-vdp). Reports may be submitted anonymously. If you share contact information, we will acknowledge receipt of your report within 3 business days.
 For more information about our Security, Vulnerability, and Responsible Disclosure Policies, see [SECURITY.md](SECURITY.md).
 ```
-
-_repolinter said: Fail_
 
 **Warnings (20)**
 
@@ -709,8 +663,6 @@ CONTRIBUTING.md has no `### Coding Style and Linters` section.
 -->
 ```
 
-_repolinter said: Fail_
-
 ❌ **CONTRIBUTING.md has a Documentation section**: Fail (`hygiene.contributing-contains-documentation`)
 
 CONTRIBUTING.md has no `## Documentation` section.
@@ -724,8 +676,6 @@ We also welcome improvements to the project documentation or to the existing doc
  -->
 ```
 
-_repolinter said: Fail_
-
 ❌ **CONTRIBUTING.md has a How to Contribute section**: Fail (`hygiene.contributing-contains-how-to-contribute`)
 
 CONTRIBUTING.md has no `## How to Contribute` section.
@@ -738,8 +688,6 @@ We're so thankful you're considering contributing to an [open source project of 
  We encourage you to read this project's CONTRIBUTING policy (you are here), its [LICENSE](LICENSE.md), and its [README](README.md).
 ```
 
-_repolinter said: Fail_
-
 ❌ **CONTRIBUTING.md has a Testing Conventions section**: Fail (`hygiene.contributing-contains-testing-conventions`)
 
 CONTRIBUTING.md has no `### Testing Conventions` section.
@@ -750,8 +698,6 @@ CONTRIBUTING.md has no `### Testing Conventions` section.
 ### Testing Conventions 
 <!--- TODO: Discuss where tests can be found, how they are run, and what kind of tests/coverage strategy and goals the project has. -->
 ```
-
-_repolinter said: Fail_
 
 ❌ **CONTRIBUTING.md has a Workflow and Branching section**: Fail (`hygiene.contributing-contains-workflow-and-branching`)
 
@@ -774,8 +720,6 @@ We follow the [GitHub Flow Workflow](https://guides.github.com/introduction/flow
 -->
 ```
 
-_repolinter said: Fail_
-
 ❌ **README.md has an Agency Mission section**: Fail (`hygiene.readme-contains-agency-mission`)
 
 README.md has no `## Agency Mission` section.
@@ -786,8 +730,6 @@ README.md has no `## Agency Mission` section.
 ## Agency Mission 
 <!-- Provide the mission of the agency and how this project aligns. -->
 ```
-
-_repolinter said: Fail_
 
 ❌ **README.md has a Branching Model section**: Fail (`hygiene.readme-contains-branching-model`)
 
@@ -811,8 +753,6 @@ This project uses **continuous deployment** using [Github Actions](https://githu
 Pull-requests are merged to `main` and the changes are immediately deployed to the development environment. Releases are created to push changes to production.-->
 ```
 
-_repolinter said: Fail_
-
 ❌ **README.md has a Codeowners section**: Fail (`hygiene.readme-contains-codeowners`)
 
 README.md has no `## Codeowners` section.
@@ -823,8 +763,6 @@ README.md has no `## Codeowners` section.
 ## Codeowners 
  The contents of this repository are managed by {responsible organization(s)}. Those responsible for the code and documentation in this repository can be found in [COMMUNITY.md](COMMUNITY.md).
 ```
-
-_repolinter said: Fail_
 
 ❌ **README.md has a Coding Style and Linters section**: Fail (`hygiene.readme-contains-coding-style-and-linters`)
 
@@ -837,8 +775,6 @@ README.md has no `## Coding Style and Linters` section.
 <!-- TODO - Add the repo's linting and code style guidelines --> 
  Each application has its own linting and testing guidelines. Lint and code tests are run on each commit, so linters and tests should be run locally before commiting.
 ```
-
-_repolinter said: Fail_
 
 ❌ **README.md has a Community section**: Fail (`hygiene.readme-contains-community`)
 
@@ -855,8 +791,6 @@ We know that we can learn from a wide variety of communities, including those wh
 We also recognize capacity building as a key part of involving a diverse open source community. We are doing our best to use accessible language, provide technical and process documents, and offer support to community members with a wide variety of backgrounds and skillsets.
 ```
 
-_repolinter said: Pass_
-
 ❌ **README.md has a Community Guidelines section**: Fail (`hygiene.readme-contains-community-guidelines`)
 
 README.md has no `## Community Guidelines` section.
@@ -867,8 +801,6 @@ README.md has no `## Community Guidelines` section.
 ## Community Guidelines 
 Principles and guidelines for participating in our open source community are can be found in [COMMUNITY.md](COMMUNITY.md). Please read them before joining or starting a conversation in this repo or one of the channels listed below. All community members and participants are expected to adhere to the community guidelines and code of conduct when participating in community spaces including: code repositories, communication channels and venues, and events.
 ```
-
-_repolinter said: Fail_
 
 ❌ **README.md has a Contributing section**: Fail (`hygiene.readme-contains-contributing`)
 
@@ -881,8 +813,6 @@ README.md has no `## Contributing` section.
 Thank you for considering contributing to an Open Source project of the US Government! For more information about our contribution guidelines, see [CONTRIBUTING.md](CONTRIBUTING.md).
 ```
 
-_repolinter said: Fail_
-
 ❌ **README.md has a Development and Software Delivery Lifecycle section**: Fail (`hygiene.readme-contains-development-and-software-delivery-lifecycle`)
 
 README.md has no `## Development and Software Delivery Lifecycle` section.
@@ -893,8 +823,6 @@ README.md has no `## Development and Software Delivery Lifecycle` section.
 ## Development and Software Delivery Lifecycle 
 The following guide is for members of the project team who have access to the repository as well as code contributors. The main difference between internal and external contributions is that external contributors will need to fork the project and will not be able to merge their own pull requests. For more information on contributing, see: [CONTRIBUTING.md](./CONTRIBUTING.md).
 ```
-
-_repolinter said: Fail_
 
 ❌ **README.md has a Documentation Index section**: Fail (`hygiene.readme-contains-documentation-index`)
 
@@ -908,15 +836,11 @@ README.md has no `## Documentation Index` section.
  **{list of .md at top directory and descriptions}**
 ```
 
-_repolinter said: Fail_
-
 ❌ **README.md has a Feedback section**: Fail (`hygiene.readme-contains-feedback`)
 
 The Feedback section still has template text: `{contact_email}`.
 
 1. In README.md, replace `{contact_email}` in the Feedback section (line 12) with details about this project.
-
-_repolinter said: Pass_
 
 ❌ **README.md has a Glossary section**: Fail (`hygiene.readme-contains-glossary`)
 
@@ -928,8 +852,6 @@ README.md has no `## Glossary` section.
 ## Glossary 
 Information about terminology and acronyms used in this documentation may be found in [GLOSSARY.md](GLOSSARY.md).
 ```
-
-_repolinter said: Fail_
 
 ❌ **README.md has a Local Development section**: Fail (`hygiene.readme-contains-local-development`)
 
@@ -943,8 +865,6 @@ README.md has no `## Local Development` section.
 This project is monorepo with several apps. Please see the [api](./api/README.md) and [frontend](./frontend/README.md) READMEs for information on spinning up those projects locally. Also see the project [documentation](./documentation) for more info. -->
 ```
 
-_repolinter said: Fail_
-
 ❌ **README.md has a Project Mission section**: Fail (`hygiene.readme-contains-project-mission`)
 
 README.md has no `## Project Mission` section.
@@ -955,8 +875,6 @@ README.md has no `## Project Mission` section.
 ## Project Mission 
 <!-- Provide the core mission and objectives driving this project. -->
 ```
-
-_repolinter said: Fail_
 
 ❌ **README.md has a Repository Structure section**: Fail (`hygiene.readme-contains-repository-structure`)
 
@@ -971,8 +889,6 @@ README.md has no `## Repository Structure` section.
  **{list directories and descriptions}**
 ```
 
-_repolinter said: Fail_
-
 ❌ **README.md has a Team Mission section**: Fail (`hygiene.readme-contains-team-mission`)
 
 README.md has no `## Team Mission` section.
@@ -984,18 +900,16 @@ README.md has no `## Team Mission` section.
 <!-- Provide the team's mission and how they work together. -->
 ```
 
-_repolinter said: Fail_
-
 **Passed (8)**
 
-- ✅ CONTRIBUTING.md has a Getting Started section (`hygiene.contributing-contains-getting-started`) · repolinter said: Pass
-- ✅ CONTRIBUTING.md has an Open Source Policy section (`hygiene.contributing-contains-open-source-policy`) · repolinter said: Pass
-- ✅ CONTRIBUTING.md has a Policies section (`hygiene.contributing-contains-policies`) · repolinter said: Pass
-- ✅ CONTRIBUTING.md exists (`hygiene.contributing-file-exists`) · repolinter said: Pass
-- ✅ LICENSE exists (`hygiene.license-file-exists`) · repolinter said: Pass
-- ✅ README.md exists (`hygiene.readme-file-exists`) · repolinter said: Pass
-- ✅ SECURITY.md has a Security and Responsible Disclosure Policy section (`hygiene.security-contains-security-and-responsible-disclosure-policy`) · repolinter said: Pass
-- ✅ SECURITY.md exists (`hygiene.security-file-exists`) · repolinter said: Pass
+- ✅ CONTRIBUTING.md has a Getting Started section (`hygiene.contributing-contains-getting-started`)
+- ✅ CONTRIBUTING.md has an Open Source Policy section (`hygiene.contributing-contains-open-source-policy`)
+- ✅ CONTRIBUTING.md has a Policies section (`hygiene.contributing-contains-policies`)
+- ✅ CONTRIBUTING.md exists (`hygiene.contributing-file-exists`)
+- ✅ LICENSE exists (`hygiene.license-file-exists`)
+- ✅ README.md exists (`hygiene.readme-file-exists`)
+- ✅ SECURITY.md has a Security and Responsible Disclosure Policy section (`hygiene.security-contains-security-and-responsible-disclosure-policy`)
+- ✅ SECURITY.md exists (`hygiene.security-file-exists`)
 
 <!-- outbounder:end hygiene -->
 
@@ -1065,7 +979,7 @@ code.json lists `exemptByCIO` as its usage type, which exempts the code from bei
 1. If the code is being released as open source, set `permissions.usageType` to `["openSource"]` and clear `exemptionText`.
 2. If the exemption is right, the repo shouldn't be made public. Talk to the OSPO.
 
-**Warnings (3)**
+**Warnings (2)**
 
 ❌ **code.json has every required field filled in**: Fail (`codejson.complete`)
 
@@ -1079,12 +993,6 @@ These required code.json fields are still blank: `contractNumber`.
 code.json lists `Python`, but outbounder didn't find it in the repo.
 
 1. Remove `Python` from `languages` in code.json, or check the spelling against the names GitHub shows for the repo's languages.
-
-❌ **code.json's tags include the repo's GitHub topics**: Fail (`codejson.tags`)
-
-These GitHub topics aren't in code.json's tags: `claims`.
-
-1. Add `claims` to `tags` in code.json.
 
 **Passed (1)**
 

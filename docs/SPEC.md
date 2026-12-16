@@ -12,6 +12,7 @@
 - **Tooling.** Built in TypeScript, reusing codejson-core; gitleaks scans the history. Published on npm and requires Node 26.
 - **First version scope.** It checks hygiene and code.json, plus commit history, for Tiers 1–4.
 - **Local copies only.** The tool checks a repo you have cloned. It doesn't clone from GitHub itself.
+- **Built for the agent.** The CLI does only what an agent can't do reliably on its own: the checks and the results. Setting up tools, recording decisions and looking things up on GitHub are left to the agent or a person.
 
 ## What changed since v2
 
@@ -63,7 +64,7 @@ Today, outbounding is manual: clone the repo, go through the checklist, and make
 
 **"Nothing is blocking"** means no blocking item is failing, couldn't be checked, or is waiting on a person.
 
-**Overrides.** A person can override any result with a written reason. Overrides are saved in the local decisions file and shown in the checklist, so it's always clear what a person changed and why.
+**Overrides.** A person can override any result with a written reason. Overrides are saved in the local decisions file and shown in the checklist, so it's always clear what a person changed and why. The decisions file is plain YAML that the agent or a person edits directly.
 
 ## 4. First checks: hygiene and code.json
 
@@ -109,8 +110,6 @@ We welcome the community's input.
 | Feedback | Pass | **Fail: template text** | `{contact_email}` was never filled in |
 | Community | Pass | **Fail: missing** | The word appears in a sentence, but there's no Community section |
 
-During rollout, the checklist shows both results side by side, so teams can see why something that used to pass now fails.
-
 Standard policy text (Open Source Policy, Public Domain, and Security and Responsible Disclosure) is meant to be copied word for word, so unchanged template text is fine in those sections.
 
 **code.json.** First the tool checks that code.json is valid, using codejson-core. Then it checks that code.json agrees with the repo:
@@ -122,7 +121,6 @@ Standard policy text (Open Source Policy, Public Domain, and Security and Respon
 | The repo URL matches the actual repo | Blocking |
 | The usage type isn't an exemption | Blocking |
 | The languages match what's in the repo | Warning |
-| The tags include the repo's GitHub topics | Warning |
 
 Descriptions aren't compared. The README, the GitHub About section and code.json can say different things if the maintainer chooses.
 
@@ -130,7 +128,7 @@ Descriptions aren't compared. The README, the GitHub About section and code.json
 
 **What it scans.** The tool scans every commit on every branch and tag, plus old pull requests. GitHub keeps old pull requests, and they become public along with the repo.
 
-A fresh clone doesn't include old pull requests. The tool tells you, and gives you the one-line command to fetch them. Until you do, that part of the scan shows "Couldn't check."
+A fresh clone doesn't include old pull requests. The tool tells you, and gives you the one-line command to fetch them. Until you do, that part of the scan shows "Couldn't check." The tool only looks at the local copy, so it can't tell a repo that never had a pull request from one whose pull requests weren't fetched. For a repo that never had one, a person overrides that check with a reason.
 
 **What it looks for.**
 
@@ -139,8 +137,6 @@ A fresh clone doesn't include old pull requests. The tool tells you, and gives y
 - PII/PHI: SSNs, Medicare IDs (MBI and the older HICN), NPIs, credit card numbers, ITINs and DEA numbers. Each match is checked against that number's format or checksum rules to cut down on false alarms.
 - data files with columns like name, date of birth, address or beneficiary ID
 - files that shouldn't be there, even if deleted later: `.env` files, keys, Terraform state files, database files, spreadsheets and large CSVs
-- personal email addresses in commits, flagged as information only and never blocking
-- rude language, using a short published word list. Matches go to a person and don't block on their own.
 
 **Finding internal URLs without a list.** No ready-made tool decides which URLs are internal, because "internal" is different for every organization. So the tool uses rules that spot addresses that *can't* be public, and lists everything else for a quick skim:
 
@@ -221,7 +217,7 @@ Commits the agent makes are labeled, so reviewers know what it wrote.
 - **linguist-js**, to detect languages. It uses the same rules GitHub uses to show a repo's languages, so results match what GitHub shows.
 - **The Public Suffix List**, to tell real domain endings apart from internal ones
 
-All of these are fine to run on CMS machines. A `doctor` command checks what's installed and can download the right versions if you ask it to.
+All of these are fine to run on CMS machines. If gitleaks is missing, the history checks show "Couldn't check" and say how to install it.
 
 ## 10. How we'll know it works
 

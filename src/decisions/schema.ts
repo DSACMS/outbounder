@@ -93,8 +93,8 @@ export interface FileDecision {
 }
 
 /**
- * What makes two entries the same decision. `decide` replaces an entry with
- * the same key, and a file with two entries for one key is invalid.
+ * What makes two entries the same decision. A file with two entries for one
+ * key is invalid.
  */
 export function decisionKey(entry: DecisionEntry): string {
   switch (entry.kind) {

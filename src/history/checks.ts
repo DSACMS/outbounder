@@ -34,12 +34,6 @@ export const HISTORY_CHECKS = {
     level: "blocking",
     findingStatus: "needs_person",
   },
-  impolite: {
-    id: "history.impolite",
-    title: "No rude language in the history",
-    level: "warning",
-    findingStatus: "needs_person",
-  },
   internalHosts: {
     id: "history.internal-hosts",
     title: "No internal URLs or IP addresses in the history",
@@ -58,12 +52,6 @@ export const HISTORY_CHECKS = {
     level: "blocking",
     findingStatus: "needs_person",
   },
-  emails: {
-    id: "history.emails",
-    title: "Email addresses that become public",
-    level: "info",
-    findingStatus: "needs_person",
-  },
   suppressions: {
     id: "history.suppressions",
     title: "gitleaks suppressions in the repo",
@@ -75,16 +63,12 @@ export const HISTORY_CHECKS = {
 /** The fields every history check shares. */
 export function historyBase(
   meta: HistoryCheckMeta,
-): Pick<
-  CheckInput,
-  "id" | "section" | "title" | "level" | "legacy" | "override"
-> {
+): Pick<CheckInput, "id" | "section" | "title" | "level" | "override"> {
   return {
     id: meta.id,
     section: "commit-history",
     title: meta.title,
     level: meta.level,
-    legacy: null,
     override: null,
   };
 }

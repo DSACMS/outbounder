@@ -1,11 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from "node:fs";
 import { Command, CommanderError } from "commander";
-import type { CheckDeps } from "./commands/check.ts";
 import { registerCheckCommand } from "./commands/check.ts";
-import { registerDecideCommand } from "./commands/decide.ts";
-import type { DoctorDeps } from "./commands/doctor.ts";
-import { registerDoctorCommand } from "./commands/doctor.ts";
 import type { CliIo } from "./io.ts";
 import { processIo } from "./io.ts";
 import { EXIT_CODES } from "../core/summary.ts";
@@ -24,7 +20,6 @@ export function readVersion(): string {
 export async function main(
   args: readonly string[],
   io: CliIo = processIo,
-  deps: CheckDeps & DoctorDeps = {},
 ): Promise<number> {
   const version = readVersion();
   let exitCode = 0;
@@ -47,9 +42,7 @@ export async function main(
       writeErr: (text) => io.err(text),
     });
 
-  registerCheckCommand(program, io, setExitCode, version, deps);
-  registerDecideCommand(program, io, setExitCode);
-  registerDoctorCommand(program, io, setExitCode, deps);
+  registerCheckCommand(program, io, setExitCode, version);
 
   try {
     await program.parseAsync([...args], { from: "user" });

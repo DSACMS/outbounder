@@ -77,7 +77,6 @@ describe("classifyHost", () => {
     ["127.0.0.1", "ignored"],
     ["example.com", "ignored"],
     ["data.cms.gov", "skim"],
-    // BUILD_PLAN chunk 12 examples.
     ["github.cms.gov", "flagged"],
     ["impl.portal.cms.gov", "flagged"],
     ["jenkins.io", "skim"],
@@ -187,12 +186,6 @@ describe("history.internal-hosts", () => {
           allowPartial: false,
         }),
         runDir,
-        platform: {
-          available: true,
-          reason: null,
-          topics: [],
-          pullRequests: 0,
-        },
         gitleaks: await findGitleaks(runDir, env),
       }),
     );

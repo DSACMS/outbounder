@@ -23,8 +23,7 @@ const SENSITIVE = [
 ];
 
 function actualKey(f: Finding): string {
-  const shown = f.host ?? (f.check === "history.emails" ? f.preview : null);
-  return `${f.check} ${f.rule} ${f.path} ${f.location} ${shown ?? ""}`;
+  return `${f.check} ${f.rule} ${f.path} ${f.location} ${f.host ?? ""}`;
 }
 
 function expectedKey(f: ExpectedFinding): string {

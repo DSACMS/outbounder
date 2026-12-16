@@ -180,12 +180,6 @@ describe("history.pii", () => {
             allowPartial: false,
           }),
           runDir,
-          platform: {
-            available: true,
-            reason: null,
-            topics: [],
-            pullRequests: 0,
-          },
           gitleaks: await findGitleaks(runDir),
         }),
       );

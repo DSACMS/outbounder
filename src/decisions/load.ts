@@ -14,8 +14,6 @@ import {
 export class DecisionsError extends Error {}
 
 export interface LoadedDecisions {
-  /** Kept so `decide` can edit the file without losing comments. */
-  document: Document;
   decisions: FileDecision[];
   /** `sha256:<hex>` of the file's bytes, recorded as `inputs.decisions`. */
   hash: string;
@@ -92,7 +90,7 @@ export function parseDecisions(bytes: Buffer, name: string): LoadedDecisions {
     }
     seen.add(key);
   }
-  return { document, decisions, hash: `sha256:${sha256Hex(bytes)}` };
+  return { decisions, hash: `sha256:${sha256Hex(bytes)}` };
 }
 
 /**

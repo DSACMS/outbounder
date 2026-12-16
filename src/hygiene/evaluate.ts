@@ -5,7 +5,7 @@ import type { Repo } from "../git/repo.ts";
 import { listHeadFiles, readHeadFile } from "../git/repo.ts";
 import type { Ruleset } from "../rules/load.ts";
 import type { SectionResult } from "./markdown.ts";
-import { analyzeSection, legacyMatch } from "./markdown.ts";
+import { analyzeSection } from "./markdown.ts";
 
 export type Rule = Ruleset["rules"][string]["rule"];
 export type ContentsRule = Extract<Rule, { type: "file-contents" }>;
@@ -50,24 +50,12 @@ export function rulePattern(rule: ContentsRule): RegExp {
   );
 }
 
-type Outcome = Pick<CheckInput, "status" | "message" | "fix" | "legacy">;
+type Outcome = Pick<CheckInput, "status" | "message" | "fix">;
 
-function passed(legacyPass: boolean): Outcome {
-  return {
-    status: "pass",
-    message: null,
-    fix: null,
-    legacy: { verdict: legacyPass ? "pass" : "fail" },
-  };
-}
+const PASSED: Outcome = { status: "pass", message: null, fix: null };
 
-function failed(message: string, fix: Fix, legacyPass: boolean): Outcome {
-  return {
-    status: "fail",
-    message,
-    fix,
-    legacy: { verdict: legacyPass ? "pass" : "fail" },
-  };
+function failed(message: string, fix: Fix): Outcome {
+  return { status: "fail", message, fix };
 }
 
 /** The template text a fix offers, or null when the rule has none. */
@@ -109,26 +97,22 @@ function checkExistence(
   const match = picomatch(rule.options.globsAny, {
     nocase: rule.options.nocase ?? false,
   });
-  if (files.some((path) => match(path))) return passed(true);
+  if (files.some((path) => match(path))) return PASSED;
   const name = rule.options["file-name"];
   const snippet = snippetOf(rule);
-  return failed(
-    `${name} is missing.`,
-    {
-      summary: `Create ${name}.`,
-      steps: [
-        `Create ${name} at the top of the repo.`,
-        ...(snippet
-          ? [
-              "Start from the template below, and replace the template text with details about this project.",
-            ]
-          : []),
-      ],
-      file: name,
-      snippet,
-    },
-    false,
-  );
+  return failed(`${name} is missing.`, {
+    summary: `Create ${name}.`,
+    steps: [
+      `Create ${name} at the top of the repo.`,
+      ...(snippet
+        ? [
+            "Start from the template below, and replace the template text with details about this project.",
+          ]
+        : []),
+    ],
+    file: name,
+    snippet,
+  });
 }
 
 /** Turns a section verdict that isn't ok into a message and fix. */
@@ -220,23 +204,15 @@ interface Doc {
 function checkContents(rule: ContentsRule, docs: readonly Doc[]): Outcome {
   const name = rule.options["file-name"];
   if (docs.length === 0) {
-    // repolinter passed this case, so the legacy verdict is pass.
-    return failed(
-      `${name} is missing.`,
-      {
-        summary: `Create ${name}.`,
-        steps: [
-          `Create ${name} at the top of the repo, with the section below.`,
-        ],
-        file: name,
-        snippet: snippetOf(rule),
-      },
-      true,
-    );
+    return failed(`${name} is missing.`, {
+      summary: `Create ${name}.`,
+      steps: [`Create ${name} at the top of the repo, with the section below.`],
+      file: name,
+      snippet: snippetOf(rule),
+    });
   }
 
   const pattern = rulePattern(rule);
-  const legacyPass = docs.every(({ text }) => legacyMatch(text, pattern));
   for (const { path, text } of docs) {
     if (!isMarkdown(path)) {
       if (pattern.test(text)) continue;
@@ -250,15 +226,14 @@ function checkContents(rule: ContentsRule, docs: readonly Doc[]): Outcome {
           file: path,
           snippet: snippetOf(rule),
         },
-        legacyPass,
       );
     }
     const section = analyzeSection(text, pattern);
     if (section.verdict === "ok") continue;
     const { message, fix } = describeSection(rule, path, section);
-    return failed(message, fix, legacyPass);
+    return failed(message, fix);
   }
-  return passed(legacyPass);
+  return PASSED;
 }
 
 /**

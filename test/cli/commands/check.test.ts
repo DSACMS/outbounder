@@ -7,11 +7,9 @@ import { parseTier } from "../../../src/cli/commands/check.ts";
 import { main } from "../../../src/cli/main.ts";
 import type { Report } from "../../../src/core/types.ts";
 import { SECTION_IDS } from "../../../src/core/types.ts";
-import type { GitHubClient } from "../../../src/github/client.ts";
 import { loadTierRules, TIERS } from "../../../src/rules/load.ts";
 import type { FixtureRepo } from "../../helpers/fixture-repo.ts";
 import { createFixtureRepo } from "../../helpers/fixture-repo.ts";
-import { fakeGitHub } from "../../helpers/fake-github.ts";
 import { itWithGitleaks } from "../../helpers/gitleaks.ts";
 import { expectGolden } from "../../helpers/golden.ts";
 import {
@@ -20,7 +18,6 @@ import {
 } from "../../helpers/planted-secrets.ts";
 import {
   createGoodFixture,
-  GOOD_GITHUB,
   goodFixtureFiles,
   validCodeJson,
 } from "../../helpers/good-fixture.ts";
@@ -60,16 +57,7 @@ describe("parseTier", () => {
   );
 });
 
-const MESSY_GITHUB = fakeGitHub({ topics: ["claims", "cms"], pullRequests: 3 });
-
 async function run(
-  ...args: string[]
-): Promise<{ code: number; out: string; err: string }> {
-  return runWith(MESSY_GITHUB, ...args);
-}
-
-async function runWith(
-  github: GitHubClient,
   ...args: string[]
 ): Promise<{ code: number; out: string; err: string }> {
   let out = "";
@@ -83,7 +71,7 @@ async function runWith(
     },
     color: false,
   };
-  const code = await main(args, io, { github });
+  const code = await main(args, io);
   return { code, out, err };
 }
 
@@ -173,8 +161,7 @@ describe("outbounder check", () => {
     itWithGitleaks("is clear and exits 0", async () => {
       const repo = await fixture(() => createGoodFixture(tier));
       const out = await tempOut();
-      const result = await runWith(
-        GOOD_GITHUB,
+      const result = await run(
         "check",
         repo.path,
         "--tier",
@@ -219,15 +206,7 @@ describe("outbounder check", () => {
         }),
       );
       const out = await tempOut();
-      const result = await runWith(
-        GOOD_GITHUB,
-        "check",
-        repo.path,
-        "--tier",
-        "2",
-        "--out",
-        out,
-      );
+      const result = await run("check", repo.path, "--tier", "2", "--out", out);
       expect(result.code).toBe(1);
       const report = JSON.parse(
         await readFile(join(out, "report.json"), "utf8"),
@@ -317,17 +296,20 @@ describe("outbounder check", () => {
     const repo = await fixture(createMessyFixture);
     const out = await tempOut();
     const decisions = join(out, "decisions.yaml");
-    const decide = (...args: string[]) =>
-      run("decide", ...args, "--by", "Jane Doe", "--decisions", decisions);
-    for (const args of [
-      ["codejson.repository-url", "--reason", "The repo moves at outbound"],
-      ["codejson.tier", "--reason", "Tier 2 is planned", "--suggest"],
-      ["hygiene.no-such-check", "--reason", "Typo"],
-    ]) {
-      expect((await decide("override", ...args, "--status", "pass")).code).toBe(
-        0,
-      );
-    }
+    const override = (check: string, reason: string, confirmed: boolean) =>
+      `  - { check: ${check}, status: pass, reason: ${reason}, by: Jane Doe, confirmed: ${confirmed} }`;
+    await mkdir(out, { recursive: true });
+    await writeFile(
+      decisions,
+      [
+        "version: 1",
+        "overrides:",
+        override("codejson.repository-url", "The repo moves at outbound", true),
+        override("codejson.tier", "Tier 2 is planned", false),
+        override("hygiene.no-such-check", "Typo", true),
+        "",
+      ].join("\n"),
+    );
 
     const result = await run("check", repo.path, "--tier", "1", "--out", out);
     expect(result.out).toContain(

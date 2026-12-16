@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FindingInput } from "../../src/core/report.ts";
-import type { PlatformSnapshot } from "../../src/core/types.ts";
 import { acquire } from "../../src/git/acquire.ts";
 import { evaluateFinal } from "../helpers/history.ts";
 import {
@@ -21,13 +20,6 @@ import { itWithGitleaks } from "../helpers/gitleaks.ts";
 import { expectGolden } from "../helpers/golden.ts";
 import { plantedSecretsSpec } from "../helpers/planted-secrets.ts";
 
-const PLATFORM: PlatformSnapshot = {
-  available: true,
-  reason: null,
-  topics: [],
-  pullRequests: 1,
-};
-
 describe("secrets scanning", () => {
   let fixture: FixtureRepo;
   beforeAll(async () => {
@@ -43,7 +35,6 @@ describe("secrets scanning", () => {
       return evaluateFinal({
         repo,
         runDir,
-        platform: PLATFORM,
         gitleaks: await findGitleaks(runDir, env),
       });
     });
@@ -124,7 +115,6 @@ describe("routing and deduplication", () => {
   it.each([
     ["outbounder-pii-ssn", "history.pii"],
     ["outbounder-host-url", "history.internal-hosts"],
-    ["outbounder-impolite", "history.impolite"],
     ["aws-access-token", "history.secrets"],
     ["cms-private-key", "history.secrets"],
   ])("%s goes to %s", (rule, check) => {

@@ -7,9 +7,9 @@ import type { Repo } from "../git/repo.ts";
 import { RULES_DIR } from "../rules/load.ts";
 import type { FindingSource } from "./finding.ts";
 
-// Files that shouldn't be in the history, even if deleted later (SPEC §5,
-// BUILD_PLAN chunk 13). Files are judged by name and size, and CSV and TSV
-// files by their header row. Their contents are never reported.
+// Files that shouldn't be in the history, even if deleted later (SPEC §5).
+// Files are judged by name and size, and CSV and TSV files by their header
+// row. Their contents are never reported.
 
 /** One version of a file: a commit that added or changed it. */
 export interface FileVersion {
