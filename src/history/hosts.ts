@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import ipaddr from "ipaddr.js";
+import { BlockList, isIPv4 } from "node:net";
 import { getSubdomain, parse } from "tldts";
 import { compareCodePoints } from "../core/sort.ts";
 import type { Hosts } from "../core/types.ts";
@@ -81,7 +81,7 @@ export function hostOf(leak: Pick<Leak, "rule" | "secret">): string | null {
     return null;
   }
   const host = leak.secret.toLowerCase();
-  if (/^[0-9.]+$/.test(host) && !ipaddr.IPv4.isValidFourPartDecimal(host)) {
+  if (/^[0-9.]+$/.test(host) && !isIPv4(host)) {
     return null;
   }
   return host;
@@ -134,32 +134,47 @@ const INTERNAL_WORDS: ReadonlySet<string> = new Set(
   readHostList("internal-host-words.txt"),
 );
 
-const IPV4_FLAGGED: Partial<Record<string, string>> = {
-  private: "private IP address",
-  linkLocal: "link-local IP address",
-  carrierGradeNat: "carrier-grade NAT IP address",
-};
-const IPV4_IGNORED = new Set(["loopback", "unspecified", "broadcast"]);
-const DOCUMENTATION_RANGES = [
-  "192.0.2.0/24",
-  "198.51.100.0/24",
-  "203.0.113.0/24",
-].map((cidr) => ipaddr.IPv4.parseCIDR(cidr));
+function ipv4Ranges(
+  subnets: readonly (readonly [string, number])[],
+): BlockList {
+  const list = new BlockList();
+  for (const [network, prefix] of subnets) {
+    list.addSubnet(network, prefix, "ipv4");
+  }
+  return list;
+}
+
+const IPV4_FLAGGED = [
+  [
+    "private IP address",
+    ipv4Ranges([
+      ["10.0.0.0", 8],
+      ["172.16.0.0", 12],
+      ["192.168.0.0", 16],
+    ]),
+  ],
+  ["link-local IP address", ipv4Ranges([["169.254.0.0", 16]])],
+  ["carrier-grade NAT IP address", ipv4Ranges([["100.64.0.0", 10]])],
+] as const;
+// Unspecified, loopback, broadcast, and the documentation ranges (RFC 5737).
+const IPV4_IGNORED = ipv4Ranges([
+  ["0.0.0.0", 8],
+  ["127.0.0.0", 8],
+  ["255.255.255.255", 32],
+  ["192.0.2.0", 24],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+]);
 // Every cloud's instance metadata address. It's public knowledge, not a leak.
 const METADATA_ADDRESS = "169.254.169.254";
 
 function classifyIpv4(address: string): HostClass {
   if (address === METADATA_ADDRESS) return { kind: "ignored" };
-  const parsed = ipaddr.IPv4.parse(address);
-  const range = parsed.range();
-  const reason = IPV4_FLAGGED[range];
-  if (reason !== undefined) return { kind: "flagged", reason };
-  if (
-    IPV4_IGNORED.has(range) ||
-    DOCUMENTATION_RANGES.some((cidr) => parsed.match(cidr))
-  ) {
-    return { kind: "ignored" };
-  }
+  const flagged = IPV4_FLAGGED.find(([, ranges]) =>
+    ranges.check(address, "ipv4"),
+  );
+  if (flagged !== undefined) return { kind: "flagged", reason: flagged[0] };
+  if (IPV4_IGNORED.check(address, "ipv4")) return { kind: "ignored" };
   return { kind: "skim" };
 }
 
@@ -198,7 +213,7 @@ function hasInternalWord(host: string): boolean {
  * §5 table. The first rule that matches wins.
  */
 export function classifyHost(host: string): HostClass {
-  if (ipaddr.IPv4.isValidFourPartDecimal(host)) return classifyIpv4(host);
+  if (isIPv4(host)) return classifyIpv4(host);
   if (isReserved(host) || isPublicHost(host)) return { kind: "ignored" };
   if (!host.includes(".")) {
     return { kind: "flagged", reason: "single-word hostname" };

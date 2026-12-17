@@ -67,7 +67,6 @@ Pin exact versions. Use the version below where one is given. Otherwise pin the 
 | codejson-core **0.3.0** | code.json schema and validation (CMS profile) | 07 |
 | linguist-js | Language detection (needs Node 26 or later; always `offline: true`) | 08 |
 | tldts | Public Suffix List, bundled with each version | 12 |
-| ipaddr.js | IP range classification | 12 |
 
 **External binaries:** `git` is required. **gitleaks 8.30.1** is pinned. The tool finds it through `OUTBOUNDER_GITLEAKS`, then `PATH`, and never installs it.
 

@@ -107,6 +107,11 @@ describe("classifyHost", () => {
     ["198.51.100.10", "ignored"],
     ["203.0.113.10", "ignored"],
     ["8.8.8.8", "skim"],
+    // Just outside a range's edge.
+    ["172.32.0.1", "skim"],
+    ["100.128.0.1", "skim"],
+    ["169.255.0.1", "skim"],
+    ["127.255.255.254", "ignored"],
     ["printer.home.arpa", "flagged"],
     ["app.localhost", "ignored"],
     ["api.example.net", "ignored"],
