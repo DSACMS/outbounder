@@ -56,11 +56,15 @@ describe("parseTier", () => {
   );
 });
 
-async function run(
-  ...args: string[]
-): Promise<{ code: number; out: string; err: string }> {
+async function run(...args: string[]): Promise<{
+  code: number;
+  out: string;
+  err: string;
+  progress: (string | null)[];
+}> {
   let out = "";
   let err = "";
+  const progress: (string | null)[] = [];
   const io = {
     out: (text: string) => {
       out += text;
@@ -68,10 +72,13 @@ async function run(
     err: (text: string) => {
       err += text;
     },
+    progress: (text: string | null) => {
+      progress.push(text);
+    },
     color: false,
   };
   const code = await main(args, io);
-  return { code, out, err };
+  return { code, out, err, progress };
 }
 
 /** A schema-valid code.json that disagrees with the messy repo in every way it can. */
@@ -231,6 +238,19 @@ describe("outbounder check", () => {
         await readFile(join(first, name)),
       );
     }
+  });
+
+  it("reports each stage in order, then clears the progress line", async () => {
+    const repo = await fixture(() => createGoodFixture(1));
+    const out = await tempOut();
+    const result = await run("check", repo.path, "--tier", "1", "--out", out);
+    expect(result.progress).toEqual([
+      "Copying the repo…",
+      "Checking files, code.json and 1 commit of history…",
+      "Scanning 1 commit for secrets and personal data…",
+      "Writing the checklist…",
+      null,
+    ]);
   });
 
   it("keeps a person's edits outside the markers and replaces what's inside", async () => {

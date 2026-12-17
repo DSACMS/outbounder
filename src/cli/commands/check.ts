@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Command } from "commander";
 import type { CliIo } from "../io.ts";
 import type { CheckInput } from "../../core/report.ts";
+import { counted } from "../../core/format.ts";
 import { buildReport } from "../../core/report.ts";
 import { EXIT_CODES, exitCodeFor } from "../../core/summary.ts";
 import type { ChecklistSectionId, Report } from "../../core/types.ts";
@@ -124,14 +125,21 @@ function dependencyVersion(name: string): string {
 async function runCheck(
   path: string,
   tier: Tier,
-  options: { allowPartial: boolean; version: string },
+  options: {
+    allowPartial: boolean;
+    version: string;
+    progress: CliIo["progress"];
+  },
 ): Promise<{ report: Report; rules: TierRules }> {
   const rules = loadTierRules(tier);
   return withRunDir(async (runDir) => {
+    options.progress("Copying the repo…");
     const repo = await acquire(path, runDir, {
       allowPartial: options.allowPartial,
     });
     const { facts } = repo;
+    const commits = counted(facts.commitCount, "commit", "commits");
+    options.progress(`Checking files, code.json and ${commits} of history…`);
     const snapshot = headSnapshot(repo, join(runDir.path, "head"));
     const codeJson = readCodeJson(repo);
     const { languages, ...coreMetas } = CODEJSON_CHECKS;
@@ -179,6 +187,8 @@ async function runCheck(
         .then((check) => [check])
         .catch(crashed(metadataChecks([languages]))),
     ]);
+    // The history scan is nearly always the last one still running.
+    options.progress(`Scanning ${commits} for secrets and personal data…`);
     const { checks: historyChecks, findings, hosts } = await history;
     const checks = [...historyChecks, ...groups.flat()];
     const report = buildReport({
@@ -268,6 +278,7 @@ export function registerCheckCommand(
         result = await runCheck(parsed.path, tier.tier, {
           allowPartial: options.allowPartial,
           version,
+          progress: (text) => io.progress(text),
         });
       } catch (error) {
         if (!(error instanceof AcquireError || error instanceof GitError)) {
@@ -278,6 +289,7 @@ export function registerCheckCommand(
         return;
       }
 
+      io.progress("Writing the checklist…");
       let outputs: WrittenOutputs;
       try {
         outputs = await writeOutputs(options.out, result.report, result.rules);

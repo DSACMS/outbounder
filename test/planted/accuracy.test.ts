@@ -48,7 +48,12 @@ describe("the planted-problems repo", () => {
     "finds every planted problem in the right place, and nothing else that blocks",
     async () => {
       const out = join(outDir, "review");
-      const io = { out: () => {}, err: () => {}, color: false };
+      const io = {
+        out: () => {},
+        err: () => {},
+        progress: () => {},
+        color: false,
+      };
       expect(
         await main(["check", repo.path, "--tier", "1", "--out", out], io),
       ).toBe(1);

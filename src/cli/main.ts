@@ -52,6 +52,9 @@ export async function main(
       return error.exitCode === 0 ? 0 : EXIT_CODES.couldntRun;
     }
     throw error;
+  } finally {
+    // An internal error skips io.out and io.err, which would clear the line.
+    io.progress(null);
   }
   return exitCode;
 }

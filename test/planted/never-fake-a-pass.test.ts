@@ -92,7 +92,12 @@ describe("never fake a pass", () => {
       const scratch = join(outRoot, name);
       const args = await setup(fixture, scratch);
       const out = join(scratch, "out");
-      const io = { out: () => {}, err: () => {}, color: false };
+      const io = {
+        out: () => {},
+        err: () => {},
+        progress: () => {},
+        color: false,
+      };
       const code = await main(
         ["check", ...args, "--tier", "1", "--out", out],
         io,

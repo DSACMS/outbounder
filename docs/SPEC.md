@@ -168,7 +168,7 @@ How the tool decides what goes where:
 
 ## 6. What you get back
 
-The tool writes two files to an output folder you choose, plus a short summary in the terminal:
+The tool writes two files to an output folder you choose, plus a short summary in the terminal. While it runs, it shows which step it's on (copying the repo, scanning the history, writing the checklist). That line appears only in a terminal and is gone before the summary prints, so piped output and CI logs never contain it:
 
 - **`tierN-checklist.md`** (for example `tier2-checklist.md`): the official checklist for the tier being reviewed, with the Results sections filled in, including fix instructions
 - **`report.json`**: the same results for the agent

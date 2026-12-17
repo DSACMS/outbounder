@@ -25,6 +25,7 @@ async function run(
     err: (text) => {
       err += text;
     },
+    progress: () => {},
     color: false,
   });
   return { code, out, err };
