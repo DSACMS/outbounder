@@ -55,7 +55,7 @@ Then score the three criteria:
 
 1. **Every planted secret found.** The planted-problems tests have to pass. Also, every secret the reviewers found in a past outbound must show up under `history.secrets`, unless it was removed from the history before that commit.
 2. **No section passed that a reviewer failed.** A section passes when every blocking check in it is `pass`. Any section that passes here but failed the manual review is a miss. There must be no misses. For each one, find out why, and fix the check or add a planted example before going on.
-3. **Few false alarms.** Open each outbound's `checklist.md` and count the findings a reviewer would call false alarms. Write the count down for each outbound. If people would stop reading the findings, the rules need tuning.
+3. **Few false alarms.** Open each outbound's checklist (`tierN-checklist.md`) and count the findings a reviewer would call false alarms. Write the count down for each outbound. If people would stop reading the findings, the rules need tuning.
 
 Keep a table like this one, in a private place:
 

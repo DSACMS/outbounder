@@ -39,7 +39,7 @@ The spec doesn't settle these. The maintainer should confirm them before chunk 0
 | D7 | A finding's fingerprint is built from its **location only**. It never includes a hash of the value. | A hash of a 9-digit SSN or a short password can be reversed by brute force. Fingerprints appear in the PR description. |
 | D8 | A secret preview (its first 4 characters) is shown only for secrets **16 or more characters long**. | For short secrets, 4 characters gives away too much. |
 | D9 | The first version checks **IPv4 addresses only**. | SPEC §5 lists IPv4 ranges. IPv6 is noted for later. |
-| D10 | One **review folder**, `./outbounder-review/` by default, holds `checklist.md` and `report.json`. | Everything for one review sits in one place, and the user decides whether to commit it. |
+| D10 | One **review folder**, `./outbounder-review/` by default, holds `tierN-checklist.md` and `report.json`. | Everything for one review sits in one place, and the user decides whether to commit it. |
 | D11 | _Removed._ There's no decisions file. A person records overrides, false positives and host calls in the checklist. | The CLI reports what it finds; people's judgments live with the review, not in the tool. |
 | D12 | A **`codejson.complete`** warning lists required code.json fields that are still blank. | The checklist's Tracking item asks for a *completed* code.json. |
 | D13 | Checklist sections the tool doesn't check are **left exactly as they are** for a person to fill in. | Nothing is faked. The summary at the top lists which sections weren't checked. |
@@ -107,7 +107,7 @@ test/
 3. **Mirror the local repo** into a temporary folder and record its facts: head commit, branch, refs and coverage.
 4. **Run the hygiene, code.json and history modules** in parallel. If a module crashes, its checks become "Couldn't check" with an internal-error message.
 5. **Build the report**, sort it and compute its fingerprint.
-6. **Write the outputs:** `report.json`, then `checklist.md` (merged into any existing copy), then the terminal summary.
+6. **Write the outputs:** `report.json`, then `tierN-checklist.md` (merged into any existing copy), then the terminal summary.
 7. **Clean up** the temp folder, then exit with the matching code (§5.8).
 
 ### 3.4 Running git
@@ -274,7 +274,9 @@ Every object's keys are written sorted, with 2-space indent and a trailing newli
 
 There's no decisions file. The tool doesn't apply overrides, false positives or host decisions; a person records those calls in the checklist. The section number is kept so references to §5.7 and §5.8 still work.
 
-### 5.7 `checklist.md` rendering
+### 5.7 `tierN-checklist.md` rendering
+
+- **File name.** `tierN-checklist.md`, for the tier being reviewed. Each tier has its own file because a rerun keeps everything outside the markers, and that text differs between tiers.
 
 - **Markers.** Every block the tool owns is wrapped in `<!-- outbounder:begin ID -->` … `<!-- outbounder:end ID -->`. The IDs are the section ids from §4 plus `review-content`.
 - **Results blocks.** They replace the `_Insert Review Here_` line under that section's `#### Results`, but only for sections in §4.
@@ -282,9 +284,10 @@ There's no decisions file. The tool doesn't apply overrides, false positives or 
   - `- [ ] **FILE**` is ticked if that file's existence rule passes.
   - The last cell of each table row is filled with ✅, ❌, or "—" when no rule matches. Each row label is matched against that file's section rules using each rule's `content` pattern.
 - **Inside a Results block.** Checks are grouped as Blocking, Warnings, For your information, then Passed. Each non-passing check shows its message and fix steps, and its snippet in a ```` ```markdown ```` fence.
-- **Re-rendering.** If `<out>/checklist.md` already exists, only the marker blocks are replaced, and everything else is kept as is.
+- **Re-rendering.** If `<out>/tierN-checklist.md` already exists, only the marker blocks are replaced, and everything else is kept as is.
   - **Missing markers:** if a marker is missing from the file, the tool warns in the terminal and leaves that spot alone.
-  - **No markers at all:** if the file has no markers, the tool writes `checklist.outbounder.md` instead and warns.
+  - **No markers at all:** if the file has no markers, the tool writes `tierN-checklist.outbounder.md` instead and warns.
+  - **Another tier's checklist:** if the file's `## Tier N:` heading names another tier, the tool also writes `tierN-checklist.outbounder.md` instead and warns.
 - **Formatting.** Numbers are formatted with en-US and dates are never shown. Commits are shown as 12-character prefixes.
 
 ### 5.8 Command line and exit codes
@@ -345,7 +348,7 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
   3. Fix problems by check type.
   4. Open one pull request with **one commit per checklist section**, each with the trailer `Outbound-Agent: ospo-skills/outbound`.
   5. Rerun the CLI after each round, until the result is clear or only people steps remain.
-  6. Put the final `checklist.md` in the PR description. If it's over 60,000 characters, use the summary block and attach the file.
+  6. Put the final `tierN-checklist.md` in the PR description. If it's over 60,000 characters, use the summary block and attach the file.
 - **Hard rules from SPEC §8:**
   - Never open findings marked `sensitiveContent: true`.
   - Never make a person's call: overrides, false positives and whether a host is internal are recorded in the checklist by a person.

@@ -1,7 +1,7 @@
 {
   "name": "outbounder",
   "description": "A CLI that checks a repository against the CMS OSPO outbound checklist and returns the checklist with the results filled in.",
-  "longDescription": "outbounder checks a repository before it goes public. It reviews repository hygiene (required files and sections), validates code.json against the CMS schema and checks that it agrees with the repo, and scans the full commit history, including old pull requests, for secrets, internal URLs and IP addresses, PII/PHI, data files and files that shouldn't be there. It writes checklist.md, the official outbound checklist with results and plain fix instructions filled in, and report.json for agents. It only reads the repository, gives the same result to everyone who runs it, never reports a pass it couldn't check, and never shows secrets.",
+  "longDescription": "outbounder checks a repository before it goes public. It reviews repository hygiene (required files and sections), validates code.json against the CMS schema and checks that it agrees with the repo, and scans the full commit history, including old pull requests, for secrets, internal URLs and IP addresses, PII/PHI, data files and files that shouldn't be there. It writes tierN-checklist.md, the official outbound checklist with results and plain fix instructions filled in, and report.json for agents. It only reads the repository, gives the same result to everyone who runs it, never reports a pass it couldn't check, and never shows secrets.",
   "status": "Development",
   "permissions": {
     "licenses": [
@@ -18,7 +18,7 @@
   "repositoryHost": "github.com/DSACMS",
   "repositoryVisibility": "public",
   "vcs": "git",
-  "laborHours": [0],
+  "laborHours": 0,
   "reuseFrequency": {
     "forks": 0,
     "clones": 0
@@ -33,7 +33,7 @@
   "date": {
     "created": "2026-12-02T19:39:58Z",
     "lastModified": "2026-12-02T19:55:36Z",
-    "metaDataLastUpdated": "2026-12-02T19:55:36Z"
+    "metadataLastUpdated": "2026-12-02T19:55:36Z"
   },
   "tags": ["ospo", "outbound", "open-source", "cli", "compliance", "secret-scanning", "code-json"],
   "contact": {

@@ -1,4 +1,4 @@
-// Marker comments around every block of checklist.md the tool owns
+// Marker comments around every block of the checklist the tool owns
 // (BUILD_PLAN §5.7). Readers don't see them, and reruns replace only what's
 // between them.
 

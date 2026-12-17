@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { canonicalJson } from "../core/canonical.ts";
 import type { Report } from "../core/types.ts";
 import type { TierRules } from "../rules/load.ts";
-import { renderChecklist } from "./checklist.ts";
+import { checklistName, renderChecklist } from "./checklist.ts";
 
 /** report.json: sorted keys, 2-space indent, trailing newline (BUILD_PLAN §5.5). */
 export function serializeReport(report: Report): string {
@@ -25,7 +25,7 @@ export interface WrittenOutputs {
   warnings: string[];
 }
 
-/** Writes report.json, then checklist.md merged into any existing copy. */
+/** Writes report.json, then the tier's checklist merged into any existing copy. */
 export async function writeOutputs(
   out: string,
   report: Report,
@@ -35,7 +35,9 @@ export async function writeOutputs(
   const reportPath = join(out, "report.json");
   await writeFile(reportPath, serializeReport(report));
 
-  const existing = await readIfExists(join(out, "checklist.md"));
+  const existing = await readIfExists(
+    join(out, checklistName(report.subject.tier)),
+  );
   const checklist = renderChecklist(
     report,
     rules.rules,

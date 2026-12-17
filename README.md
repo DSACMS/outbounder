@@ -12,7 +12,7 @@ outbounder does the parts of that review a tool can check reliably:
 - **code.json:** the file is valid against the CMS schema and agrees with the repo.
 - **Commit history:** every commit on every branch and tag, plus old pull requests, is scanned for secrets, internal URLs and IP addresses, PII/PHI, data files and files that shouldn't be there.
 
-It writes `checklist.md`, the official checklist with the Results sections and plain fix instructions filled in, and `report.json`, the same results for an agent to act on.
+It writes `tierN-checklist.md` (for example `tier2-checklist.md`), the official checklist for that tier with the Results sections and plain fix instructions filled in, and `report.json`, the same results for an agent to act on.
 
 Everyone has a clear role:
 
@@ -114,12 +114,12 @@ outbounder writes to the output folder (`./outbounder-review/` by default) and p
 
 | File | What it is |
 |---|---|
-| `checklist.md` | The official checklist with the Results sections filled in, including fix instructions |
+| `tierN-checklist.md` | The official checklist for the tier you reviewed, with the Results sections filled in, including fix instructions |
 | `report.json` | The same results for an agent, in a stable format (`outbounder-report/v1`) |
 
 outbounder never commits anything. Whether to commit these files is up to you. The final checklist goes in the outbound pull request description, where it serves as the record of the review.
 
-Rerunning outbounder updates only its own parts of `checklist.md` and keeps anything a person wrote. Sections it doesn't check, such as Benefits, Risks and Sign off, are left exactly as they are for a person to fill in. The summary at the top lists them.
+Rerunning outbounder updates only its own parts of the checklist and keeps anything a person wrote. Each tier gets its own file, so reviewing the same repo at another tier starts a fresh checklist for that tier. Sections it doesn't check, such as Benefits, Risks and Sign off, are left exactly as they are for a person to fill in. The summary at the top lists them.
 
 Every check gets one of four statuses:
 
@@ -202,7 +202,7 @@ Real domain endings are recognized with the Public Suffix List. outbounder never
 
 ## Fixing problems
 
-Every problem in `checklist.md` comes with plain fix instructions, so teams that can't use AI agents can do everything by hand. For problems in the commit history, the fix always goes in this order:
+Every problem in the checklist comes with plain fix instructions, so teams that can't use AI agents can do everything by hand. For problems in the commit history, the fix always goes in this order:
 
 1. **Rotate** any exposed key or password first.
 2. **Remove** the problem from the current files.
@@ -211,7 +211,7 @@ Every problem in `checklist.md` comes with plain fix instructions, so teams that
 
 ## Recording decisions
 
-outbounder always shows what it found. It doesn't store a person's decisions, such as a false positive, a host that's really public, or a result that doesn't apply to this repo. A person writes each one in `checklist.md`, with a reason and their name, outside outbounder's marked parts. Rerunning outbounder keeps that text, so it's always clear what a person decided and why.
+outbounder always shows what it found. It doesn't store a person's decisions, such as a false positive, a host that's really public, or a result that doesn't apply to this repo. A person writes each one in the checklist, with a reason and their name, outside outbounder's marked parts. Rerunning outbounder keeps that text, so it's always clear what a person decided and why.
 
 ## A typical outbound
 
@@ -262,7 +262,7 @@ This version:
 │   ├── codejson/     # code.json validation and consistency checks
 │   ├── history/      # commit history scanning: secrets, PII, hosts and files
 │   ├── remediation/  # the ordered fix plan
-│   ├── render/       # checklist.md, report.json and the terminal summary
+│   ├── render/       # the checklist, report.json and the terminal summary
 │   └── tools/        # finding gitleaks
 └── test/             # tests mirroring src/, test helpers, golden files and the planted-problems repo
 ```

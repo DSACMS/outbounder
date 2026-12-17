@@ -241,7 +241,7 @@ export function registerCheckCommand(
     .option("--tier <n>", "the checklist tier to review against, from 1 to 4")
     .option(
       "--out <dir>",
-      "the folder for checklist.md and report.json",
+      "the folder for the checklist and report.json",
       "./outbounder-review",
     )
     .option(

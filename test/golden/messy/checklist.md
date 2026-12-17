@@ -8,6 +8,8 @@
 
 outbounder fills in the parts of this checklist between its markers and replaces them each time it runs. Edit anywhere else.
 
+outbounder checks only committed changes. Commit your fixes before you run it again.
+
 - **Repo:** github.com/DSACMS/messy-example
 - **Commit:** `a9493c82ed16` on main
 - **Tier:** 1

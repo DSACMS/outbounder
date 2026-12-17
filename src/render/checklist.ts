@@ -412,6 +412,7 @@ function renderSummary(report: Report): string {
   const parts = [
     headline,
     "outbounder fills in the parts of this checklist between its markers and replaces them each time it runs. Edit anywhere else.",
+    "outbounder checks only committed changes. Commit your fixes before you run it again.",
     facts,
   ];
   const blocking = report.checks.filter(
@@ -592,8 +593,15 @@ function freshChecklist(
   return lines.join("\n");
 }
 
+/** The checklist's file name, one per tier so a rerun at another tier never merges into the wrong template. */
+export function checklistName(tier: number): string {
+  return `tier${tier}-checklist.md`;
+}
+
+const EXISTING_TIER = /^## Tier (\d+):/m;
+
 export interface RenderedChecklist {
-  /** `checklist.md`, or `checklist.outbounder.md` when the existing file has no markers. */
+  /** `tierN-checklist.md`, or `tierN-checklist.outbounder.md` when the existing file can't be merged into. */
   name: string;
   text: string;
   /** Plain-language problems to show in the terminal. */
@@ -601,7 +609,7 @@ export interface RenderedChecklist {
 }
 
 /**
- * Renders checklist.md (BUILD_PLAN §5.7). With an existing copy, only the
+ * Renders the checklist (BUILD_PLAN §5.7). With an existing copy, only the
  * marked blocks are replaced and everything a person wrote is kept.
  */
 export function renderChecklist(
@@ -613,29 +621,37 @@ export function renderChecklist(
   const covered = SECTION_IDS.filter((id) => !report.notCovered.includes(id));
   const layout = layoutOf(template, covered);
   const blocks = renderBlocks(report, rules, layout);
+  const { tier } = report.subject;
+  const name = checklistName(tier);
   if (existing === null) {
-    return {
-      name: "checklist.md",
-      text: freshChecklist(layout, blocks),
-      warnings: [],
-    };
+    return { name, text: freshChecklist(layout, blocks), warnings: [] };
   }
-  if (!hasMarkers(existing)) {
+  const leaveAlone = (problem: string): RenderedChecklist => {
+    const fallback = name.replace(/\.md$/, ".outbounder.md");
     return {
-      name: "checklist.outbounder.md",
+      name: fallback,
       text: freshChecklist(layout, blocks),
       warnings: [
-        "checklist.md has no outbounder markers, so outbounder left it as it is and wrote checklist.outbounder.md instead.",
+        `${name} ${problem}, so outbounder left it as it is and wrote ${fallback} instead.`,
       ],
     };
+  };
+  if (!hasMarkers(existing)) return leaveAlone("has no outbounder markers");
+  // Merging into another tier's checklist would keep that tier's text
+  // outside the markers.
+  const existingTier = EXISTING_TIER.exec(existing)?.[1];
+  if (existingTier !== undefined && Number(existingTier) !== tier) {
+    return leaveAlone(
+      `is a Tier ${existingTier} checklist, but this review is for Tier ${tier}`,
+    );
   }
   const { text, missing } = replaceBlocks(existing, blocks);
   return {
-    name: "checklist.md",
+    name,
     text,
     warnings: missing.map(
       (id) =>
-        `checklist.md is missing the outbounder markers for "${id}", so outbounder didn't update that part.`,
+        `${name} is missing the outbounder markers for "${id}", so outbounder didn't update that part.`,
     ),
   };
 }

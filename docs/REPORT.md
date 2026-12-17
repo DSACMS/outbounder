@@ -1,6 +1,6 @@
 # outbounder: The report.json contract
 
-`report.json` holds the same results as `checklist.md`, in a form an agent can act on. This page describes every field, and what may and may not change between releases.
+`report.json` holds the same results as the checklist (`tierN-checklist.md`), in a form an agent can act on. This page describes every field, and what may and may not change between releases.
 
 The zod schema in `src/core/report.ts` is the source of truth.
 

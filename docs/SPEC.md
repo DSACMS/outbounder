@@ -47,7 +47,7 @@ The tool checks only a copy of the repo on your computer: clone it first. The ti
 | **The agent** (ospo-skills) | Fixes problems on a branch and opens a pull request | Yes, on a branch only |
 | **People** | Make the decisions: approve, sign off, rotate keys, override results, make the repo public | Yes |
 
-**Two outputs, two audiences.** checklist.md includes plain fix instructions for every problem, so teams that can't use AI agents can do everything by hand. report.json carries the same information for the agent.
+**Two outputs, two audiences.** The checklist includes plain fix instructions for every problem, so teams that can't use AI agents can do everything by hand. report.json carries the same information for the agent.
 
 **How the agent's changes are packaged.** The agent opens one pull request with a separate commit for each checklist section. For example: "Review Repository Hygiene: add Core Team section to README."
 
@@ -170,10 +170,10 @@ How the tool decides what goes where:
 
 The tool writes two files to an output folder you choose, plus a short summary in the terminal:
 
-- **`checklist.md`**: the official checklist with the Results sections filled in, including fix instructions
+- **`tierN-checklist.md`** (for example `tier2-checklist.md`): the official checklist for the tier being reviewed, with the Results sections filled in, including fix instructions
 - **`report.json`**: the same results for the agent
 
-The tool never commits anything. Whether to commit either file is up to you. The final checklist goes in the pull request description (section 3). Rerunning the tool updates only its own parts of checklist.md and keeps anything a person wrote.
+The tool never commits anything. Whether to commit either file is up to you. The final checklist goes in the pull request description (section 3). Rerunning the tool updates only its own parts of the checklist and keeps anything a person wrote. Each tier has its own checklist file, so reviewing at another tier never mixes two tiers' checklists.
 
 | Status | Meaning |
 |---|---|

@@ -136,7 +136,7 @@ describe("outbounder check", () => {
   }
 
   itWithGitleaks(
-    "matches the golden report.json and checklist.md for a messy repo, and exits 1",
+    "matches the golden report.json and checklist for a messy repo, and exits 1",
     async () => {
       const repo = await fixture(createMessyFixture);
       const out = await tempOut();
@@ -151,7 +151,7 @@ describe("outbounder check", () => {
       );
       await expectGolden(
         "messy/checklist.md",
-        await readFile(join(out, "checklist.md"), "utf8"),
+        await readFile(join(out, "tier1-checklist.md"), "utf8"),
       );
     },
   );
@@ -177,7 +177,10 @@ describe("outbounder check", () => {
       expect(report.subject.tier).toBe(tier);
       expect(report.notCovered.includes("openssf-scorecard")).toBe(tier === 4);
 
-      const checklist = await readFile(join(out, "checklist.md"), "utf8");
+      const checklist = await readFile(
+        join(out, `tier${tier}-checklist.md`),
+        "utf8",
+      );
       expect(checklist).toContain(`\n## Tier ${tier}:`);
       for (const id of ["summary", "review-content", ...SECTION_IDS]) {
         expect(checklist).toContain(`<!-- outbounder:begin ${id} -->`);
@@ -223,7 +226,7 @@ describe("outbounder check", () => {
     const [first, second] = [await tempOut(), await tempOut()];
     await run("check", repo.path, "--tier", "1", "--out", first);
     await run("check", repo.path, "--tier", "1", "--out", second);
-    for (const name of ["report.json", "checklist.md"]) {
+    for (const name of ["report.json", "tier1-checklist.md"]) {
       expect(await readFile(join(second, name))).toEqual(
         await readFile(join(first, name)),
       );
@@ -234,7 +237,7 @@ describe("outbounder check", () => {
     const repo = await fixture(createMessyFixture);
     const out = await tempOut();
     await run("check", repo.path, "--tier", "1", "--out", out);
-    const path = join(out, "checklist.md");
+    const path = join(out, "tier1-checklist.md");
     const original = await readFile(path, "utf8");
     const edited = original
       .replace(
@@ -260,7 +263,7 @@ describe("outbounder check", () => {
     const repo = await fixture(createMessyFixture);
     const out = await tempOut();
     await run("check", repo.path, "--tier", "1", "--out", out);
-    const path = join(out, "checklist.md");
+    const path = join(out, "tier1-checklist.md");
     const withoutHygiene = (await readFile(path, "utf8")).replace(
       /<!-- outbounder:begin hygiene -->[\s\S]*<!-- outbounder:end hygiene -->/,
       "My own notes.",
@@ -268,27 +271,61 @@ describe("outbounder check", () => {
     await writeFile(path, withoutHygiene);
     const result = await run("check", repo.path, "--tier", "1", "--out", out);
     expect(result.out).toContain(
-      'Warning: checklist.md is missing the outbounder markers for "hygiene", so outbounder didn\'t update that part.',
+      'Warning: tier1-checklist.md is missing the outbounder markers for "hygiene", so outbounder didn\'t update that part.',
     );
     expect(await readFile(path, "utf8")).toBe(withoutHygiene);
   });
 
-  it("writes checklist.outbounder.md when checklist.md has no markers", async () => {
+  it("writes tier1-checklist.outbounder.md when tier1-checklist.md has no markers", async () => {
     const repo = await fixture(createMessyFixture);
     const out = await tempOut();
     await mkdir(out, { recursive: true });
     await writeFile(
-      join(out, "checklist.md"),
+      join(out, "tier1-checklist.md"),
       "A checklist someone wrote by hand.\n",
     );
     const result = await run("check", repo.path, "--tier", "1", "--out", out);
-    expect(result.out).toContain("wrote checklist.outbounder.md instead");
-    expect(await readFile(join(out, "checklist.md"), "utf8")).toBe(
+    expect(result.out).toContain(
+      "Warning: tier1-checklist.md has no outbounder markers, so outbounder left it as it is and wrote tier1-checklist.outbounder.md instead.",
+    );
+    expect(await readFile(join(out, "tier1-checklist.md"), "utf8")).toBe(
       "A checklist someone wrote by hand.\n",
     );
     expect(
-      await readFile(join(out, "checklist.outbounder.md"), "utf8"),
+      await readFile(join(out, "tier1-checklist.outbounder.md"), "utf8"),
     ).toContain("<!-- outbounder:begin summary -->");
+  });
+
+  it("keeps each tier's checklist apart in one output folder", async () => {
+    const repo = await fixture(createMessyFixture);
+    const out = await tempOut();
+    await run("check", repo.path, "--tier", "1", "--out", out);
+    const result = await run("check", repo.path, "--tier", "2", "--out", out);
+    expect(result.out).not.toContain("Warning:");
+    for (const tier of [1, 2]) {
+      const checklist = await readFile(
+        join(out, `tier${tier}-checklist.md`),
+        "utf8",
+      );
+      expect(checklist).toContain(`\n## Tier ${tier}:`);
+      expect(checklist).toContain(`- **Tier:** ${tier}`);
+    }
+  });
+
+  it("leaves a checklist for another tier alone and writes a fresh one", async () => {
+    const repo = await fixture(createMessyFixture);
+    const out = await tempOut();
+    await run("check", repo.path, "--tier", "1", "--out", out);
+    const tier1 = await readFile(join(out, "tier1-checklist.md"), "utf8");
+    await writeFile(join(out, "tier2-checklist.md"), tier1);
+    const result = await run("check", repo.path, "--tier", "2", "--out", out);
+    expect(result.out).toContain(
+      "Warning: tier2-checklist.md is a Tier 1 checklist, but this review is for Tier 2, so outbounder left it as it is and wrote tier2-checklist.outbounder.md instead.",
+    );
+    expect(await readFile(join(out, "tier2-checklist.md"), "utf8")).toBe(tier1);
+    expect(
+      await readFile(join(out, "tier2-checklist.outbounder.md"), "utf8"),
+    ).toContain("\n## Tier 2:");
   });
 
   itWithGitleaks("never shows a raw secret in any output", async () => {
@@ -300,7 +337,7 @@ describe("outbounder check", () => {
       result.out,
       result.err,
       report,
-      await readFile(join(out, "checklist.md"), "utf8"),
+      await readFile(join(out, "tier1-checklist.md"), "utf8"),
     ];
     expect(report).toContain('"preview": "AKIA…"');
     expect(result.out).toContain(

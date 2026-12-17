@@ -33,7 +33,7 @@ describe("same input, same result", () => {
     if (root !== undefined) await rm(root, { recursive: true, force: true });
   });
 
-  /** report.json and checklist.md from one run on the planted repo. */
+  /** report.json and the checklist from one run on the planted repo. */
   async function outputs(run: Run): Promise<Buffer[]> {
     root ??= await mkdtemp(join(tmpdir(), "outbounder-same-"));
     repo ??= await createFixtureRepo(plantedSpec());
@@ -46,7 +46,7 @@ describe("same input, same result", () => {
     );
     expect(result.code).toBe(1);
     return Promise.all(
-      ["report.json", "checklist.md"].map((name) =>
+      ["report.json", "tier1-checklist.md"].map((name) =>
         readFile(join(resolve(cwd, out), name)),
       ),
     );
