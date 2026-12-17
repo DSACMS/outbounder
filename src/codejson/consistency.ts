@@ -154,7 +154,7 @@ function repositoryUrlCheck(data: Data, origin: string | null): CheckInput {
     "Set code.json's repositoryURL to the repo's URL.",
     [
       `Set \`repositoryURL\` in code.json to https://${origin}.`,
-      "If the repo moves at outbound, a person can override this with a reason.",
+      "If the repo moves at outbound, a person notes that in the checklist.",
     ],
   );
 }

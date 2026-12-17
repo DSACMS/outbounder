@@ -96,7 +96,6 @@ The tier is always required, so there's never any doubt about which checklist wa
 |---|---|
 | `--tier <n>` | Required. The checklist tier to review against, from 1 to 4. |
 | `--out <dir>` | Where to write the results. The default is `./outbounder-review`. |
-| `--decisions <file>` | The decisions file to apply. The default is `decisions.yaml` in the output folder. |
 | `--allow-partial` | Run even if the local copy is missing history. The history checks show "Couldn't check." |
 
 **Old pull requests.** GitHub keeps old pull requests, and they become public along with the repo, so outbounder scans them too. A copy on your computer usually doesn't include them. When that happens, outbounder tells you, and that part of the scan shows "Couldn't check" until you fetch them:
@@ -105,7 +104,7 @@ The tier is always required, so there's never any doubt about which checklist wa
 git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'
 ```
 
-outbounder works only from your copy, so it can't tell a repo that never had a pull request from one whose pull requests weren't fetched. If the repo has never had one, a person overrides the `history.pull-request-refs` check in the decisions file.
+outbounder works only from your copy, so it can't tell a repo that never had a pull request from one whose pull requests weren't fetched. If the repo has never had one, a person notes that in the checklist.
 
 **Missing history.** If your copy is a shallow or partial clone, outbounder stops and explains how to get the full history (for example, `git fetch --unshallow`). To run anyway, add `--allow-partial`. The history checks will show "Couldn't check."
 
@@ -115,9 +114,8 @@ outbounder writes to the output folder (`./outbounder-review/` by default) and p
 
 | File | What it is |
 |---|---|
-| `checklist.md` | The official checklist with the Results sections filled in, including fix instructions and any overrides |
+| `checklist.md` | The official checklist with the Results sections filled in, including fix instructions |
 | `report.json` | The same results for an agent, in a stable format (`outbounder-report/v1`) |
-| `decisions.yaml` | Your decisions, if you record any (see [Recording decisions](#recording-decisions)) |
 
 outbounder never commits anything. Whether to commit these files is up to you. The final checklist goes in the outbound pull request description, where it serves as the record of the review.
 
@@ -139,7 +137,6 @@ Each check is also **blocking**, a **warning**, or **for your information**. War
 | 0 | Clear |
 | 1 | Blocked |
 | 2 | Couldn't run: bad arguments, an unsupported tier, git missing, the target isn't a git repo on your computer, or the history is incomplete and `--allow-partial` wasn't used |
-| 3 | The decisions file isn't valid |
 
 ## What it checks
 
@@ -214,41 +211,7 @@ Every problem in `checklist.md` comes with plain fix instructions, so teams that
 
 ## Recording decisions
 
-A person can override any result, mark a finding as a false positive, or mark a host as public or internal. Every decision needs a reason and a name, and the checklist shows it, so it's always clear what a person changed and why.
-
-Decisions live in `decisions.yaml` in the output folder (or the file you pass with `--decisions`). Edit it by hand, or let the agent add suggestions. They're applied the next time you run `outbounder check`.
-
-```yaml
-version: 1
-false_positives:
-  - finding: "history.secrets:generic-api-key:test/fixtures/config.ts:9f86d081884c:12"
-    reason: Dummy value used in unit tests
-    by: Jane Doe
-    confirmed: true
-  - rule: generic-api-key # or match every finding of a rule in matching files
-    path: "test/fixtures/**"
-    reason: All fixtures use fake keys
-    by: Jane Doe
-    confirmed: true
-hosts:
-  - host: buildserver
-    decision: internal # internal or public
-    reason: Old Jenkins box
-    by: Jane Doe
-    confirmed: true
-overrides:
-  - check: codejson.repository-url
-    status: pass # pass or fail
-    reason: Repo moves to DSACMS at outbound
-    by: Jane Doe
-    confirmed: false # suggested by the agent, waiting for a person
-```
-
-`checklist.md` lists each finding by its ID, such as `F0001`. Look that ID up in `report.json` to find the finding's fingerprint. If the file isn't valid, outbounder says which line is wrong and exits with code 3.
-
-- **Suggested decisions.** An agent can suggest a decision with `confirmed: false`, but it isn't applied until a person changes it to `confirmed: true`. The checklist lists suggestions as "waiting for a person to confirm."
-- **Stale decisions.** A decision that no longer matches anything is reported as stale, so old decisions don't pile up unnoticed.
-- **Host decisions.** Marking a host `public` clears all of its findings. Marking it `internal` turns them into failures that have to be fixed.
+outbounder always shows what it found. It doesn't store a person's decisions, such as a false positive, a host that's really public, or a result that doesn't apply to this repo. A person writes each one in `checklist.md`, with a reason and their name, outside outbounder's marked parts. Rerunning outbounder keeps that text, so it's always clear what a person decided and why.
 
 ## A typical outbound
 
@@ -298,7 +261,6 @@ This version:
 │   ├── hygiene/      # the markdown section analyzer and hygiene checks
 │   ├── codejson/     # code.json validation and consistency checks
 │   ├── history/      # commit history scanning: secrets, PII, hosts and files
-│   ├── decisions/    # loading and applying decisions.yaml
 │   ├── remediation/  # the ordered fix plan
 │   ├── render/       # checklist.md, report.json and the terminal summary
 │   └── tools/        # finding gitleaks
@@ -317,7 +279,7 @@ This version:
 | [code.json](code.json) | Metadata about this project for the CMS code inventory |
 | [CLAUDE.md](CLAUDE.md) | The working agreement for the coding agent that helps build outbounder |
 | [docs/SPEC.md](docs/SPEC.md) | The product spec: what outbounder does and why |
-| [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) | The technical design and data contracts, including `report.json` and `decisions.yaml` |
+| [docs/BUILD_PLAN.md](docs/BUILD_PLAN.md) | The technical design and data contracts, including `report.json` |
 | [docs/LESSONS_LEARNED.md](docs/LESSONS_LEARNED.md) | Gotchas and quirks found while building outbounder |
 | [docs/REPORT.md](docs/REPORT.md) | The `report.json` contract for agents and other tools |
 | [docs/ACCURACY.md](docs/ACCURACY.md) | How to check outbounder's accuracy against past outbounds |

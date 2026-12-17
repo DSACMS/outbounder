@@ -13,7 +13,7 @@ outbounder fills in the parts of this checklist between its markers and replaces
 - **Tier:** 1
 - **Checks:** 10 pass, 40 fail, 0 need a person, 8 couldn't check
 - **Versions:** outbounder 0.1.0, rules repo-scaffolder@172e445ce022, gitleaks 8.30.1, codejson-core 0.3.0, linguist-js 3.0.4, tldts 7.6.6
-- **Fingerprint:** `sha256:3e06f45ed0a3142fc102fbf207073b2123d971b3d2433114ccee1c98afb94ea8`
+- **Fingerprint:** `sha256:3209d3516a483fa181c77b30111ba678d8f988eea26cd381144a1427ccfb6f4a`
 
 **Blocking items**
 
@@ -324,7 +324,7 @@ Nothing turned up in the history that was scanned, but the scan didn't cover eve
 The local copy has no old pull requests, so they weren't scanned. outbounder can't tell from a local copy whether the repo ever had any.
 
 1. In the repo, run `git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'`.
-2. If the repo has never had a pull request, a person overrides this check to Pass in the decisions file, with that as the reason.
+2. If the repo has never had a pull request, a person notes that in the checklist.
 
 ⚠️ **No passwords, keys or tokens in the history**: Couldn't check (`history.secrets`)
 
@@ -963,7 +963,7 @@ outbounder doesn't recognize the license text in license.md, so a person needs t
 code.json's `repositoryURL` is https://github.com/DSACMS/some-other-repo, but the repo is https://github.com/DSACMS/messy-example.
 
 1. Set `repositoryURL` in code.json to https://github.com/DSACMS/messy-example.
-2. If the repo moves at outbound, a person can override this with a reason.
+2. If the repo moves at outbound, a person notes that in the checklist.
 
 ❌ **code.json's tier matches the tier being reviewed**: Fail (`codejson.tier`)
 
@@ -986,7 +986,7 @@ code.json lists `exemptByCIO` as its usage type, which exempts the code from bei
 These required code.json fields are still blank: `contractNumber`.
 
 1. In code.json, fill in `contractNumber` with details about this project.
-2. If a field truly doesn't apply, a person can override this warning with a reason.
+2. If a field truly doesn't apply, a person notes why in the checklist.
 
 ❌ **code.json's languages match the repo**: Fail (`codejson.languages`)
 

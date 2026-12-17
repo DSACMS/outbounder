@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -292,97 +291,6 @@ describe("outbounder check", () => {
     ).toContain("<!-- outbounder:begin summary -->");
   });
 
-  it("applies the decisions file in the --out folder and records it", async () => {
-    const repo = await fixture(createMessyFixture);
-    const out = await tempOut();
-    const decisions = join(out, "decisions.yaml");
-    const override = (check: string, reason: string, confirmed: boolean) =>
-      `  - { check: ${check}, status: pass, reason: ${reason}, by: Jane Doe, confirmed: ${confirmed} }`;
-    await mkdir(out, { recursive: true });
-    await writeFile(
-      decisions,
-      [
-        "version: 1",
-        "overrides:",
-        override("codejson.repository-url", "The repo moves at outbound", true),
-        override("codejson.tier", "Tier 2 is planned", false),
-        override("hygiene.no-such-check", "Typo", true),
-        "",
-      ].join("\n"),
-    );
-
-    const result = await run("check", repo.path, "--tier", "1", "--out", out);
-    expect(result.out).toContain(
-      "Decisions: 1 applied, 1 waiting for a person to confirm, 1 matching nothing",
-    );
-    const report = JSON.parse(
-      await readFile(join(out, "report.json"), "utf8"),
-    ) as Report;
-    expect(report.inputs.decisions).toBe(
-      `sha256:${createHash("sha256")
-        .update(await readFile(decisions))
-        .digest("hex")}`,
-    );
-    const status = (id: string) => report.checks.find((c) => c.id === id);
-    expect(status("codejson.repository-url")).toMatchObject({
-      status: "pass",
-      override: { originalStatus: "fail", by: "Jane Doe" },
-    });
-    expect(status("codejson.tier")?.status).toBe("fail");
-    expect(
-      [
-        report.decisions.applied,
-        report.decisions.suggested,
-        report.decisions.stale,
-      ].map((list) => list.map((d) => d.kind === "override" && d.check)),
-    ).toEqual([
-      ["codejson.repository-url"],
-      ["codejson.tier"],
-      ["hygiene.no-such-check"],
-    ]);
-    const checklist = await readFile(join(out, "checklist.md"), "utf8");
-    for (const text of [
-      "Pass (overridden by Jane Doe: The repo moves at outbound)",
-      "**Overrides (1)**",
-      "**Suggested, waiting for a person to confirm (1)**",
-      "**Stale decisions (1)**",
-    ]) {
-      expect(checklist).toContain(text);
-    }
-  });
-
-  it.each([
-    [
-      "an invalid default decisions file",
-      "decisions.yaml",
-      "version: 2\n",
-      "is invalid. Line 1: version must be 1.",
-    ],
-    ["a missing --decisions file", "elsewhere.yaml", null, "doesn't exist"],
-  ])(
-    "exits 3 for %s, before writing anything",
-    async (_name, file, text, message) => {
-      const repo = await fixture(createMessyFixture);
-      const out = await tempOut();
-      await mkdir(out, { recursive: true });
-      if (text !== null) await writeFile(join(out, file), text);
-      const args =
-        file === "decisions.yaml" ? [] : ["--decisions", join(out, file)];
-      const result = await run(
-        "check",
-        repo.path,
-        "--tier",
-        "1",
-        "--out",
-        out,
-        ...args,
-      );
-      expect(result.code).toBe(3);
-      expect(result.err).toContain(message);
-      await expect(readFile(join(out, "report.json"))).rejects.toThrow();
-    },
-  );
-
   itWithGitleaks("never shows a raw secret in any output", async () => {
     const repo = await fixture(() => createFixtureRepo(plantedSecretsSpec()));
     const out = await tempOut();
@@ -395,7 +303,9 @@ describe("outbounder check", () => {
       await readFile(join(out, "checklist.md"), "utf8"),
     ];
     expect(report).toContain('"preview": "AKIA…"');
-    expect(result.out).toContain("Fix plan: Rotate the exposed secrets");
+    expect(result.out).toContain(
+      "Suggested fix plan: Rotate the exposed secrets",
+    );
     expect(outputs[3]).toContain("**How to fix the history findings**");
     for (const secret of plantedSecrets()) {
       for (const output of outputs) expect(output).not.toContain(secret);

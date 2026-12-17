@@ -6,7 +6,6 @@
       "id": "history.data-files",
       "level": "blocking",
       "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
-      "override": null,
       "section": "commit-history",
       "status": "couldnt_check",
       "title": "No data files in the history"
@@ -17,7 +16,6 @@
       "id": "history.full-history",
       "level": "blocking",
       "message": null,
-      "override": null,
       "section": "commit-history",
       "status": "pass",
       "title": "The scan covers the full history"
@@ -28,7 +26,6 @@
       "id": "history.internal-hosts",
       "level": "blocking",
       "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
-      "override": null,
       "section": "commit-history",
       "status": "couldnt_check",
       "title": "No internal URLs or IP addresses in the history"
@@ -39,7 +36,6 @@
       "id": "history.pii",
       "level": "blocking",
       "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
-      "override": null,
       "section": "commit-history",
       "status": "couldnt_check",
       "title": "No PII numbers in the history"
@@ -51,14 +47,13 @@
         "snippet": null,
         "steps": [
           "In the repo, run `git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'`.",
-          "If the repo has never had a pull request, a person overrides this check to Pass in the decisions file, with that as the reason."
+          "If the repo has never had a pull request, a person notes that in the checklist."
         ],
         "summary": "Fetch the old pull requests, then run outbounder again."
       },
       "id": "history.pull-request-refs",
       "level": "blocking",
       "message": "The local copy has no old pull requests, so they weren't scanned. outbounder can't tell from a local copy whether the repo ever had any.",
-      "override": null,
       "section": "commit-history",
       "status": "couldnt_check",
       "title": "The scan covers old pull requests"
@@ -69,7 +64,6 @@
       "id": "history.secrets",
       "level": "blocking",
       "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
-      "override": null,
       "section": "commit-history",
       "status": "couldnt_check",
       "title": "No passwords, keys or tokens in the history"
@@ -80,7 +74,6 @@
       "id": "history.sensitive-files",
       "level": "blocking",
       "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
-      "override": null,
       "section": "commit-history",
       "status": "couldnt_check",
       "title": "No credential files were ever committed"
@@ -91,7 +84,6 @@
       "id": "history.suppressions",
       "level": "info",
       "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
-      "override": null,
       "section": "commit-history",
       "status": "couldnt_check",
       "title": "gitleaks suppressions in the repo"
@@ -109,7 +101,6 @@
       "id": "hygiene.community-contains-table-of-project-members",
       "level": "blocking",
       "message": "COMMUNITY.md is missing.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "COMMUNITY.md has a Project Members section"
@@ -127,7 +118,6 @@
       "id": "hygiene.community-file-exists",
       "level": "blocking",
       "message": "COMMUNITY.md is missing.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "COMMUNITY.md exists"
@@ -145,7 +135,6 @@
       "id": "hygiene.contributing-contains-building-dependencies",
       "level": "blocking",
       "message": "The Building Dependencies section has a heading but nothing under it.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "CONTRIBUTING.md has a Building Dependencies section"
@@ -163,7 +152,6 @@
       "id": "hygiene.contributing-contains-building-the-project",
       "level": "blocking",
       "message": "CONTRIBUTING.md has no `### Building the Project` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "CONTRIBUTING.md has a Building the Project section"
@@ -181,7 +169,6 @@
       "id": "hygiene.contributing-contains-coding-style-and-linters",
       "level": "warning",
       "message": "CONTRIBUTING.md has no `### Coding Style and Linters` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "CONTRIBUTING.md has a Coding Style and Linters section"
@@ -199,7 +186,6 @@
       "id": "hygiene.contributing-contains-documentation",
       "level": "warning",
       "message": "CONTRIBUTING.md has no `## Documentation` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "CONTRIBUTING.md has a Documentation section"
@@ -210,7 +196,6 @@
       "id": "hygiene.contributing-contains-getting-started",
       "level": "blocking",
       "message": null,
-      "override": null,
       "section": "hygiene",
       "status": "pass",
       "title": "CONTRIBUTING.md has a Getting Started section"
@@ -228,7 +213,6 @@
       "id": "hygiene.contributing-contains-how-to-contribute",
       "level": "warning",
       "message": "CONTRIBUTING.md has no `## How to Contribute` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "CONTRIBUTING.md has a How to Contribute section"
@@ -239,7 +223,6 @@
       "id": "hygiene.contributing-contains-open-source-policy",
       "level": "blocking",
       "message": null,
-      "override": null,
       "section": "hygiene",
       "status": "pass",
       "title": "CONTRIBUTING.md has an Open Source Policy section"
@@ -250,7 +233,6 @@
       "id": "hygiene.contributing-contains-policies",
       "level": "blocking",
       "message": null,
-      "override": null,
       "section": "hygiene",
       "status": "pass",
       "title": "CONTRIBUTING.md has a Policies section"
@@ -268,7 +250,6 @@
       "id": "hygiene.contributing-contains-public-domain",
       "level": "blocking",
       "message": "CONTRIBUTING.md has no `## Public Domain` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "CONTRIBUTING.md has a Public Domain section"
@@ -286,7 +267,6 @@
       "id": "hygiene.contributing-contains-security-and-responsible-disclosure-policy",
       "level": "blocking",
       "message": "CONTRIBUTING.md has no `### Security and Responsible Disclosure Policy` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "CONTRIBUTING.md has a Security and Responsible Disclosure Policy section"
@@ -304,7 +284,6 @@
       "id": "hygiene.contributing-contains-testing-conventions",
       "level": "warning",
       "message": "CONTRIBUTING.md has no `### Testing Conventions` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "CONTRIBUTING.md has a Testing Conventions section"
@@ -322,7 +301,6 @@
       "id": "hygiene.contributing-contains-workflow-and-branching",
       "level": "warning",
       "message": "CONTRIBUTING.md has no `### Workflow and Branching` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "CONTRIBUTING.md has a Workflow and Branching section"
@@ -340,7 +318,6 @@
       "id": "hygiene.contributing-contains-writing-issues",
       "level": "blocking",
       "message": "CONTRIBUTING.md has no `### Writing Issues` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "CONTRIBUTING.md has a Writing Issues section"
@@ -351,7 +328,6 @@
       "id": "hygiene.contributing-file-exists",
       "level": "warning",
       "message": null,
-      "override": null,
       "section": "hygiene",
       "status": "pass",
       "title": "CONTRIBUTING.md exists"
@@ -369,7 +345,6 @@
       "id": "hygiene.license-contains-license",
       "level": "blocking",
       "message": "LICENSE is missing.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "LICENSE includes \"license\""
@@ -380,7 +355,6 @@
       "id": "hygiene.license-file-exists",
       "level": "blocking",
       "message": null,
-      "override": null,
       "section": "hygiene",
       "status": "pass",
       "title": "LICENSE exists"
@@ -398,7 +372,6 @@
       "id": "hygiene.readme-contains-about-the-project",
       "level": "blocking",
       "message": "The About the Project section has a heading but nothing under it.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has an About the Project section"
@@ -416,7 +389,6 @@
       "id": "hygiene.readme-contains-agency-mission",
       "level": "warning",
       "message": "README.md has no `## Agency Mission` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has an Agency Mission section"
@@ -434,7 +406,6 @@
       "id": "hygiene.readme-contains-branching-model",
       "level": "warning",
       "message": "README.md has no `## Branching Model` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Branching Model section"
@@ -452,7 +423,6 @@
       "id": "hygiene.readme-contains-codeowners",
       "level": "warning",
       "message": "README.md has no `## Codeowners` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Codeowners section"
@@ -470,7 +440,6 @@
       "id": "hygiene.readme-contains-coding-style-and-linters",
       "level": "warning",
       "message": "README.md has no `## Coding Style and Linters` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Coding Style and Linters section"
@@ -488,7 +457,6 @@
       "id": "hygiene.readme-contains-community",
       "level": "warning",
       "message": "README.md has no `## Community` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Community section"
@@ -506,7 +474,6 @@
       "id": "hygiene.readme-contains-community-guidelines",
       "level": "warning",
       "message": "README.md has no `## Community Guidelines` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Community Guidelines section"
@@ -524,7 +491,6 @@
       "id": "hygiene.readme-contains-contributing",
       "level": "warning",
       "message": "README.md has no `## Contributing` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Contributing section"
@@ -543,7 +509,6 @@
       "id": "hygiene.readme-contains-core-team",
       "level": "blocking",
       "message": "The Core Team section is inside a comment, so readers can't see it.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Core Team section"
@@ -561,7 +526,6 @@
       "id": "hygiene.readme-contains-development-and-software-delivery-lifecycle",
       "level": "warning",
       "message": "README.md has no `## Development and Software Delivery Lifecycle` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Development and Software Delivery Lifecycle section"
@@ -579,7 +543,6 @@
       "id": "hygiene.readme-contains-documentation-index",
       "level": "warning",
       "message": "README.md has no `## Documentation Index` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Documentation Index section"
@@ -597,7 +560,6 @@
       "id": "hygiene.readme-contains-feedback",
       "level": "warning",
       "message": "The Feedback section still has template text: `{contact_email}`.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Feedback section"
@@ -615,7 +577,6 @@
       "id": "hygiene.readme-contains-glossary",
       "level": "warning",
       "message": "README.md has no `## Glossary` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Glossary section"
@@ -633,7 +594,6 @@
       "id": "hygiene.readme-contains-local-development",
       "level": "warning",
       "message": "README.md has no `## Local Development` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Local Development section"
@@ -651,7 +611,6 @@
       "id": "hygiene.readme-contains-open-source-policy",
       "level": "blocking",
       "message": "README.md has no `### Open Source Policy` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has an Open Source Policy section"
@@ -669,7 +628,6 @@
       "id": "hygiene.readme-contains-policies",
       "level": "blocking",
       "message": "README.md has no `## Policies` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Policies section"
@@ -687,7 +645,6 @@
       "id": "hygiene.readme-contains-project-mission",
       "level": "warning",
       "message": "README.md has no `## Project Mission` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Project Mission section"
@@ -705,7 +662,6 @@
       "id": "hygiene.readme-contains-public-domain",
       "level": "blocking",
       "message": "README.md has no `## Public Domain` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Public Domain section"
@@ -723,7 +679,6 @@
       "id": "hygiene.readme-contains-repository-structure",
       "level": "warning",
       "message": "README.md has no `## Repository Structure` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Repository Structure section"
@@ -741,7 +696,6 @@
       "id": "hygiene.readme-contains-sbom",
       "level": "blocking",
       "message": "README.md has no `### Software Bill of Materials (SBOM)` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Software Bill of Materials (SBOM) section"
@@ -759,7 +713,6 @@
       "id": "hygiene.readme-contains-security-and-responsible-disclosure-policy",
       "level": "blocking",
       "message": "README.md has no `### Security and Responsible Disclosure Policy` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Security and Responsible Disclosure Policy section"
@@ -777,7 +730,6 @@
       "id": "hygiene.readme-contains-team-mission",
       "level": "warning",
       "message": "README.md has no `## Team Mission` section.",
-      "override": null,
       "section": "hygiene",
       "status": "fail",
       "title": "README.md has a Team Mission section"
@@ -788,7 +740,6 @@
       "id": "hygiene.readme-file-exists",
       "level": "blocking",
       "message": null,
-      "override": null,
       "section": "hygiene",
       "status": "pass",
       "title": "README.md exists"
@@ -799,7 +750,6 @@
       "id": "hygiene.security-contains-security-and-responsible-disclosure-policy",
       "level": "warning",
       "message": null,
-      "override": null,
       "section": "hygiene",
       "status": "pass",
       "title": "SECURITY.md has a Security and Responsible Disclosure Policy section"
@@ -810,7 +760,6 @@
       "id": "hygiene.security-file-exists",
       "level": "blocking",
       "message": null,
-      "override": null,
       "section": "hygiene",
       "status": "pass",
       "title": "SECURITY.md exists"
@@ -822,14 +771,13 @@
         "snippet": null,
         "steps": [
           "In code.json, fill in `contractNumber` with details about this project.",
-          "If a field truly doesn't apply, a person can override this warning with a reason."
+          "If a field truly doesn't apply, a person notes why in the checklist."
         ],
         "summary": "Fill in the blank required fields in code.json."
       },
       "id": "codejson.complete",
       "level": "warning",
       "message": "These required code.json fields are still blank: `contractNumber`.",
-      "override": null,
       "section": "metadata",
       "status": "fail",
       "title": "code.json has every required field filled in"
@@ -847,7 +795,6 @@
       "id": "codejson.languages",
       "level": "warning",
       "message": "code.json lists `Python`, but outbounder didn't find it in the repo.",
-      "override": null,
       "section": "metadata",
       "status": "fail",
       "title": "code.json's languages match the repo"
@@ -858,7 +805,6 @@
       "id": "codejson.license",
       "level": "blocking",
       "message": "outbounder doesn't recognize the license text in license.md, so a person needs to check that it matches code.json (MIT).",
-      "override": null,
       "section": "metadata",
       "status": "couldnt_check",
       "title": "code.json's license matches the LICENSE file"
@@ -870,14 +816,13 @@
         "snippet": null,
         "steps": [
           "Set `repositoryURL` in code.json to https://github.com/DSACMS/messy-example.",
-          "If the repo moves at outbound, a person can override this with a reason."
+          "If the repo moves at outbound, a person notes that in the checklist."
         ],
         "summary": "Set code.json's repositoryURL to the repo's URL."
       },
       "id": "codejson.repository-url",
       "level": "blocking",
       "message": "code.json's `repositoryURL` is https://github.com/DSACMS/some-other-repo, but the repo is https://github.com/DSACMS/messy-example.",
-      "override": null,
       "section": "metadata",
       "status": "fail",
       "title": "code.json's repositoryURL matches the repo"
@@ -896,7 +841,6 @@
       "id": "codejson.tier",
       "level": "blocking",
       "message": "This review is for Tier 1, but code.json says Tier 2.",
-      "override": null,
       "section": "metadata",
       "status": "fail",
       "title": "code.json's tier matches the tier being reviewed"
@@ -915,7 +859,6 @@
       "id": "codejson.usage-type",
       "level": "blocking",
       "message": "code.json lists `exemptByCIO` as its usage type, which exempts the code from being shared.",
-      "override": null,
       "section": "metadata",
       "status": "fail",
       "title": "code.json's usage type isn't an exemption"
@@ -926,7 +869,6 @@
       "id": "codejson.valid",
       "level": "blocking",
       "message": null,
-      "override": null,
       "section": "metadata",
       "status": "pass",
       "title": "code.json is valid"
@@ -939,20 +881,12 @@
     "pullRequestRefs": 0,
     "tags": 0
   },
-  "decisions": {
-    "applied": [],
-    "stale": [],
-    "suggested": []
-  },
   "findings": [],
-  "fingerprint": "sha256:3e06f45ed0a3142fc102fbf207073b2123d971b3d2433114ccee1c98afb94ea8",
+  "fingerprint": "sha256:3209d3516a483fa181c77b30111ba678d8f988eea26cd381144a1427ccfb6f4a",
   "hosts": {
     "flagged": [],
     "ignored": 1,
     "skim": []
-  },
-  "inputs": {
-    "decisions": null
   },
   "notCovered": [
     "benefits",

@@ -111,8 +111,8 @@ export type CodeJsonCheckMeta =
 /** The fields every codejson check shares. */
 export function baseCheck(
   meta: CodeJsonCheckMeta,
-): Pick<CheckInput, "id" | "section" | "title" | "level" | "override"> {
-  return { ...meta, section: "metadata", override: null };
+): Pick<CheckInput, "id" | "section" | "title" | "level"> {
+  return { ...meta, section: "metadata" };
 }
 
 /** The couldnt_check result for a check that compares code.json with the repo. */
@@ -239,7 +239,7 @@ function completeCheck(codeJson: CodeJson): CheckInput {
       summary: "Fill in the blank required fields in code.json.",
       steps: [
         `In code.json, fill in ${list} with details about this project.`,
-        "If a field truly doesn't apply, a person can override this warning with a reason.",
+        "If a field truly doesn't apply, a person notes why in the checklist.",
       ],
       file: "code.json",
       snippet: null,

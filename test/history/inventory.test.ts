@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FindingInput } from "../../src/core/report.ts";
 import { acquire } from "../../src/git/acquire.ts";
 import type { Repo } from "../../src/git/repo.ts";
-import type { FinalHistory } from "../helpers/history.ts";
-import { evaluateFinal } from "../helpers/history.ts";
+import type { HistoryResult } from "../../src/history/evaluate.ts";
+import { evaluateHistory } from "../../src/history/evaluate.ts";
 import {
   HEADER_LIMIT,
   personalDataColumns,
@@ -68,9 +68,9 @@ describe("personalDataColumns", () => {
 });
 
 /** Runs the history scan without gitleaks: the checks here only need git. */
-function scan(fixture: FixtureRepo): Promise<FinalHistory> {
+function scan(fixture: FixtureRepo): Promise<HistoryResult> {
   return withRunDir(async (runDir) =>
-    evaluateFinal({
+    evaluateHistory({
       repo: await acquireRepo(fixture, runDir),
       runDir,
       gitleaks: await findGitleaks(runDir, {

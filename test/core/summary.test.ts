@@ -92,7 +92,6 @@ describe("exitCodeFor", () => {
       clear: 0,
       blocked: 1,
       couldntRun: 2,
-      invalidDecisions: 3,
     });
   });
 });

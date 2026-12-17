@@ -127,7 +127,7 @@ When creating an issue please try to adhere to the following format:
     List all relevant steps to reproduce the observed behavior. Include the
     `outbounder` version and the command you ran.
 
-Use an area that matches the part of the tool, such as `hygiene`, `codejson`, `history`, `decisions`, `render` or `docs`.
+Use an area that matches the part of the tool, such as `hygiene`, `codejson`, `history`, `remediation`, `render` or `docs`.
 
 **Never paste secrets, PII or internal hostnames into an issue.** If the tool found something sensitive in a repo, describe the check ID and the kind of finding, not its value. To report a vulnerability in the tool itself, follow [SECURITY.md](SECURITY.md).
 

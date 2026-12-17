@@ -52,7 +52,7 @@ function pullRequestRefsCheck(pullRequestRefs: number): CheckInput {
       summary: "Fetch the old pull requests, then run outbounder again.",
       steps: [
         `In the repo, run \`${FETCH_PULL_REQUESTS}\`.`,
-        "If the repo has never had a pull request, a person overrides this check to Pass in the decisions file, with that as the reason.",
+        "If the repo has never had a pull request, a person notes that in the checklist.",
       ],
       file: null,
       snippet: null,

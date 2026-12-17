@@ -2,12 +2,9 @@ import type { z } from "zod";
 import type {
   checkResultSchema,
   coverageSchema,
-  decisionEntrySchema,
-  dismissalSchema,
   findingSchema,
   fixSchema,
   hostsSchema,
-  overrideSchema,
   remediationSchema,
   remediationStepSchema,
   reportSchema,
@@ -85,14 +82,11 @@ export type Result = (typeof RESULTS)[number];
 // Object types come from the zod schemas in report.ts, which are the
 // source of truth for the report contract (BUILD_PLAN §5.5).
 export type Fix = z.infer<typeof fixSchema>;
-export type Override = z.infer<typeof overrideSchema>;
-export type Dismissal = z.infer<typeof dismissalSchema>;
 export type CheckResult = z.infer<typeof checkResultSchema>;
 export type Finding = z.infer<typeof findingSchema>;
 export type Coverage = z.infer<typeof coverageSchema>;
 export type Versions = z.infer<typeof versionsSchema>;
 export type Hosts = z.infer<typeof hostsSchema>;
-export type DecisionEntry = z.infer<typeof decisionEntrySchema>;
 export type Remediation = z.infer<typeof remediationSchema>;
 export type RemediationStep = z.infer<typeof remediationStepSchema>;
 export type Summary = z.infer<typeof summarySchema>;

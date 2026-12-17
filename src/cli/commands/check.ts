@@ -15,9 +15,6 @@ import {
   readCodeJson,
   validityChecks,
 } from "../../codejson/validate.ts";
-import { applyDecisions } from "../../decisions/apply.ts";
-import type { LoadedDecisions } from "../../decisions/load.ts";
-import { DecisionsError, loadDecisions } from "../../decisions/load.ts";
 import { acquire, AcquireError } from "../../git/acquire.ts";
 import { GitError } from "../../git/exec.ts";
 import { listHeadFiles } from "../../git/repo.ts";
@@ -90,7 +87,6 @@ function crashed(
       status: "couldnt_check",
       message: `outbounder hit an internal error while checking this: ${detail}`,
       fix: null,
-      override: null,
     }));
   };
 }
@@ -128,11 +124,7 @@ function dependencyVersion(name: string): string {
 async function runCheck(
   path: string,
   tier: Tier,
-  options: {
-    allowPartial: boolean;
-    version: string;
-    decisions: LoadedDecisions | null;
-  },
+  options: { allowPartial: boolean; version: string },
 ): Promise<{ report: Report; rules: TierRules }> {
   const rules = loadTierRules(tier);
   return withRunDir(async (runDir) => {
@@ -149,8 +141,8 @@ async function runCheck(
       runDir,
       gitleaks,
     }).catch((error: unknown): HistoryResult => ({
-      coverage: crashed(Object.values(HISTORY_CHECKS).map(historyBase))(error),
-      scans: [],
+      checks: crashed(Object.values(HISTORY_CHECKS).map(historyBase))(error),
+      findings: [],
       hosts: null,
     }));
     const groups = await Promise.all([
@@ -187,14 +179,8 @@ async function runCheck(
         .then((check) => [check])
         .catch(crashed(metadataChecks([languages]))),
     ]);
-    const { coverage, scans, hosts } = await history;
-    const applied = applyDecisions({
-      checks: groups.flat(),
-      coverage,
-      scans,
-      hosts,
-      decisions: options.decisions?.decisions ?? [],
-    });
+    const { checks: historyChecks, findings, hosts } = await history;
+    const checks = [...historyChecks, ...groups.flat()];
     const report = buildReport({
       tool: { name: "outbounder", version: options.version },
       versions: {
@@ -218,16 +204,14 @@ async function runCheck(
         pullRequestRefs: facts.pullRequestRefs,
         fullHistory: repo.fullHistory,
       },
-      inputs: { decisions: options.decisions?.hash ?? null },
-      checks: applied.checks,
-      findings: applied.findings,
+      checks,
+      findings,
       hosts,
       remediation: planRemediation({
-        checks: applied.checks,
-        findings: applied.findings,
+        checks,
+        findings,
         pullRequests: facts.pullRequestRefs,
       }),
-      decisions: applied.decisions,
       // From the template, so a section a tier doesn't have isn't listed.
       notCovered: CHECKLIST_SECTION_IDS.filter(
         (id) =>
@@ -241,7 +225,6 @@ async function runCheck(
 interface CheckOptions {
   tier?: string;
   out: string;
-  decisions?: string;
   allowPartial: boolean;
 }
 
@@ -262,10 +245,6 @@ export function registerCheckCommand(
       "./outbounder-review",
     )
     .option(
-      "--decisions <file>",
-      "the decisions file to apply (default: decisions.yaml in the --out folder)",
-    )
-    .option(
       "--allow-partial",
       "run even when the local copy is a shallow or partial clone; history checks show Couldn't check",
       false,
@@ -284,25 +263,11 @@ export function registerCheckCommand(
         return;
       }
 
-      let decisions: LoadedDecisions | null;
-      try {
-        decisions = await loadDecisions(
-          options.decisions ?? join(options.out, "decisions.yaml"),
-          options.decisions !== undefined,
-        );
-      } catch (error) {
-        if (!(error instanceof DecisionsError)) throw error;
-        io.err(`${error.message}\n`);
-        setExitCode(EXIT_CODES.invalidDecisions);
-        return;
-      }
-
       let result: { report: Report; rules: TierRules };
       try {
         result = await runCheck(parsed.path, tier.tier, {
           allowPartial: options.allowPartial,
           version,
-          decisions,
         });
       } catch (error) {
         if (!(error instanceof AcquireError || error instanceof GitError)) {

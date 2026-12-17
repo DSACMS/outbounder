@@ -12,14 +12,14 @@
 - **Tooling.** Built in TypeScript, reusing codejson-core; gitleaks scans the history. Published on npm and requires Node 26.
 - **First version scope.** It checks hygiene and code.json, plus commit history, for Tiers 1–4.
 - **Local copies only.** The tool checks a repo you have cloned. It doesn't clone from GitHub itself.
-- **Built for the agent.** The CLI does only what an agent can't do reliably on its own: the checks and the results. Setting up tools, recording decisions and looking things up on GitHub are left to the agent or a person.
+- **Built for the agent.** The CLI does only what an agent can't do reliably on its own: the checks and the results. Setting up tools and looking things up on GitHub are left to the agent or a person, and people's decisions are recorded in the checklist, not by the tool.
 
 ## What changed since v2
 
 - **Final record.** The final checklist goes in the pull request description. Committing either output file is up to the user.
 - **Tier rules.** They stay in repo-scaffolder and are synced into the tool for each release.
 - **Fresh history.** The threshold is set: more than 5 files or more than 20 commits affected.
-- **Host decisions.** They stay local for now.
+- **Host decisions.** They're recorded by a person in the checklist; the tool doesn't store them.
 - **Node.** Node 26 is required.
 - **Checklist.** The "Add Repolinter GH Action to CI" item is dropped.
 - **SBOM.** It stays required for Tier 1.
@@ -64,7 +64,7 @@ Today, outbounding is manual: clone the repo, go through the checklist, and make
 
 **"Nothing is blocking"** means no blocking item is failing, couldn't be checked, or is waiting on a person.
 
-**Overrides.** A person can override any result with a written reason. Overrides are saved in the local decisions file and shown in the checklist, so it's always clear what a person changed and why. The decisions file is plain YAML that the agent or a person edits directly.
+**Overrides and false positives.** The tool doesn't record them, and its results always show what it found. When a person disagrees with a result, or judges a finding a false positive, they write that and the reason in the checklist, outside the tool's marked parts, so it's kept on every rerun and it's always clear what a person decided and why. A blocking item a person has explained this way no longer counts as blocking.
 
 ## 4. First checks: hygiene and code.json
 
@@ -154,10 +154,10 @@ A fresh clone doesn't include old pull requests. The tool tells you, and gives y
 How the tool decides what goes where:
 
 - **Non-public endings** are recognized using the Public Suffix List, the standard list of real domain endings. Anything not on it, like `.corp` or `.local`, can't be a public website.
-- **Host decisions stay local.** When a person marks a host as public or internal, that decision is saved locally for that review. Whether to collect these decisions into a shared list gets revisited after a handful of outbounds.
+- **Host decisions stay with the review.** When a person decides a host is public or internal, they note it in the checklist for that review. Whether to collect these decisions into a shared list gets revisited after a handful of outbounds.
 - **No online lookups.** The tool doesn't look up hostnames on the internet. That would make results depend on the network and the time, and it would send internal hostnames to outside DNS servers.
 
-**Clearing findings.** A finding goes away in one of two ways: someone fixes it, or a person marks it as a false positive and gives a reason.
+**Clearing findings.** A finding goes away when someone fixes it. If a person judges it a false positive, the tool still lists it, and the person notes the reason in the checklist.
 
 **The fix, in order.**
 
@@ -170,7 +170,7 @@ How the tool decides what goes where:
 
 The tool writes two files to an output folder you choose, plus a short summary in the terminal:
 
-- **`checklist.md`**: the official checklist with the Results sections filled in, including fix instructions and any overrides
+- **`checklist.md`**: the official checklist with the Results sections filled in, including fix instructions
 - **`report.json`**: the same results for the agent
 
 The tool never commits anything. Whether to commit either file is up to you. The final checklist goes in the pull request description (section 3). Rerunning the tool updates only its own parts of checklist.md and keeps anything a person wrote.
@@ -202,7 +202,7 @@ The tool never commits anything. Whether to commit either file is up to you. The
 **The agent can't:**
 
 - make up facts it can't find, such as team members, contacts, FISMA level or contract numbers. It leaves a placeholder instead, and the CLI flags that placeholder for a person.
-- mark a finding as a false positive on its own. It can suggest one, and a person confirms.
+- mark a finding as a false positive on its own. It can point out likely ones in the pull request, and a person decides.
 - sign off, approve, override results, force-push, change repo settings or make the repo public
 - open files flagged as possible PII, so that data never goes to the AI model
 

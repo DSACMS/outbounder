@@ -63,12 +63,11 @@ export const HISTORY_CHECKS = {
 /** The fields every history check shares. */
 export function historyBase(
   meta: HistoryCheckMeta,
-): Pick<CheckInput, "id" | "section" | "title" | "level" | "override"> {
+): Pick<CheckInput, "id" | "section" | "title" | "level"> {
   return {
     id: meta.id,
     section: "commit-history",
     title: meta.title,
     level: meta.level,
-    override: null,
   };
 }

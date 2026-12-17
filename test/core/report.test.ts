@@ -18,7 +18,6 @@ function check(overrides: Partial<CheckInput> & { id: string }): CheckInput {
     status: "pass",
     message: null,
     fix: null,
-    override: null,
     ...overrides,
   };
 }
@@ -34,7 +33,6 @@ function finding(
     preview: null,
     sensitiveContent: false,
     host: null,
-    dismissed: null,
     ...overrides,
   };
   return {
@@ -69,7 +67,6 @@ function sampleInput(): ReportInput {
       pullRequestRefs: 0,
       fullHistory: true,
     },
-    inputs: { decisions: null },
     checks: [
       check({ id: "codejson.valid", section: "metadata" }),
       check({
@@ -123,26 +120,6 @@ function sampleInput(): ReportInput {
       ignored: 7,
     },
     remediation: null,
-    decisions: {
-      applied: [
-        {
-          kind: "override",
-          check: "codejson.valid",
-          status: "pass",
-          reason: "r",
-          by: "A Person",
-        },
-        {
-          kind: "host",
-          host: "buildserver",
-          decision: "internal",
-          reason: "r",
-          by: "A Person",
-        },
-      ],
-      suggested: [],
-      stale: [],
-    },
     notCovered: ["sign-off", "benefits", "flipping-the-switch", "benefits"],
   };
 }
@@ -158,10 +135,6 @@ function reversedInput(): ReportInput {
       ...input.hosts,
       flagged: [...input.hosts.flagged].reverse(),
       skim: [...input.hosts.skim].reverse(),
-    },
-    decisions: {
-      ...input.decisions,
-      applied: [...input.decisions.applied].reverse(),
     },
     notCovered: [...input.notCovered].reverse(),
   };
@@ -205,7 +178,7 @@ describe("buildReport", () => {
     expect(byId.get("codejson.valid")).toEqual([]);
   });
 
-  it("sorts hosts and decisions, and orders notCovered by the checklist", () => {
+  it("sorts hosts, and orders notCovered by the checklist", () => {
     const report = buildReport(sampleInput());
     expect(report.hosts?.flagged.map((h) => h.host)).toEqual([
       "buildserver",
@@ -214,10 +187,6 @@ describe("buildReport", () => {
     expect(report.hosts?.skim.map((h) => h.host)).toEqual([
       "data.cms.gov",
       "jenkins.io",
-    ]);
-    expect(report.decisions.applied.map((d) => d.kind)).toEqual([
-      "host",
-      "override",
     ]);
     expect(report.notCovered).toEqual([
       "benefits",

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { FindingInput } from "../../src/core/report.ts";
 import { acquire } from "../../src/git/acquire.ts";
-import { evaluateFinal } from "../helpers/history.ts";
+import { evaluateHistory } from "../../src/history/evaluate.ts";
 import {
   gitleaksConfig,
   prefixCmsRules,
@@ -32,7 +32,7 @@ describe("secrets scanning", () => {
       const repo = await acquire(fixture.path, runDir, {
         allowPartial: false,
       });
-      return evaluateFinal({
+      return evaluateHistory({
         repo,
         runDir,
         gitleaks: await findGitleaks(runDir, env),

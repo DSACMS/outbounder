@@ -41,6 +41,13 @@ const ENDINGS_2 = ["corp", "lan", "intranet", "localdomain", "home\\.arpa"];
 // so they need at least 3 labels.
 const ENDINGS_3 = ["local", "internal", "private"];
 
+const NAME_RULE = hostRule(
+  "name",
+  "A hostname with an ending that doesn't exist on the public internet",
+  `\\b((?:${LABEL}\\.)+(?:${ENDINGS_2.join("|")})|${LABEL}\\.(?:${LABEL}\\.)+(?:${ENDINGS_3.join("|")}))${END}`,
+  [...ENDINGS_2, ...ENDINGS_3].map((e) => `.${e.replace("\\", "")}`),
+);
+
 export const HOST_RULES: readonly ToolRule[] = [
   hostRule(
     "url",
@@ -49,12 +56,7 @@ export const HOST_RULES: readonly ToolRule[] = [
     `\\b(?:${SCHEMES})://(?:[^\\s/@?#]+@)?(${HOSTNAME})`,
     ["://"],
   ),
-  hostRule(
-    "name",
-    "A hostname with an ending that doesn't exist on the public internet",
-    `\\b((?:${LABEL}\\.)+(?:${ENDINGS_2.join("|")})|${LABEL}\\.(?:${LABEL}\\.)+(?:${ENDINGS_3.join("|")}))${END}`,
-    [...ENDINGS_2, ...ENDINGS_3].map((e) => `.${e.replace("\\", "")}`),
-  ),
+  NAME_RULE,
   hostRule(
     "ipv4",
     "An IPv4 address",
@@ -64,11 +66,20 @@ export const HOST_RULES: readonly ToolRule[] = [
   ),
 ];
 
+// A label like `repoData`: lowercase first, uppercase later. People don't
+// write hostnames that way, but code does, so `repoData.data.private` is a
+// property chain. Outside a URL, that's the only thing telling them apart.
+const CAMEL_CASE_LABEL = /(?:^|\.)[a-z][a-z0-9-]*[A-Z]/;
+
 /**
  * The host a match names, lowercased, or null when it isn't one: a dotted
- * run of numbers that isn't a valid IPv4 address, like a version string.
+ * run of numbers that isn't a valid IPv4 address, like a version string, or
+ * a bare name that's a property chain in code.
  */
-export function hostOf(leak: Pick<Leak, "secret">): string | null {
+export function hostOf(leak: Pick<Leak, "rule" | "secret">): string | null {
+  if (leak.rule === NAME_RULE.id && CAMEL_CASE_LABEL.test(leak.secret)) {
+    return null;
+  }
   const host = leak.secret.toLowerCase();
   if (/^[0-9.]+$/.test(host) && !ipaddr.IPv4.isValidFourPartDecimal(host)) {
     return null;

@@ -13,7 +13,7 @@ Chunks 00–20 are built and committed. Their step-by-step details were removed 
 | 22 | Outbound skill (in the **ospo-skills** repo) | 21 | |
 | S1 | repo-scaffolder Appendix A changes (in the **repo-scaffolder** repo), then resync | 03 | any time before 21 |
 
-**What was cut, and why.** The tool exists to support the outbound agent skill, so it keeps only what an agent can't do reliably on its own. These were removed: the `doctor` command and gitleaks installer, the `decide` command (the agent or a person edits `decisions.yaml` directly), the GitHub API client and token lookup (and with them `codejson.tags` and the `platform` snapshot), the side-by-side repolinter result, the rude-language and personal-email checks, the generated JSON Schema file, and the past-outbounds accuracy script.
+**What was cut, and why.** The tool exists to support the outbound agent skill, so it keeps only what an agent can't do reliably on its own. These were removed: the `doctor` command and gitleaks installer, the `decide` command and then the decisions file (`decisions.yaml`, with its overrides, false positives and host decisions; a person records those calls in the checklist instead), the GitHub API client and token lookup (and with them `codejson.tags` and the `platform` snapshot), the side-by-side repolinter result, the rude-language and personal-email checks, the generated JSON Schema file, and the past-outbounds accuracy script.
 
 **Every chunk is done when:**
 
@@ -39,14 +39,14 @@ The spec doesn't settle these. The maintainer should confirm them before chunk 0
 | D7 | A finding's fingerprint is built from its **location only**. It never includes a hash of the value. | A hash of a 9-digit SSN or a short password can be reversed by brute force. Fingerprints appear in the PR description. |
 | D8 | A secret preview (its first 4 characters) is shown only for secrets **16 or more characters long**. | For short secrets, 4 characters gives away too much. |
 | D9 | The first version checks **IPv4 addresses only**. | SPEC §5 lists IPv4 ranges. IPv6 is noted for later. |
-| D10 | One **review folder**, `./outbounder-review/` by default, holds `checklist.md`, `report.json` and `decisions.yaml`. | Everything for one review sits in one place, and the user decides whether to commit it. |
-| D11 | Decisions are recorded by editing `decisions.yaml` directly. An agent writes its suggestions with `confirmed: false`. | SPEC §8 says the agent can suggest a decision but only a person can confirm it. The CLI only reads the file. |
+| D10 | One **review folder**, `./outbounder-review/` by default, holds `checklist.md` and `report.json`. | Everything for one review sits in one place, and the user decides whether to commit it. |
+| D11 | _Removed._ There's no decisions file. A person records overrides, false positives and host calls in the checklist. | The CLI reports what it finds; people's judgments live with the review, not in the tool. |
 | D12 | A **`codejson.complete`** warning lists required code.json fields that are still blank. | The checklist's Tracking item asks for a *completed* code.json. |
 | D13 | Checklist sections the tool doesn't check are **left exactly as they are** for a person to fill in. | Nothing is faked. The summary at the top lists which sections weren't checked. |
 | D14 | Findings in files that may hold real data are marked **`sensitiveContent: true`**. | The agent uses this flag to know which files it must not open (SPEC §8). |
 | D15 | `--tier` accepts **1–4**. Each tier has its own vendored repolinter.json and checklist. The CMS gitleaks rules are the same for every tier, and the sync script fails if they ever differ. Tier 0 and anything else exit 2. | Tier 0 is for private repos and has no outbound checklist. Tiers 2–4 were moved into the first version (chunks 19–20). |
 | D16 | Tooling is **npm, Vitest, ESLint and Prettier**. CI runs on Linux and macOS. | These are standard choices, and the lint and format setup matches codejson-core. |
-| D17 | Only **github.com** origins are recognized. Tier 2 repos are released to github.cms.gov, so for them `codejson.repository-url` is "Couldn't check" (a person overrides it). | GitHub Enterprise support would need its own origin parsing. It's on the "Later" list (§7). |
+| D17 | Only **github.com** origins are recognized. Tier 2 repos are released to github.cms.gov, so for them `codejson.repository-url` is "Couldn't check" (a person notes it in the checklist). | GitHub Enterprise support would need its own origin parsing. It's on the "Later" list (§7). |
 | D18 | `check` takes **only a local clone**. GitHub targets (`ORG/REPO`, `https://github.com/…`) were removed in chunk 18, and the GitHub API was removed after chunk 20. The tool never uses the network. | One kind of input to support and test. The person running the review already has the repo cloned (SPEC §3), and no token is ever needed to clone. |
 
 **Known risk:** gitleaks is now "feature complete," and its author ships only security patches; the author has moved to a new project, Betterleaks. All gitleaks code lives in `src/tools/gitleaks.ts` and `src/history/gitleaks-*.ts`, so swapping it out later stays contained.
@@ -61,14 +61,13 @@ Pin exact versions. Use the version below where one is given. Otherwise pin the 
 |---|---|---|
 | commander | CLI parsing and help | 00 |
 | typescript, @types/node, vitest, eslint, typescript-eslint, prettier | Development only | 00 |
-| zod (v4, same major version as codejson-core) | Schemas for the report and decisions | 01 |
+| zod (v4, same major version as codejson-core) | Schemas for the report | 01 |
 | picomatch | Glob matching for rule file patterns | 05 |
 | mdast-util-from-markdown, mdast-util-gfm, micromark-extension-gfm, mdast-util-to-string | Markdown parsing | 04 |
 | codejson-core **0.3.0** | code.json schema and validation (CMS profile) | 07 |
 | linguist-js | Language detection (needs Node 26 or later; always `offline: true`) | 08 |
 | tldts | Public Suffix List, bundled with each version | 12 |
 | ipaddr.js | IP range classification | 12 |
-| yaml | Decisions file, keeping comments | 14 |
 
 **External binaries:** `git` is required. **gitleaks 8.30.1** is pinned. The tool finds it through `OUTBOUNDER_GITLEAKS`, then `PATH`, and never installs it.
 
@@ -94,7 +93,6 @@ src/
   hygiene/{markdown,evaluate}.ts
   codejson/{validate,consistency,license,languages}.ts
   history/{coverage,index,finding,evaluate,gitleaks-config,gitleaks-run,pii,messages,hosts,inventory,metadata}.ts
-  decisions/{schema,load,apply}.ts
   remediation/plan.ts
   render/{markers,checklist,report-writer,terminal}.ts
   tools/gitleaks.ts
@@ -107,13 +105,11 @@ test/
 
 1. **Parse arguments.** `--tier` is required and must be 1–4.
 2. **Load the rules** for that tier from `rules/`.
-3. **Load the decisions file.** If it's invalid, exit with code 3.
-4. **Mirror the local repo** into a temporary folder and record its facts: head commit, branch, refs and coverage.
-5. **Run the hygiene, code.json and history modules** in parallel. If a module crashes, its checks become "Couldn't check" with an internal-error message.
-6. **Apply the decisions** (§5.6).
-7. **Build the report**, sort it and compute its fingerprint.
-8. **Write the outputs:** `report.json`, then `checklist.md` (merged into any existing copy), then the terminal summary.
-9. **Clean up** the temp folder, then exit with the matching code (§5.8).
+3. **Mirror the local repo** into a temporary folder and record its facts: head commit, branch, refs and coverage.
+4. **Run the hygiene, code.json and history modules** in parallel. If a module crashes, its checks become "Couldn't check" with an internal-error message.
+5. **Build the report**, sort it and compute its fingerprint.
+6. **Write the outputs:** `report.json`, then `checklist.md` (merged into any existing copy), then the terminal summary.
+7. **Clean up** the temp folder, then exit with the matching code (§5.8).
 
 ### 3.4 Running git
 
@@ -137,7 +133,7 @@ The tool fills in only the parts of the tier's checklist (`rules/tierN/checklist
 
 | Checklist heading (`###`) | Section id | What the tool fills | Chunk |
 |---|---|---|---|
-| (top of file, after `## Tier 1: One-Time Release`) | `summary` | Summary block: versions, commit, fingerprint, result, counts, blocking items, sections not checked, overrides | 06, 14 |
+| (top of file, after `## Tier 1: One-Time Release`) | `summary` | Summary block: versions, commit, fingerprint, result, counts, blocking items, sections not checked | 06 |
 | Prerequisites | `prerequisites` | Results: the tier reviewed vs. code.json's tier | 07 |
 | Questions | `questions` | Results: evidence for each question, with "Answer: to be filled in by a person" | 15 |
 | Code Analysis | `code-analysis` | Results: what secret scanning covered; a note that static analysis isn't run | 10 |
@@ -183,15 +179,15 @@ The tool fills in only the parts of the tier's checklist (`rules/tierN/checklist
 | `codejson.usage-type` | metadata | blocking | Fail: an `exemptBy*` value is listed | 07 |
 | `codejson.languages` | metadata | warning | Fail: a significant language is missing, or a listed language isn't detected | 08 |
 | `history.full-history` | commit-history | blocking | Couldn't check: the clone is shallow or partial | 09 |
-| `history.pull-request-refs` | commit-history | blocking | Couldn't check: the local copy has no old PR refs. A person overrides it for a repo that never had a pull request | 09 |
-| `history.secrets` | commit-history (also shown in Code Analysis) | blocking | Fail: any unresolved secret | 10 |
+| `history.pull-request-refs` | commit-history | blocking | Couldn't check: the local copy has no old PR refs. For a repo that never had a pull request, a person notes that in the checklist | 09 |
+| `history.secrets` | commit-history (also shown in Code Analysis) | blocking | Fail: any secret | 10 |
 | `history.pii` | commit-history | blocking | Needs a person: a validated PII number | 11 |
 | `history.internal-hosts` | commit-history | blocking | Needs a person: a flagged host. Fail: a host a person marked internal | 12 |
 | `history.sensitive-files` | commit-history | blocking | Fail: a credential-type file was ever committed | 13 |
 | `history.data-files` | commit-history | blocking | Needs a person: a data file, or a CSV with personal-data columns | 13 |
 | `history.suppressions` | commit-history | info | Needs a person: gitleaks suppressions found (they don't affect this tool's scan) | 13 |
 
-**History content checks and coverage.** These are the history checks other than the two coverage checks. If they find no unresolved findings, they show `couldnt_check` when either coverage check isn't `pass` after decisions are applied. Checks that depend on gitleaks show `couldnt_check` when gitleaks is missing, unless another pass already produced findings.
+**History content checks and coverage.** These are the history checks other than the two coverage checks. If they find nothing, they show `couldnt_check` when either coverage check isn't `pass`. Checks that depend on gitleaks show `couldnt_check` when gitleaks is missing, unless another pass already produced findings.
 
 ### 5.3 Finding model
 
@@ -208,7 +204,6 @@ Every finding records these fields:
 - **sensitiveContent:** boolean
 - **host:** for host findings only
 - **fingerprint**
-- **dismissed:** null, or the decision that dismissed it
 
 How `location` is decided:
 
@@ -216,7 +211,7 @@ How `location` is decided:
 - **`head`:** the path exists at HEAD and still contains the matched value. The comparison happens in memory only.
 - **`history_only`:** anything else.
 
-**Fingerprint:** `<check>:<rule>:<path>:<commit first 12>:<line or 0>`. Data-file and sensitive-file findings use `0` for the line. Host decisions match on the host name instead of the fingerprint.
+**Fingerprint:** `<check>:<rule>:<path>:<commit first 12>:<line or 0>`. Data-file and sensitive-file findings use `0` for the line.
 
 **Sort order:** check, then path, then line, then commit, then rule, all by code point.
 
@@ -247,27 +242,23 @@ Every object's keys are written sorted, with 2-space indent and a trailing newli
   },
   "subject": { "repo": "github.com/DSACMS/example", "head": "<40 hex>", "branch": "main", "tier": 1 },
   "coverage": { "commits": 1284, "branches": 24, "tags": 3, "pullRequestRefs": 12, "fullHistory": true },
-  "inputs": { "decisions": "sha256:<hex>" },
   "summary": { "result": "blocked", "blocking": 2, "pass": 41, "fail": 3, "needsPerson": 2, "couldntCheck": 0 },
   "checks": [{
     "id": "hygiene.readme-contains-core-team", "section": "hygiene",
     "title": "README has a Core Team section", "level": "blocking", "status": "fail",
     "message": "The Core Team section is inside a comment, so readers can't see it.",
     "findings": [],
-    "fix": { "summary": "…", "steps": ["…"], "file": "README.md", "snippet": "## Core Team\n…" },
-    "override": null
+    "fix": { "summary": "…", "steps": ["…"], "file": "README.md", "snippet": "## Core Team\n…" }
   }],
   "findings": [{
     "id": "F0001", "check": "history.secrets", "rule": "aws-access-token",
     "path": "deploy/old.env", "line": 3, "commit": "<40 hex>", "location": "history_only",
     "preview": "AKIA…", "sensitiveContent": false, "host": null,
-    "fingerprint": "history.secrets:aws-access-token:deploy/old.env:a1b2c3d4e5f6:3",
-    "dismissed": null
+    "fingerprint": "history.secrets:aws-access-token:deploy/old.env:a1b2c3d4e5f6:3"
   }],
   "hosts": { "flagged": [{ "host": "buildserver", "occurrences": 3, "reason": "single-word hostname" }],
              "skim": [{ "host": "data.cms.gov", "occurrences": 4 }], "ignored": 37 },
   "remediation": null,
-  "decisions": { "applied": [], "suggested": [], "stale": [] },
   "notCovered": ["benefits", "risks", "code-review", "repository-details", "additional-notes", "sign-off", "flipping-the-switch"],
   "fingerprint": "sha256:<hex>"
 }
@@ -280,49 +271,9 @@ Every object's keys are written sorted, with 2-space indent and a trailing newli
 - **Absent fields:** use `null`, never omit them.
 - **Contract:** the zod schema in `src/core/report.ts` is the source of truth.
 
-### 5.6 `decisions.yaml`
+### 5.6 `decisions.yaml` (removed)
 
-Default location: `<out>/decisions.yaml`. Override it with `--decisions <path>`.
-
-```yaml
-version: 1
-false_positives:
-  - finding: "history.secrets:generic-api-key:test/fixtures/config.ts:9f86d081884c:12"
-    reason: "Dummy value used in unit tests"
-    by: "Jane Doe"
-    confirmed: true
-  - rule: generic-api-key          # alternative: match by rule + path glob
-    path: "test/fixtures/**"
-    reason: "All fixtures use fake keys"
-    by: "Jane Doe"
-    confirmed: true
-hosts:
-  - host: buildserver
-    decision: internal              # internal | public
-    reason: "Old Jenkins box"
-    by: "Jane Doe"
-    confirmed: true
-overrides:
-  - check: codejson.repository-url
-    status: pass                    # pass | fail
-    reason: "Repo moves to DSACMS at outbound; code.json already has the new URL"
-    by: "Jane Doe"
-    confirmed: false                # suggested by an agent; not applied
-```
-
-Decisions are applied in this order:
-
-1. Overrides on `history.full-history` and `history.pull-request-refs`.
-2. History content statuses are computed.
-3. False positives dismiss matching findings.
-4. Host decisions: `public` dismisses all of that host's findings; `internal` turns them into `fail`.
-5. All other overrides.
-
-**Confirmed vs. suggested.** Only entries with `confirmed: true` are applied. Unconfirmed entries are listed as "Suggested, waiting for a person to confirm."
-
-**Stale decisions.** A confirmed decision that matches nothing is reported as stale.
-
-**What an override records.** It keeps `originalStatus` and shows "Pass (overridden by NAME: REASON)."
+There's no decisions file. The tool doesn't apply overrides, false positives or host decisions; a person records those calls in the checklist. The section number is kept so references to §5.7 and §5.8 still work.
 
 ### 5.7 `checklist.md` rendering
 
@@ -340,7 +291,7 @@ Decisions are applied in this order:
 ### 5.8 Command line and exit codes
 
 ```
-outbounder check <target> --tier <n> [--out <dir>] [--decisions <file>] [--allow-partial]
+outbounder check <target> --tier <n> [--out <dir>] [--allow-partial]
 outbounder --version | --help
 ```
 
@@ -351,7 +302,6 @@ outbounder --version | --help
 | 0 | Clear |
 | 1 | Blocked |
 | 2 | Couldn't run: bad arguments, an unsupported tier, git missing, the target isn't a local git repo, or a shallow or partial clone without `--allow-partial` |
-| 3 | The decisions file is invalid |
 
 ---
 
@@ -368,7 +318,6 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
   - **Installing:** `npm install -g outbounder` or `npx outbounder`.
   - **Running:** `outbounder check` on a local clone, any tier from 1 to 4. Explain how to clone and fetch old pull requests first.
   - **What you get back:** the outputs and the statuses.
-  - **Decisions:** editing `decisions.yaml`.
   - **Setup:** installing git and gitleaks.
   - **How it works:** it's read-only, works on a temp mirror, and gives the same result for everyone.
   - **Limits:** what this version doesn't check yet.
@@ -400,7 +349,7 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
   6. Put the final `checklist.md` in the PR description. If it's over 60,000 characters, use the summary block and attach the file.
 - **Hard rules from SPEC §8:**
   - Never open findings marked `sensitiveContent: true`.
-  - Never confirm decisions; write them to `decisions.yaml` with `confirmed: false`.
+  - Never make a person's call: overrides, false positives and whether a host is internal are recorded in the checklist by a person.
   - Never make up facts; leave placeholders.
   - Never force-push, change repo settings or make the repo public.
   - Remove secrets only after a person confirms the key was rotated.

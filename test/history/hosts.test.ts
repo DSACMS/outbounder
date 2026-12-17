@@ -1,7 +1,7 @@
 import { parse } from "tldts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { acquire } from "../../src/git/acquire.ts";
-import { evaluateFinal } from "../helpers/history.ts";
+import { evaluateHistory } from "../../src/history/evaluate.ts";
 import { toolRuleRegExp } from "../../src/history/gitleaks-config.ts";
 import type { Leak } from "../../src/history/gitleaks-run.ts";
 import {
@@ -19,8 +19,11 @@ import { itWithGitleaks } from "../helpers/gitleaks.ts";
 /** The hosts the rules extract from one line, as the commit-message pass sees it. */
 function extract(text: string): string[] {
   const hosts = HOST_RULES.flatMap((rule) =>
-    [...text.matchAll(toolRuleRegExp(rule))].map((m) => m[1] ?? ""),
-  ).flatMap((secret) => hostOf({ secret }) ?? []);
+    [...text.matchAll(toolRuleRegExp(rule))].map((m) => ({
+      rule: rule.id,
+      secret: m[1] ?? "",
+    })),
+  ).flatMap((leak) => hostOf(leak) ?? []);
   return [...new Set(hosts)].sort();
 }
 
@@ -50,6 +53,19 @@ describe("extraction", () => {
     ["an octet over 255", "10.0.0.256", []],
     ["a leading zero", "010.0.0.1", []],
     ["mixed case", "HTTP://BuildServer/", ["buildserver"]],
+    [
+      "a camelCase property chain",
+      'repoData.data.private ? "private" : "public"',
+      [],
+    ],
+    ["a camelCase label after the first", "this.appConfig.internal", []],
+    ["a name in capitals", "DB01.PROD.INTERNAL", ["db01.prod.internal"]],
+    ["a PascalCase name", "BuildServer.prod.local", ["buildserver.prod.local"]],
+    [
+      "a camelCase host in a URL",
+      "http://buildServer.prod.local/x",
+      ["buildserver.prod.local"],
+    ],
   ])("%s", (_name, text, hosts) => {
     expect(extract(text)).toEqual(hosts);
   });
@@ -181,7 +197,7 @@ describe("history.internal-hosts", () => {
 
   function scan(env: NodeJS.ProcessEnv = process.env) {
     return withRunDir(async (runDir) =>
-      evaluateFinal({
+      evaluateHistory({
         repo: await acquire(fixture.path, runDir, {
           allowPartial: false,
         }),

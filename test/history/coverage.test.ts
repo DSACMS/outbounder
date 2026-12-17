@@ -23,12 +23,11 @@ describe("coverageChecks", () => {
     },
   );
 
-  it("gives the fetch command, and the override, when there are no old pull requests", () => {
+  it("gives the fetch command when there are no old pull requests", () => {
     const [, refs] = coverageChecks({ fullHistory: true, pullRequestRefs: 0 });
     expect(refs?.fix?.steps[0]).toContain(
       "git fetch origin '+refs/pull/*/head:refs/remotes/origin/pull/*'",
     );
-    expect(refs?.fix?.steps[1]).toContain("overrides this check to Pass");
   });
 
   it.each([

@@ -21,7 +21,6 @@ const FINDING: FindingInput = {
   sensitiveContent: false,
   host: null,
   fingerprint: "f",
-  dismissed: null,
 };
 
 function scan(overrides: Partial<ContentScan>): ContentScan {
@@ -35,10 +34,6 @@ function scan(overrides: Partial<ContentScan>): ContentScan {
   };
 }
 
-const DISMISSED = {
-  ...FINDING,
-  dismissed: { kind: "false_positive", reason: "x", by: "y" },
-} as const;
 const GITLEAKS_MISSING = { message: "gitleaks is missing.", fix: null };
 
 describe("finalizeHistory", () => {
@@ -56,7 +51,6 @@ describe("finalizeHistory", () => {
       { findings: [FINDING], unavailable: GITLEAKS_MISSING },
       "fail",
     ],
-    ["only dismissed findings", "pass", { findings: [DISMISSED] }, "pass"],
     ["nothing, with full coverage", "pass", {}, "pass"],
     ["nothing, with partial coverage", "couldnt_check", {}, "couldnt_check"],
     [

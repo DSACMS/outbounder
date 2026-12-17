@@ -5,7 +5,6 @@ export const EXIT_CODES = {
   clear: 0,
   blocked: 1,
   couldntRun: 2,
-  invalidDecisions: 3,
 } as const;
 
 type Counted = { level: Level; status: Status };

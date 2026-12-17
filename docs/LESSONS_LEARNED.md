@@ -102,7 +102,7 @@ If a new finding is close to an existing entry, update that entry instead of add
 - **Status:** Applies
 - **What happens:** The CMS rules are added next to gitleaks' built-in rules (BUILD_PLAN D5), and some of them match the same values. An AWS key ID matches both `aws-access-token` and `cms-aws-access-key`, and a GitHub token matches both `github-pat` and `cms-github-pat`. Findings are deduplicated by rule, path, commit and line, so each one becomes two findings.
 - **Why it matters:** The `history.secrets` message counts findings, so a repo with 6 leaked keys reports 12 secrets. Anyone counting findings, such as an accuracy comparison or a planted-problems manifest, has to expect two per secret. The fix plan isn't affected, because it counts files and commits.
-- **What to do:** Until the plan changes, expect both rule IDs for these secrets. The fix is to deduplicate by path, commit, line and matched value (in memory, before findings are made) instead of by rule, which changes the deduplication rule and the finding fingerprints that decisions point at.
+- **What to do:** Until the plan changes, expect both rule IDs for these secrets. The fix is to deduplicate by path, commit, line and matched value (in memory, before findings are made) instead of by rule, which changes the deduplication rule and the finding fingerprints.
 
 ## GitHub
 

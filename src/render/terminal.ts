@@ -32,12 +32,6 @@ export function renderTerminal(
   lines.push(
     `Checks: ${formatCount(summary.pass)} pass, ${formatCount(summary.fail)} fail, ${formatCount(summary.needsPerson)} need a person, ${formatCount(summary.couldntCheck)} couldn't check`,
   );
-  const { applied, suggested, stale } = report.decisions;
-  if (applied.length + suggested.length + stale.length > 0) {
-    lines.push(
-      `Decisions: ${formatCount(applied.length)} applied, ${formatCount(suggested.length)} waiting for a person to confirm, ${formatCount(stale.length)} matching nothing`,
-    );
-  }
 
   const blocking = report.checks.filter(
     (c) => c.level === "blocking" && c.status !== "pass",

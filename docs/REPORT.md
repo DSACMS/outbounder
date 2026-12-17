@@ -42,13 +42,11 @@ The overall result, `summary.result`, is `clear` when every blocking check has s
 | `versions` | Every version the result depends on: `rules` (`repo-scaffolder@<sha12>`), `gitleaks`, `gitleaksPinned` (false when a different gitleaks version ran), `codejsonCore`, `linguist` and `publicSuffixList`. A tool that didn't run is `null`. |
 | `subject` | What was checked: `repo` (`github.com/org/repo`, or `null` when there's no GitHub origin), `head` (the 40-character commit), `branch` (`null` for a detached HEAD) and `tier` |
 | `coverage` | How much history was scanned: `commits`, `branches`, `tags`, `pullRequestRefs` and `fullHistory` (false for a shallow or partial clone) |
-| `inputs` | `decisions`: `sha256:<hex>` of the decisions file that was applied, or `null` when there wasn't one |
 | `summary` | `result`, `blocking` (how many blocking checks don't pass), and how many checks have each status: `pass`, `fail`, `needsPerson`, `couldntCheck` |
 | `checks` | Every check, sorted by checklist section, then by ID (below) |
 | `findings` | Every finding from the history checks (below) |
 | `hosts` | Every host found in the history (below), or `null` when the host scan didn't run |
-| `remediation` | The ordered fix plan (below), or `null` when no blocking history finding is unresolved |
-| `decisions` | The decisions file entries, sorted into `applied`, `suggested` and `stale` (below) |
+| `remediation` | The ordered fix plan (below), or `null` when there's no blocking history finding |
 | `notCovered` | Checklist sections this version leaves for a person, such as `benefits` and `sign-off` |
 | `fingerprint` | `sha256:<hex>` of the whole report except this field (below) |
 
@@ -63,7 +61,6 @@ The overall result, `summary.result`, is `clear` when every blocking check has s
 | `message` | What was found, in plain language, or `null` when there's nothing to say |
 | `findings` | The IDs of this check's findings, in report order |
 | `fix` | How to fix it (below), or `null` |
-| `override` | When a person overrode the result: the new `status`, the `originalStatus`, the `reason` and who did it (`by`). Otherwise `null`. |
 
 Check IDs start with the module that made them:
 
@@ -97,7 +94,6 @@ A finding is one problem the history checks found.
 | `sensitiveContent` | `true` when the file may hold real data |
 | `host` | The host, for `history.internal-hosts` findings. Otherwise `null`. |
 | `fingerprint` | `<check>:<rule>:<path>:<commit first 12>:<line or 0>`. It's built from the location only, never from the value. |
-| `dismissed` | When a person dismissed it: `kind` (`false_positive` or `host`), `reason` and `by`. Otherwise `null`. |
 
 Findings are sorted by check, path, line, commit and rule, all by code point.
 
@@ -120,34 +116,24 @@ Findings are sorted by check, path, line, commit and rule, all by code point.
 - **`skim`**: other hosts that aren't known to be public, each with `host` and `occurrences`, for a quick look. They don't affect any status.
 - **`ignored`**: how many hosts were ignored because they're well-known public sites, or local or example addresses.
 
-A person can mark a host as public or internal in the decisions file.
+Whether a flagged host is really internal is a person's call, recorded in the checklist. The report always lists what the scan found.
 
 ## Remediation
 
-`remediation` is the fix plan for unresolved blocking history findings, in the order SPEC §5 sets out.
+`remediation` is the fix plan for blocking history findings, in the order SPEC §5 sets out.
 
 | Field | What it holds |
 |---|---|
 | `headline` | One line that sums up the plan |
 | `history` | What it recommends for the history: `none`, `clean_up` (remove just the affected files or values) or `fresh_history` (more than 5 files or more than 20 commits affected) |
-| `affected` | How many `files` and `commits` in the history have unresolved blocking findings |
+| `affected` | How many `files` and `commits` in the history have blocking findings |
 | `steps` | The steps, in order. Each has a `kind` (`rotate`, `remove`, `clean_up`, `fresh_history` or `pull_requests`), a `summary`, and `details`, one item per line, such as files or commands. |
 
 Always do the `rotate` step first. A secret that was ever committed must be treated as exposed, even after it's removed.
 
-## Decisions
-
-`decisions` shows how the decisions file was used. Each list holds entries with a `kind` (`false_positive`, `host` or `override`), the fields for that kind, a `reason` and `by`.
-
-- **`applied`**: confirmed entries that changed a result
-- **`suggested`**: entries with `confirmed: false`, waiting for a person to confirm. They aren't applied.
-- **`stale`**: confirmed entries that no longer match anything
-
-The decisions file is `decisions.yaml` in the output folder, or the file given with `--decisions`. The README shows its format. An agent may suggest a decision by adding it with `confirmed: false`. Only a person can confirm one.
-
 ## The fingerprint
 
-`fingerprint` is the sha256 of the report's canonical JSON, without the `fingerprint` field: every object's keys sorted, no whitespace. Two reports with the same fingerprint have the same results, versions and inputs, so people can compare reports at a glance.
+`fingerprint` is the sha256 of the report's canonical JSON, without the `fingerprint` field: every object's keys sorted, no whitespace. Two reports with the same fingerprint have the same results and versions, so people can compare reports at a glance.
 
 ## What can change between releases
 

@@ -32,7 +32,7 @@ const WHAT: Record<string, string> = {
 };
 
 export interface PlanInput {
-  /** Every check, after decisions are applied. */
+  /** Every check. */
   checks: readonly CheckInput[];
   findings: readonly FindingInput[];
   /** How many old pull requests the local copy has. */
@@ -95,7 +95,7 @@ function removeStep(findings: readonly FindingInput[]): RemediationStep {
   return {
     kind: "remove",
     summary:
-      "Remove the problems from the current files. Where a person has to check a finding, remove only what they confirm is real, and record the rest as false positives in the decisions file.",
+      "Remove the problems from the current files. Where a person has to check a finding, remove only what they confirm is real.",
     details: unique([...byPath.keys()]).map(
       (path) =>
         `\`${path}\`: ${[...(byPath.get(path) ?? [])].sort(compareCodePoints).join(", ")}`,
@@ -191,7 +191,7 @@ function headlineOf(
 }
 
 /**
- * The ordered fix plan for unresolved findings of blocking history checks
+ * The ordered fix plan for findings of blocking history checks
  * that aren't passing (SPEC §5, "The fix, in order"). Null when there are none.
  */
 export function planRemediation(input: PlanInput): Remediation | null {
@@ -208,7 +208,7 @@ export function planRemediation(input: PlanInput): Remediation | null {
   // Sorted, so the details never depend on the order the scans found things in.
   const open = [...input.findings]
     .sort(compareFindings)
-    .filter((f) => f.dismissed === null && failing.has(f.check));
+    .filter((f) => failing.has(f.check));
   if (open.length === 0) return null;
 
   const rotate = open.filter((f) => ROTATE_CHECKS.has(f.check));

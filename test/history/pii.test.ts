@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { canonicalJson } from "../../src/core/canonical.ts";
 import { acquire } from "../../src/git/acquire.ts";
-import { evaluateFinal } from "../helpers/history.ts";
+import { evaluateHistory } from "../../src/history/evaluate.ts";
 import { toolRuleRegExp } from "../../src/history/gitleaks-config.ts";
 import type { Leak } from "../../src/history/gitleaks-run.ts";
 import { PII_KINDS, screenPii } from "../../src/history/pii.ts";
@@ -175,7 +175,7 @@ describe("history.pii", () => {
     "reports validated numbers by type and location only",
     async () => {
       const { checks, findings } = await withRunDir(async (runDir) =>
-        evaluateFinal({
+        evaluateHistory({
           repo: await acquire(fixture.path, runDir, {
             allowPartial: false,
           }),

@@ -7,7 +7,7 @@ import {
   sectionRank,
 } from "./sort.ts";
 import { summarize } from "./summary.ts";
-import type { CheckResult, DecisionEntry, Finding, Report } from "./types.ts";
+import type { CheckResult, Finding, Report } from "./types.ts";
 import {
   CHECKLIST_SECTION_IDS,
   FINDING_LOCATIONS,
@@ -34,13 +34,6 @@ export const fixSchema = z.strictObject({
   snippet: z.string().nullable(),
 });
 
-export const overrideSchema = z.strictObject({
-  status: z.enum(["pass", "fail"]),
-  originalStatus: z.enum(STATUSES),
-  reason: z.string(),
-  by: z.string(),
-});
-
 export const checkResultSchema = z.strictObject({
   id: z.string().min(1),
   section: z.enum(SECTION_IDS),
@@ -51,14 +44,6 @@ export const checkResultSchema = z.strictObject({
   /** IDs of this check's findings, in report order. */
   findings: z.array(findingId),
   fix: fixSchema.nullable(),
-  override: overrideSchema.nullable(),
-});
-
-/** The decision that dismissed a finding. */
-export const dismissalSchema = z.strictObject({
-  kind: z.enum(["false_positive", "host"]),
-  reason: z.string(),
-  by: z.string(),
 });
 
 export const findingSchema = z.strictObject({
@@ -73,7 +58,6 @@ export const findingSchema = z.strictObject({
   sensitiveContent: z.boolean(),
   host: z.string().nullable(),
   fingerprint: z.string().min(1),
-  dismissed: dismissalSchema.nullable(),
 });
 
 export const versionsSchema = z.strictObject({
@@ -101,10 +85,6 @@ export const coverageSchema = z.strictObject({
   fullHistory: z.boolean(),
 });
 
-export const inputsSchema = z.strictObject({
-  decisions: sha256Ref.nullable(),
-});
-
 export const summarySchema = z.strictObject({
   result: z.enum(RESULTS),
   blocking: count,
@@ -128,33 +108,6 @@ export const hostsSchema = z.strictObject({
   ignored: count,
 });
 
-/** One entry from the decisions file (BUILD_PLAN §5.6). */
-export const decisionEntrySchema = z.discriminatedUnion("kind", [
-  z.strictObject({
-    kind: z.literal("false_positive"),
-    /** A finding fingerprint, or null when matching by rule and path. */
-    finding: z.string().nullable(),
-    rule: z.string().nullable(),
-    path: z.string().nullable(),
-    reason: z.string(),
-    by: z.string(),
-  }),
-  z.strictObject({
-    kind: z.literal("host"),
-    host: z.string(),
-    decision: z.enum(["internal", "public"]),
-    reason: z.string(),
-    by: z.string(),
-  }),
-  z.strictObject({
-    kind: z.literal("override"),
-    check: z.string(),
-    status: z.enum(["pass", "fail"]),
-    reason: z.string(),
-    by: z.string(),
-  }),
-]);
-
 /** One step of the fix plan (SPEC §5, "The fix, in order"). */
 export const remediationStepSchema = z.strictObject({
   kind: z.enum([
@@ -173,15 +126,9 @@ export const remediationSchema = z.strictObject({
   headline: z.string(),
   /** What the plan recommends for the history. */
   history: z.enum(["none", "clean_up", "fresh_history"]),
-  /** Files and introducing commits in the history with unresolved blocking findings. */
+  /** Files and introducing commits in the history with blocking findings. */
   affected: z.strictObject({ files: count, commits: count }),
   steps: z.array(remediationStepSchema),
-});
-
-export const decisionsSchema = z.strictObject({
-  applied: z.array(decisionEntrySchema),
-  suggested: z.array(decisionEntrySchema),
-  stale: z.array(decisionEntrySchema),
 });
 
 export const reportSchema = z
@@ -194,15 +141,13 @@ export const reportSchema = z
     versions: versionsSchema,
     subject: subjectSchema,
     coverage: coverageSchema,
-    inputs: inputsSchema,
     summary: summarySchema,
     checks: z.array(checkResultSchema),
     findings: z.array(findingSchema),
     /** Null when host scanning didn't run. */
     hosts: hostsSchema.nullable(),
-    /** Null when no blocking history finding is unresolved. */
+    /** Null when there's no blocking history finding. */
     remediation: remediationSchema.nullable(),
-    decisions: decisionsSchema,
     /** Checklist sections this version leaves for a person. */
     notCovered: z.array(z.enum(CHECKLIST_SECTION_IDS)),
     /** sha256 of the canonical JSON of everything except this field. */
@@ -241,13 +186,6 @@ export function compareFindings(a: FindingInput, b: FindingInput): number {
     compareNullableNumbers(a.line, b.line) ||
     compareCodePoints(a.commit, b.commit) ||
     compareCodePoints(a.rule, b.rule) ||
-    compareCodePoints(canonicalJson(a), canonicalJson(b))
-  );
-}
-
-function compareDecisionEntries(a: DecisionEntry, b: DecisionEntry): number {
-  return (
-    compareCodePoints(a.kind, b.kind) ||
     compareCodePoints(canonicalJson(a), canonicalJson(b))
   );
 }
@@ -305,7 +243,6 @@ export function buildReport(input: ReportInput): Report {
     versions: input.versions,
     subject: input.subject,
     coverage: input.coverage,
-    inputs: input.inputs,
     summary: summarize(checks),
     checks,
     findings,
@@ -318,11 +255,6 @@ export function buildReport(input: ReportInput): Report {
             ignored: input.hosts.ignored,
           },
     remediation: input.remediation,
-    decisions: {
-      applied: [...input.decisions.applied].sort(compareDecisionEntries),
-      suggested: [...input.decisions.suggested].sort(compareDecisionEntries),
-      stale: [...input.decisions.stale].sort(compareDecisionEntries),
-    },
     notCovered: [...new Set(input.notCovered)].sort(
       (a, b) => sectionRank(a) - sectionRank(b),
     ),

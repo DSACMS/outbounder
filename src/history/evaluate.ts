@@ -35,8 +35,8 @@ export interface ContentScan {
   findings: readonly FindingInput[];
   /** Why part of the scan couldn't run, or null when all of it ran. */
   unavailable: { message: string; fix: Fix | null } | null;
-  /** The message and fix while unresolved findings remain. */
-  problem: (unresolved: readonly FindingInput[]) => {
+  /** The message and fix when there are findings. */
+  problem: (findings: readonly FindingInput[]) => {
     message: string;
     fix: Fix | null;
   };
@@ -48,8 +48,8 @@ const INCOMPLETE =
   "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.";
 
 /**
- * Works out a content check's status (BUILD_PLAN §5.1, §5.2): unresolved
- * findings decide it; otherwise a scan that couldn't run, or incomplete
+ * Works out a content check's status (BUILD_PLAN §5.1, §5.2): findings
+ * decide it; otherwise a scan that couldn't run, or incomplete
  * coverage, means Couldn't check.
  */
 export function contentCheck(
@@ -59,9 +59,8 @@ export function contentCheck(
   const base = historyBase(scan.meta);
   const withNote = (message: string | null): string | null =>
     [message, scan.note].filter((m) => m !== null).join(" ") || null;
-  const unresolved = scan.findings.filter((f) => f.dismissed === null);
-  if (unresolved.length > 0) {
-    const { message, fix } = scan.problem(unresolved);
+  if (scan.findings.length > 0) {
+    const { message, fix } = scan.problem(scan.findings);
     return {
       ...base,
       status: scan.meta.findingStatus,
@@ -88,11 +87,7 @@ export function contentCheck(
   return { ...base, status: "pass", message: withNote(null), fix: null };
 }
 
-/**
- * The history checks. The coverage checks must be final, overrides
- * included, before any content check's status is worked out
- * (src/decisions/apply.ts calls this).
- */
+/** The history checks: a content check can't pass unless coverage is complete. */
 export function finalizeHistory(
   coverage: readonly CheckInput[],
   scans: readonly ContentScan[],
@@ -108,10 +103,9 @@ export interface HistoryContext {
 }
 
 export interface HistoryResult {
-  /** The coverage checks. When the module crashed, every history check, marked Couldn't check. */
-  coverage: CheckInput[];
-  /** The content scans; finalizeHistory works out their statuses once decisions are applied. */
-  scans: ContentScan[];
+  /** Every history check. When the module crashed, all of them, marked Couldn't check. */
+  checks: CheckInput[];
+  findings: FindingInput[];
   /** Every host found, grouped; null when the history scan didn't get that far. */
   hosts: Hosts | null;
 }
@@ -183,8 +177,8 @@ function sourceOf(check: string, leak: Leak, shown?: string): FindingSource {
 }
 
 /** ", and N still in the current files", or nothing when none are. */
-function stillAtHead(unresolved: readonly FindingInput[]): string {
-  const atHead = unresolved.filter((f) => f.location === "head").length;
+function stillAtHead(findings: readonly FindingInput[]): string {
+  const atHead = findings.filter((f) => f.location === "head").length;
   return atHead > 0
     ? `, and ${formatCount(atHead)} still in the current files`
     : "";
@@ -206,8 +200,8 @@ async function secretsScan(
       leaks.map((leak) => sourceOf(meta.id, leak)),
     ),
     unavailable: pass.unavailable,
-    problem: (unresolved) => ({
-      message: `Found ${counted(unresolved.length, "secret", "secrets")} in the history${stillAtHead(unresolved)}. Treat every one as exposed, even if it was deleted later.`,
+    problem: (findings) => ({
+      message: `Found ${counted(findings.length, "secret", "secrets")} in the history${stillAtHead(findings)}. Treat every one as exposed, even if it was deleted later.`,
       fix: {
         summary: "Rotate the secrets first, then remove them.",
         steps: [
@@ -252,8 +246,8 @@ async function piiScan(
       found.map((leak) => sourceOf(meta.id, leak, piiType(leak.rule))),
     ),
     unavailable: pass.unavailable,
-    problem: (unresolved) => ({
-      message: `Found ${counted(unresolved.length, "number that looks like PII", "numbers that look like PII")} in the history${stillAtHead(unresolved)}. Each one passed its number's format or checksum rules, so a person has to check it.`,
+    problem: (findings) => ({
+      message: `Found ${counted(findings.length, "number that looks like PII", "numbers that look like PII")} in the history${stillAtHead(findings)}. Each one passed its number's format or checksum rules, so a person has to check it.`,
       fix: {
         summary: "A person checks each number, then removes any real ones.",
         steps: [
@@ -288,8 +282,8 @@ async function hostsScan(
       flagged.map(({ leak, host }) => ({ ...sourceOf(meta.id, leak), host })),
     ),
     unavailable: pass.unavailable,
-    problem: (unresolved) => ({
-      message: `Found ${counted(new Set(unresolved.map((f) => f.host)).size, "host that looks internal", "hosts that look internal")}, ${counted(unresolved.length, "time", "times")} in files or commit messages${stillAtHead(unresolved)}. A person decides whether each one really is.`,
+    problem: (findings) => ({
+      message: `Found ${counted(new Set(findings.map((f) => f.host)).size, "host that looks internal", "hosts that look internal")}, ${counted(findings.length, "time", "times")} in files or commit messages${stillAtHead(findings)}. A person decides whether each one really is.`,
       fix: {
         summary: "Decide on each host, then remove the internal ones.",
         steps: [
@@ -338,8 +332,8 @@ function sensitiveFilesScan(
     HISTORY_CHECKS.sensitiveFiles,
     index,
     inventory.credentialFiles,
-    (unresolved) => ({
-      message: `Found ${counted(fileCount(unresolved), "credential file", "credential files")} in the history, such as .env files, keys or Terraform state${stillAtHead(unresolved)}. Treat anything in them as exposed, even if the file was deleted later.`,
+    (findings) => ({
+      message: `Found ${counted(fileCount(findings), "credential file", "credential files")} in the history, such as .env files, keys or Terraform state${stillAtHead(findings)}. Treat anything in them as exposed, even if the file was deleted later.`,
       fix: {
         summary: "Rotate what the files held, then remove them.",
         steps: [
@@ -362,8 +356,8 @@ function dataFilesScan(
     HISTORY_CHECKS.dataFiles,
     index,
     inventory.dataFiles,
-    (unresolved) => ({
-      message: `Found ${counted(fileCount(unresolved), "data file", "data files")} in the history, such as databases, spreadsheets, large tables or tables with personal-data columns${stillAtHead(unresolved)}. A person has to check whether they hold real data.`,
+    (findings) => ({
+      message: `Found ${counted(fileCount(findings), "data file", "data files")} in the history, such as databases, spreadsheets, large tables or tables with personal-data columns${stillAtHead(findings)}. A person has to check whether they hold real data.`,
       fix: {
         summary: "A person checks each file, then removes any with real data.",
         steps: [
@@ -382,8 +376,8 @@ function suppressionsScan(
   index: HistoryIndex,
   sources: readonly FindingSource[],
 ): Promise<ContentScan> {
-  return gitScan(HISTORY_CHECKS.suppressions, index, sources, (unresolved) => ({
-    message: `Found ${counted(unresolved.length, "gitleaks suppression", "gitleaks suppressions")} in the history: \`gitleaks:allow\` comments or \`.gitleaksignore\` files that tell gitleaks to skip something. They don't hide anything from this tool's scan. This is for your information and doesn't block.`,
+  return gitScan(HISTORY_CHECKS.suppressions, index, sources, (findings) => ({
+    message: `Found ${counted(findings.length, "gitleaks suppression", "gitleaks suppressions")} in the history: \`gitleaks:allow\` comments or \`.gitleaksignore\` files that tell gitleaks to skip something. They don't hide anything from this tool's scan. This is for your information and doesn't block.`,
     fix: {
       summary: "Check that nothing skipped was a real secret.",
       steps: [
@@ -426,5 +420,9 @@ export async function evaluateHistory(
     suppressionsScan(index, suppressions),
   ]);
   scans.push(hosts.scan);
-  return { coverage, scans, hosts: hosts.hosts };
+  return {
+    checks: finalizeHistory(coverage, scans),
+    findings: scans.flatMap((scan) => scan.findings),
+    hosts: hosts.hosts,
+  };
 }

@@ -275,7 +275,6 @@ export async function evaluateHygiene(
       title,
       level,
       ...outcome,
-      override: null,
     });
   }
   return checks;

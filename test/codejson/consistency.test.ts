@@ -122,12 +122,12 @@ describe("consistencyChecks", () => {
     expect(checks[0]?.message).toContain("Fix `codejson.valid` first.");
   });
 
-  it("tells a person they can override the URL when the repo moves", () => {
+  it("tells a person what to do when the repo moves", () => {
     const check = consistencyChecks(valid({ repositoryURL: "" }), REPO).find(
       (c) => c.id === "codejson.repository-url",
     );
     expect(check?.fix?.steps).toContain(
-      "If the repo moves at outbound, a person can override this with a reason.",
+      "If the repo moves at outbound, a person notes that in the checklist.",
     );
   });
 });

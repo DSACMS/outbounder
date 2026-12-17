@@ -73,6 +73,5 @@ export async function makeFinding(
     sensitiveContent: SENSITIVE_CHECKS.has(source.check),
     host: source.host ?? null,
     fingerprint: findingFingerprint(source),
-    dismissed: null,
   };
 }

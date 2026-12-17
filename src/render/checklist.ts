@@ -2,7 +2,6 @@ import { counted, formatCount } from "../core/format.ts";
 import type {
   CheckResult,
   ChecklistSectionId,
-  DecisionEntry,
   Finding,
   FindingLocation,
   Report,
@@ -213,20 +212,8 @@ function cappedList(items: readonly string[]): string {
   return lines.join("\n");
 }
 
-/** A person's text on one line, so it can't break the list it's in. */
-function oneLine(text: string): string {
-  return text.replace(/\s+/g, " ");
-}
-
-/** For example "Pass (overridden by Jane Doe: Repo moves at outbound)". */
-function statusText(check: CheckResult): string {
-  const label = STATUS_LABELS[check.status];
-  if (check.override === null) return label;
-  return `${label} (overridden by ${oneLine(check.override.by)}: ${oneLine(check.override.reason)})`;
-}
-
 function checkLine(check: CheckResult): string {
-  return `${STATUS_ICONS[check.status]} **${check.title}**: ${statusText(check)} (\`${check.id}\`)`;
+  return `${STATUS_ICONS[check.status]} **${check.title}**: ${STATUS_LABELS[check.status]} (\`${check.id}\`)`;
 }
 
 function renderProblem(
@@ -235,9 +222,7 @@ function renderProblem(
 ): string {
   const parts = [checkLine(check)];
   if (check.message !== null) parts.push(check.message);
-  const findings = check.findings
-    .flatMap((id) => findingsById.get(id) ?? [])
-    .filter((f) => f.dismissed === null);
+  const findings = check.findings.flatMap((id) => findingsById.get(id) ?? []);
   if (findings.length > 0) parts.push(cappedList(findings.map(findingLine)));
   if (check.fix !== null) {
     if (check.fix.steps.length > 0) {
@@ -251,10 +236,8 @@ function renderProblem(
 }
 
 function renderPassed(check: CheckResult): string {
-  const notes = [check.override && statusText(check), check.message].filter(
-    (n) => n !== null,
-  );
-  return `- ${STATUS_ICONS.pass} ${check.title} (\`${check.id}\`)${notes.map((n) => ` · ${n}`).join("")}`;
+  const note = check.message === null ? "" : ` · ${check.message}`;
+  return `- ${STATUS_ICONS.pass} ${check.title} (\`${check.id}\`)${note}`;
 }
 
 const PROBLEM_GROUPS = [
@@ -365,9 +348,6 @@ const QUESTIONS = [
 
 function questionsBlock(report: Report): string {
   const byId = new Map(report.checks.map((c) => [c.id, c]));
-  const unresolved = new Set(
-    report.findings.filter((f) => f.dismissed === null).map((f) => f.id),
-  );
   const parts = [
     "outbounder can't answer these questions, but the history checks below are evidence for each one. Details are under Review Commit History.",
   ];
@@ -375,10 +355,9 @@ function questionsBlock(report: Report): string {
     const evidence = question.checks.flatMap((id) => {
       const check = byId.get(id);
       if (check === undefined) return [];
-      const open = check.findings.filter((f) => unresolved.has(f)).length;
       const found =
-        open > 0
-          ? ` · ${counted(open, "unresolved finding", "unresolved findings")}`
+        check.findings.length > 0
+          ? ` · ${counted(check.findings.length, "finding", "findings")}`
           : "";
       return [`- ${checkLine(check)}${found}`];
     });
@@ -416,69 +395,6 @@ function versionsLine({ tool, versions }: Report): string {
     .join(", ");
 }
 
-function byLine(entry: { by: string; reason: string }): string {
-  return `by ${oneLine(entry.by)}: ${oneLine(entry.reason)}`;
-}
-
-function describeDecision(entry: DecisionEntry): string {
-  switch (entry.kind) {
-    case "false_positive":
-      return entry.finding === null
-        ? `False positive for rule ${inlineCode(entry.rule ?? "")} in ${inlineCode(entry.path ?? "")}, ${byLine(entry)}`
-        : `False positive ${inlineCode(entry.finding)}, ${byLine(entry)}`;
-    case "host":
-      return `Host ${inlineCode(entry.host)} is ${entry.decision}, ${byLine(entry)}`;
-    case "override":
-      return `Override ${inlineCode(entry.check)} to ${STATUS_LABELS[entry.status]}, ${byLine(entry)}`;
-  }
-}
-
-/** Overrides, dismissed findings, and decisions that weren't applied. */
-function decisionsParts(report: Report): string[] {
-  const parts: string[] = [];
-  const overrides = report.checks.flatMap(({ override, ...check }) =>
-    override === null
-      ? []
-      : [
-          `**${check.title}** (\`${check.id}\`): ${STATUS_LABELS[override.status]}, was ${STATUS_LABELS[override.originalStatus]}. Overridden ${byLine(override)}`,
-        ],
-  );
-  if (overrides.length > 0) {
-    parts.push(
-      `**Overrides (${formatCount(overrides.length)})**`,
-      cappedList(overrides),
-    );
-  }
-  const dismissed = report.findings.flatMap((finding) => {
-    const { dismissed: by } = finding;
-    if (by === null) return [];
-    const how = by.kind === "host" ? "host marked public" : "false positive";
-    return [`${findingLine(finding)}: ${how}, ${byLine(by)}`];
-  });
-  if (dismissed.length > 0) {
-    parts.push(
-      `**Dismissed findings (${formatCount(dismissed.length)})**`,
-      cappedList(dismissed),
-    );
-  }
-  const { suggested, stale } = report.decisions;
-  if (suggested.length > 0) {
-    parts.push(
-      `**Suggested, waiting for a person to confirm (${formatCount(suggested.length)})**`,
-      "These aren't applied. To confirm one, a person sets `confirmed: true` in the decisions file.",
-      cappedList(suggested.map(describeDecision)),
-    );
-  }
-  if (stale.length > 0) {
-    parts.push(
-      `**Stale decisions (${formatCount(stale.length)})**`,
-      "These confirmed decisions don't match anything in this run, so they changed nothing. Remove them, or check them for typos.",
-      cappedList(stale.map(describeDecision)),
-    );
-  }
-  return parts;
-}
-
 function renderSummary(report: Report): string {
   const { summary, subject } = report;
   const headline =
@@ -507,7 +423,6 @@ function renderSummary(report: Report): string {
       blocking.map((c) => `- ${checkLine(c)}`).join("\n"),
     );
   }
-  parts.push(...decisionsParts(report));
   if (report.notCovered.length > 0) {
     parts.push(
       "**Not checked by this version.** A person needs to fill these in:",

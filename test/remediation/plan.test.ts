@@ -41,7 +41,6 @@ function finding(
     sensitiveContent: false,
     host: null,
     fingerprint: `${check}:${path}:${commit}`,
-    dismissed: null,
     ...extra,
     commit,
   };
@@ -150,20 +149,6 @@ describe("planRemediation", () => {
 
   it.each([
     ["no findings", [], CHECKS],
-    [
-      "only dismissed findings",
-      [
-        finding(HISTORY_CHECKS.secrets.id, "a.ts", {
-          dismissed: { kind: "false_positive", reason: "r", by: "b" },
-        }),
-      ],
-      CHECKS,
-    ],
-    [
-      "findings of a check a person overrode to pass",
-      [finding(HISTORY_CHECKS.secrets.id, "a.ts")],
-      [check(HISTORY_CHECKS.secrets, "pass")],
-    ],
     [
       "findings of an info check",
       [finding(HISTORY_CHECKS.suppressions.id, "a.ts")],
