@@ -35,6 +35,7 @@ export async function scanCommitMessages(
               commit,
               line: i + 1,
               secret,
+              match: match[0],
             });
           }
         }

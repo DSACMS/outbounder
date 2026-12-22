@@ -99,10 +99,18 @@ If a new finding is close to an existing entry, update that entry instead of add
 ### The built-in rules and the CMS rules report the same secret twice
 
 - **Found in:** chunk 17
-- **Status:** Applies
+- **Status:** Fixed in chunk 21a. Secrets are now deduplicated by path, commit, line and matched text, keeping the built-in rule (BUILD_PLAN D19). The key had to be gitleaks' `Match`, not `Secret` (see the next entry).
 - **What happens:** The CMS rules are added next to gitleaks' built-in rules (BUILD_PLAN D5), and some of them match the same values. An AWS key ID matches both `aws-access-token` and `cms-aws-access-key`, and a GitHub token matches both `github-pat` and `cms-github-pat`. Findings are deduplicated by rule, path, commit and line, so each one becomes two findings.
 - **Why it matters:** The `history.secrets` message counts findings, so a repo with 6 leaked keys reports 12 secrets. Anyone counting findings, such as an accuracy comparison or a planted-problems manifest, has to expect two per secret. The fix plan isn't affected, because it counts files and commits.
 - **What to do:** Until the plan changes, expect both rule IDs for these secrets. The fix is to deduplicate by path, commit, line and matched value (in memory, before findings are made) instead of by rule, which changes the deduplication rule and the finding fingerprints.
+
+### gitleaks' `Secret` can be only part of the secret
+
+- **Found in:** chunk 21a
+- **Status:** Applies
+- **What happens:** When a rule's regex has a capture group and no `secretGroup`, gitleaks reports the first group as `Secret`, not the whole match. Two CMS rules do this: `cms-aws-access-key` reports only the key's 4-character prefix, and `cms-aws-secret-key` reports the few characters after "aws", not the key at all. The whole matched text is in `Match`.
+- **Why it matters:** Code that trusts `Secret` goes quietly wrong. Redacting only `Secret` would leave most of an AWS key showing, and deduplicating by `Secret` can't see that two rules matched the same key. `location` (head or history only) is still worked out from `Secret`, so for these two rules it checks whether the prefix or the surrounding text is still at HEAD, not the key.
+- **What to do:** Use `Match` whenever the whole secret matters, as `redactedLine` and deduplication do. A lasting fix is to make those groups non-capturing, or set `secretGroup`, in the CMS rules upstream in repo-scaffolder.
 
 ## GitHub
 

@@ -151,6 +151,7 @@ describe("dedupeHostLeaks", () => {
     commit: "c".repeat(40),
     line,
     secret,
+    match: secret,
   });
 
   it("keeps one match per host per line, the same one whatever the order", () => {

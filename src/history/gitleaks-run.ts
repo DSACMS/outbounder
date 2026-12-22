@@ -7,13 +7,20 @@ import type { Repo } from "../git/repo.ts";
 import type { RunDir } from "../run/tempdir.ts";
 import type { GitleaksTool } from "../tools/gitleaks.ts";
 
-/** One gitleaks match. `secret` is a raw value: keep it in memory only. */
+/** One gitleaks match. `secret` and `match` are raw values: keep them in memory only. */
 export interface Leak {
   rule: string;
   path: string;
   commit: string;
   line: number;
+  /**
+   * What gitleaks reports as the secret. For a rule with a capture group
+   * and no `secretGroup`, that's only the first group, such as an AWS key's
+   * prefix, so it can be part of the secret or not the secret at all.
+   */
   secret: string;
+  /** All the text the rule matched, which holds the whole secret. */
+  match: string;
 }
 
 const reportSchema = z.array(
@@ -23,6 +30,7 @@ const reportSchema = z.array(
     Commit: z.string().regex(/^[0-9a-f]{40}$/),
     StartLine: z.int().positive(),
     Secret: z.string(),
+    Match: z.string(),
   }),
 );
 
@@ -91,6 +99,7 @@ export async function scanWithGitleaks(
       commit: leak.Commit,
       line: leak.StartLine,
       secret: leak.Secret,
+      match: leak.Match,
     }));
   } finally {
     await rm(reportPath, { force: true });
@@ -106,17 +115,50 @@ export function checkForRule(rule: string): string {
 
 /**
  * Drops repeated matches of one rule on one line, keeping the first by
- * value so the result never depends on gitleaks' output order. Host matches
- * are deduplicated per host instead (`dedupeHostLeaks`).
+ * value, then by matched text, so the result never depends on gitleaks'
+ * output order. Host matches are deduplicated per host instead
+ * (`dedupeHostLeaks`).
  */
 export function dedupeLeaks(leaks: readonly Leak[]): Leak[] {
   const seen = new Set<string>();
   return [...leaks]
-    .sort((a, b) => compareCodePoints(a.secret, b.secret))
+    .sort(
+      (a, b) =>
+        compareCodePoints(a.secret, b.secret) ||
+        compareCodePoints(a.match, b.match),
+    )
     .filter((leak) => {
       const key = [leak.rule, leak.path, leak.commit, leak.line].join("\0");
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
     });
+}
+
+/** Built-in rules sort before the CMS rules, then by code point. */
+function compareSecretRules(a: string, b: string): number {
+  const cms = Number(a.startsWith("cms-")) - Number(b.startsWith("cms-"));
+  return cms || compareCodePoints(a, b);
+}
+
+/**
+ * Keeps one leak per matched text on a line. Some CMS rules match the same
+ * text as built-in ones (BUILD_PLAN D5), and one secret should be one
+ * finding; the built-in rule's leak is kept. It compares `match`, not
+ * `secret`, which differs between rules for the same text. Run it after
+ * `dedupeLeaks`, which keeps fingerprints unique.
+ */
+export function dedupeSecretLeaks(leaks: readonly Leak[]): Leak[] {
+  const kept = new Map<string, Leak>();
+  for (const leak of leaks) {
+    const key = [leak.path, leak.commit, leak.line, leak.match].join("\0");
+    const current = kept.get(key);
+    if (
+      current === undefined ||
+      compareSecretRules(leak.rule, current.rule) < 0
+    ) {
+      kept.set(key, leak);
+    }
+  }
+  return [...kept.values()];
 }

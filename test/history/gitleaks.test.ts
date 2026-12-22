@@ -8,7 +8,11 @@ import {
   readCmsGitleaksRules,
 } from "../../src/history/gitleaks-config.ts";
 import type { Leak } from "../../src/history/gitleaks-run.ts";
-import { checkForRule, dedupeLeaks } from "../../src/history/gitleaks-run.ts";
+import {
+  checkForRule,
+  dedupeLeaks,
+  dedupeSecretLeaks,
+} from "../../src/history/gitleaks-run.ts";
 import { withRunDir } from "../../src/run/tempdir.ts";
 import {
   findGitleaks,
@@ -59,7 +63,8 @@ describe("secrets scanning", () => {
         "side.txt:1 history_only",
       ]);
       expect(byRule("github-pat")).toEqual(["old/deleted.ts:1 history_only"]);
-      expect(byRule("cms-aws-access-key")).toHaveLength(5);
+      // The CMS rule matches the same keys; one secret is one finding.
+      expect(byRule("cms-aws-access-key")).toEqual([]);
       expect(checks.find((c) => c.id === "history.secrets")?.status).toBe(
         "fail",
       );
@@ -128,6 +133,7 @@ describe("routing and deduplication", () => {
       commit: "c".repeat(40),
       line: 3,
       secret,
+      match: secret,
     });
     const leaks = [
       leak("generic-api-key", "zzz"),
@@ -139,6 +145,64 @@ describe("routing and deduplication", () => {
       "outbounder-pii-ssn:bbb",
     ]);
     expect(dedupeLeaks([...leaks].reverse())).toEqual(dedupeLeaks(leaks));
+  });
+
+  it("breaks a tie on the same reported secret by the matched text", () => {
+    const leaks: Leak[] = ["m2", "m1"].map((match) => ({
+      rule: "cms-aws-access-key",
+      path: "a.txt",
+      commit: "c".repeat(40),
+      line: 3,
+      secret: "prefix",
+      match,
+    }));
+    for (const order of [leaks, [...leaks].reverse()]) {
+      expect(dedupeLeaks(order).map((l) => l.match)).toEqual(["m1"]);
+    }
+  });
+
+  /** A leak whose rule reported `secret` out of the matched text `match`. */
+  const at = (rule: string, match: string, line = 3, secret = match): Leak => ({
+    rule,
+    path: "a.txt",
+    commit: "c".repeat(40),
+    line,
+    secret,
+    match,
+  });
+
+  it.each<[string, Leak[], string[]]>([
+    [
+      "a built-in and a CMS rule on the same text: the built-in rule",
+      [
+        at("cms-aws-access-key", "m1", 3, "prefix"),
+        at("aws-access-token", "m1"),
+      ],
+      ["aws-access-token:m1:3"],
+    ],
+    [
+      "two CMS rules on the same text: the first by code point",
+      [at("cms-b", "m1"), at("cms-a", "m1")],
+      ["cms-a:m1:3"],
+    ],
+    [
+      "different text on one line: both",
+      [at("github-pat", "m1"), at("cms-aws-access-key", "m2")],
+      ["github-pat:m1:3", "cms-aws-access-key:m2:3"],
+    ],
+    [
+      "the same text on two lines: both",
+      [at("github-pat", "m1"), at("cms-github-pat", "m1", 4)],
+      ["github-pat:m1:3", "cms-github-pat:m1:4"],
+    ],
+  ])("keeps one finding per secret: %s", (_, leaks, kept) => {
+    const key = (l: Leak) => `${l.rule}:${l.match}:${l.line}`;
+    expect(dedupeSecretLeaks(leaks).map(key)).toEqual(kept);
+    expect(
+      dedupeSecretLeaks([...leaks].reverse())
+        .map(key)
+        .sort(),
+    ).toEqual([...kept].sort());
   });
 });
 

@@ -11,11 +11,16 @@ import type { HistoryCheckMeta } from "./checks.ts";
 import { HISTORY_CHECKS, historyBase } from "./checks.ts";
 import { coverageChecks } from "./coverage.ts";
 import type { FindingSource } from "./finding.ts";
-import { makeFinding } from "./finding.ts";
+import { makeFinding, redactLine } from "./finding.ts";
 import type { ToolRule } from "./gitleaks-config.ts";
 import { gitleaksConfig, readCmsGitleaksRules } from "./gitleaks-config.ts";
 import type { Leak } from "./gitleaks-run.ts";
-import { checkForRule, dedupeLeaks, scanWithGitleaks } from "./gitleaks-run.ts";
+import {
+  checkForRule,
+  dedupeLeaks,
+  dedupeSecretLeaks,
+  scanWithGitleaks,
+} from "./gitleaks-run.ts";
 import { dedupeHostLeaks, groupHosts, HOST_RULES } from "./hosts.ts";
 import type { HistoryIndex } from "./index.ts";
 import { buildHistoryIndex } from "./index.ts";
@@ -44,8 +49,10 @@ export interface ContentScan {
   note: string | null;
 }
 
-const INCOMPLETE =
-  "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.";
+function incomplete(gaps: readonly string[]): string {
+  const see = gaps.map((id) => `\`${id}\``).join(" and ");
+  return `Nothing turned up in the history that was scanned, but the scan didn't cover everything (see ${see}), so this can't pass yet.`;
+}
 
 /**
  * Works out a content check's status (BUILD_PLAN §5.1, §5.2): findings
@@ -54,7 +61,8 @@ const INCOMPLETE =
  */
 export function contentCheck(
   scan: ContentScan,
-  coverageComplete: boolean,
+  /** The ids of coverage checks that didn't pass. */
+  gaps: readonly string[],
 ): CheckInput {
   const base = historyBase(scan.meta);
   const withNote = (message: string | null): string | null =>
@@ -76,11 +84,11 @@ export function contentCheck(
       fix: scan.unavailable.fix,
     };
   }
-  if (!coverageComplete) {
+  if (gaps.length > 0) {
     return {
       ...base,
       status: "couldnt_check",
-      message: withNote(INCOMPLETE),
+      message: withNote(incomplete(gaps)),
       fix: null,
     };
   }
@@ -92,8 +100,10 @@ export function finalizeHistory(
   coverage: readonly CheckInput[],
   scans: readonly ContentScan[],
 ): CheckInput[] {
-  const complete = coverage.every((check) => check.status === "pass");
-  return [...coverage, ...scans.map((scan) => contentCheck(scan, complete))];
+  const gaps = coverage
+    .filter((check) => check.status !== "pass")
+    .map((check) => check.id);
+  return [...coverage, ...scans.map((scan) => contentCheck(scan, gaps))];
 }
 
 export interface HistoryContext {
@@ -187,18 +197,58 @@ function stillAtHead(findings: readonly FindingInput[]): string {
 const REWRITE_STEP =
   "Remove them from the history with `git filter-repo`, or start the repo with fresh history.";
 
+/** Reads the line a leak is on, reading each file version once. */
+function lineReader(repo: Repo): (leak: Leak) => Promise<string> {
+  const files = new Map<string, Promise<string[]>>();
+  return async (leak) => {
+    const key = `${leak.commit}:${leak.path}`;
+    let lines = files.get(key);
+    if (lines === undefined) {
+      lines = readFileAt(repo, leak.commit, leak.path).then((b) =>
+        b.toString("utf8").split("\n"),
+      );
+      files.set(key, lines);
+    }
+    return (await lines)[leak.line - 1] ?? "";
+  };
+}
+
+function lineKey(leak: Leak): string {
+  return [leak.commit, leak.path, leak.line].join("\0");
+}
+
 async function secretsScan(
+  repo: Repo,
   index: HistoryIndex,
   pass: GitleaksPass,
 ): Promise<ContentScan> {
   const meta = HISTORY_CHECKS.secrets;
-  const leaks = dedupeLeaks(pass.leaks?.get(meta.id) ?? []);
+  const leaks = dedupeSecretLeaks(dedupeLeaks(pass.leaks?.get(meta.id) ?? []));
+  // Everything any rule matched, so a redacted line hides PII and hosts too.
+  // `match` holds the whole secret even when `secret` holds only part of it.
+  const valuesByLine = new Map<string, string[]>();
+  for (const leak of [...(pass.leaks?.values() ?? [])].flat()) {
+    const key = lineKey(leak);
+    valuesByLine.set(key, [
+      ...(valuesByLine.get(key) ?? []),
+      leak.secret,
+      leak.match,
+    ]);
+  }
+  const lineOf = lineReader(repo);
+  const sources = await Promise.all(
+    leaks.map(async (leak) => ({
+      ...sourceOf(meta.id, leak),
+      redactedLine: redactLine(
+        await lineOf(leak),
+        leak.secret,
+        valuesByLine.get(lineKey(leak)) ?? [],
+      ),
+    })),
+  );
   return {
     meta,
-    findings: await findingsFrom(
-      index,
-      leaks.map((leak) => sourceOf(meta.id, leak)),
-    ),
+    findings: await findingsFrom(index, sources),
     unavailable: pass.unavailable,
     problem: (findings) => ({
       message: `Found ${counted(findings.length, "secret", "secrets")} in the history${stillAtHead(findings)}. Treat every one as exposed, even if it was deleted later.`,
@@ -223,21 +273,9 @@ async function piiScan(
   pass: GitleaksPass,
 ): Promise<ContentScan> {
   const meta = HISTORY_CHECKS.pii;
-  const files = new Map<string, Promise<string[]>>();
-  const lineOf = async (leak: Leak): Promise<string> => {
-    const key = `${leak.commit}:${leak.path}`;
-    let lines = files.get(key);
-    if (lines === undefined) {
-      lines = readFileAt(repo, leak.commit, leak.path).then((b) =>
-        b.toString("utf8").split("\n"),
-      );
-      files.set(key, lines);
-    }
-    return (await lines)[leak.line - 1] ?? "";
-  };
   const { found, testValues } = await screenPii(
     pass.leaks?.get(meta.id) ?? [],
-    lineOf,
+    lineReader(repo),
   );
   return {
     meta,
@@ -389,6 +427,21 @@ function suppressionsScan(
   }));
 }
 
+/**
+ * Drops the redacted line of a secret found in a file that may hold real
+ * data: the rest of that line could be personal data no rule matched.
+ */
+function withoutSensitiveLines(findings: FindingInput[]): FindingInput[] {
+  const sensitive = new Set(
+    findings.filter((f) => f.sensitiveContent).map((f) => f.path),
+  );
+  return findings.map((f) =>
+    f.redactedLine !== null && sensitive.has(f.path)
+      ? { ...f, redactedLine: null }
+      : f,
+  );
+}
+
 /** Runs every history pass and works out the history checks. */
 export async function evaluateHistory(
   context: HistoryContext,
@@ -413,7 +466,7 @@ export async function evaluateHistory(
   ]);
   const [hosts, ...scans] = await Promise.all([
     hostsScan(index, pass, messages),
-    secretsScan(index, pass),
+    secretsScan(repo, index, pass),
     piiScan(repo, index, pass),
     sensitiveFilesScan(index, inventory),
     dataFilesScan(index, inventory),
@@ -422,7 +475,7 @@ export async function evaluateHistory(
   scans.push(hosts.scan);
   return {
     checks: finalizeHistory(coverage, scans),
-    findings: scans.flatMap((scan) => scan.findings),
+    findings: withoutSensitiveLines(scans.flatMap((scan) => scan.findings)),
     hosts: hosts.hosts,
   };
 }

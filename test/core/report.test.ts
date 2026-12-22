@@ -33,6 +33,7 @@ function finding(
     preview: null,
     sensitiveContent: false,
     host: null,
+    redactedLine: null,
     ...overrides,
   };
   return {

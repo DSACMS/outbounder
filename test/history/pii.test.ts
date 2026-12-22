@@ -93,6 +93,7 @@ describe("screenPii", () => {
     commit: "c".repeat(40),
     line,
     secret,
+    match: secret,
   });
   const noLine = () => Promise.resolve("");
 

@@ -40,6 +40,7 @@ function finding(
     preview: null,
     sensitiveContent: false,
     host: null,
+    redactedLine: null,
     fingerprint: `${check}:${path}:${commit}`,
     ...extra,
     commit,

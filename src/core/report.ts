@@ -57,6 +57,8 @@ export const findingSchema = z.strictObject({
   preview: z.string().nullable(),
   sensitiveContent: z.boolean(),
   host: z.string().nullable(),
+  /** A secret's line with every matched value replaced (BUILD_PLAN §5.4). */
+  redactedLine: z.string().nullable(),
   fingerprint: z.string().min(1),
 });
 

@@ -2,7 +2,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { canonicalJson } from "../../src/core/canonical.ts";
 import { acquire } from "../../src/git/acquire.ts";
 import type { FindingSource } from "../../src/history/finding.ts";
-import { makeFinding, secretPreview } from "../../src/history/finding.ts";
+import {
+  makeFinding,
+  redactLine,
+  secretPreview,
+} from "../../src/history/finding.ts";
 import { buildHistoryIndex } from "../../src/history/index.ts";
 import { withRunDir } from "../../src/run/tempdir.ts";
 import type { FixtureRepo } from "../helpers/fixture-repo.ts";
@@ -103,5 +107,33 @@ describe("secretPreview", () => {
   ])("a %i-character secret shows %j", (length, preview) => {
     const secret = "abcdefghij".repeat(4).slice(0, length);
     expect(secretPreview(secret)).toBe(preview);
+  });
+});
+
+describe("redactLine", () => {
+  const long = "x".repeat(200);
+  it.each<[string, string, string, string[], string | null]>([
+    ["one value", 'token = "VALUE1"', "VALUE1", [], 'token = "[redacted]"'],
+    ["every copy", "VALUE1 VALUE1", "VALUE1", [], "[redacted] [redacted]"],
+    [
+      "other values on the line",
+      "a=VALUE1 b=OTHER",
+      "VALUE1",
+      ["OTHER"],
+      "a=[redacted] b=[redacted]",
+    ],
+    ["a value inside another", "k=ABCDEF", "CD", ["ABCDEF"], "k=[redacted]"],
+    ["overlapping values", "k=ABCDEF;", "ABCD", ["CDEF"], "k=[redacted];"],
+    ["a value not on the line", "nothing here", "VALUE1", [], null],
+    ["an empty value", "anything", "", [], null],
+    [
+      "a long line, cut around the first value",
+      `${long}VALUE1${long}`,
+      "VALUE1",
+      [],
+      `…${"x".repeat(120)}[redacted]${"x".repeat(120)}…`,
+    ],
+  ])("%s", (_, line, secret, values, expected) => {
+    expect(redactLine(line, secret, values)).toBe(expected);
   });
 });

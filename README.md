@@ -110,7 +110,7 @@ outbounder works only from your copy, so it can't tell a repo that never had a p
 
 ## What you get back
 
-outbounder writes to the output folder (`./outbounder-review/` by default) and prints a short summary in the terminal:
+outbounder writes to the output folder (`./outbounder-review/` by default) and prints a short summary in the terminal. While it runs, a terminal shows which step it's on, such as copying the repo or scanning the history. That line is gone before the summary prints, and it never appears in piped output or CI logs.
 
 | File | What it is |
 |---|---|
@@ -224,7 +224,7 @@ outbounder always shows what it found. It doesn't store a person's decisions, su
 
 "Nothing is blocking" means no blocking item is failing, couldn't be checked, or is waiting on a person.
 
-If you're working with the agent, it reads `report.json`. Findings in files that may hold real data are marked `sensitiveContent: true`, and the agent never opens those files, so that data never goes to an AI model. The full format of `report.json`, and what may change between releases, is described in [docs/REPORT.md](docs/REPORT.md).
+If you're working with the agent, it reads `report.json`. Findings in files that may hold real data are marked `sensitiveContent: true`, and the agent never opens those files, so that data never goes to an AI model. Each secret comes with its line of code with the value replaced by `[redacted]` (`redactedLine`), so the agent can suggest whether it's a false positive without seeing the secret. A person still decides. The full format of `report.json`, and what may change between releases, is described in [docs/REPORT.md](docs/REPORT.md).
 
 ## How it works
 
@@ -232,7 +232,7 @@ outbounder follows three rules every time:
 
 1. **Same input, same result.** The rules and tool versions are fixed for each release, and outbounder never uses today's date. The report lists every version it used and includes a fingerprint, so two people can compare reports at a glance. If you have a different gitleaks version installed, outbounder still runs and notes the version in the report.
 2. **Never fake a pass.** A missing tool, missing access, incomplete history or an error inside a check means "Couldn't check," never "Pass."
-3. **Never show secrets.** For a secret, the report shows only where it is and, for secrets 16 or more characters long, its first four characters. PII is shown as its type and location only. Finding values never appear in logs or error messages.
+3. **Never show secrets.** For a secret, the report shows only where it is and, for secrets 16 or more characters long, its first four characters. `report.json` also gives the line the secret is on, with everything any rule matched on that line replaced by `[redacted]`. It leaves that line out for files that may hold real data. PII is shown as its type and location only. Finding values never appear in logs or error messages.
 
 outbounder never writes to the repo it's checking. It makes a temporary mirror clone, even for a copy on your computer, does all its work there, and deletes it when it's done. git and gitleaks run with your personal git config switched off, so settings like signing or URL rewrites can't change the results. Results go only to the output folder.
 
@@ -241,7 +241,7 @@ outbounder never writes to the repo it's checking. It makes a temporary mirror c
 This version:
 
 - checks hygiene, code.json and commit history. It doesn't run static code analysis, check licensing details beyond the LICENSE file, or scan dependencies.
-- doesn't fill in the checklist sections that need a person: Benefits, Risks, Code Review, Repository Details, Additional Notes, Sign off, and most of Flipping the Switch. It does tick "Add a completed code.json file" when code.json is valid.
+- doesn't fill in the checklist sections that need a person: Benefits, Risks, Code Review, Repository Details, Additional Notes, Sign off, most of Flipping the Switch, and, for Tier 4, Review OpenSSF Scorecard. It does tick "Add a completed code.json file" when code.json is valid.
 - checks **IPv4** addresses only, not IPv6.
 - doesn't check settings that matter after the repo goes public, such as branch protection, Dependabot and secret scanning.
 
@@ -263,6 +263,7 @@ This version:
 │   ├── history/      # commit history scanning: secrets, PII, hosts and files
 │   ├── remediation/  # the ordered fix plan
 │   ├── render/       # the checklist, report.json and the terminal summary
+│   ├── run/          # the private temp folder for each run
 │   └── tools/        # finding gitleaks
 └── test/             # tests mirroring src/, test helpers, golden files and the planted-problems repo
 ```
@@ -288,7 +289,7 @@ This version:
 
 Project team members with write access work directly in this repository. External contributors submit changes through a fork and a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-outbounder is published on npm as `outbounder` and uses semantic versioning. Each release ships with a fixed copy of the Tier 1 rules from [repo-scaffolder](https://github.com/DSACMS/repo-scaffolder), so everyone using that release gets the same result. This project follows the [OSPO Release Guidelines](https://dsacms.github.io/ospo-guide/outbound/release-guidelines/).
+outbounder is published on npm as `outbounder` and uses semantic versioning. Each release ships with a fixed copy of the Tier 1–4 rules and checklists from [repo-scaffolder](https://github.com/DSACMS/repo-scaffolder), so everyone using that release gets the same result. This project follows the [OSPO Release Guidelines](https://dsacms.github.io/ospo-guide/outbound/release-guidelines/).
 
 ## Local Development
 

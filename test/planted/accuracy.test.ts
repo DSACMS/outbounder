@@ -87,6 +87,12 @@ describe("the planted-problems repo", () => {
         expect(finding.sensitiveContent).toBe(
           SENSITIVE.includes(finding.check),
         );
+        // Every planted secret sits on one line, so each gets a redacted line.
+        if (finding.check === "history.secrets") {
+          expect(finding.redactedLine).toContain("[redacted]");
+        } else {
+          expect(finding.redactedLine).toBeNull();
+        }
       }
 
       // Public, local and example hosts are ignored; other public ones are listed to skim.

@@ -48,7 +48,10 @@ describe("never show secrets", () => {
       }
       expect(outputs.length).toBeGreaterThanOrEqual(4);
       for (const value of plantedValues()) {
-        for (const output of outputs) expect(output).not.toContain(value);
+        // The rest after the 4-character preview catches a value whose
+        // start was hidden and whose end was left showing.
+        const tail = value.length >= 12 ? value.slice(4) : value;
+        for (const output of outputs) expect(output).not.toContain(tail);
       }
       expect(
         (await readdir(temp)).filter((name) => name.startsWith("outbounder-")),

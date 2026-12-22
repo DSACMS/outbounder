@@ -27,11 +27,70 @@ export interface FindingSource {
   /** What the outputs show for a finding that isn't a secret (BUILD_PLAN §5.4). */
   shown?: string;
   host?: string;
+  /** For a secret: its line with the values replaced (`redactLine`). */
+  redactedLine?: string | null;
 }
 
 /** A secret's first 4 characters, only when it's long enough (BUILD_PLAN §5.4). */
 export function secretPreview(secret: string): string {
   return secret.length >= PREVIEW_MIN_LENGTH ? `${secret.slice(0, 4)}…` : "…";
+}
+
+const REDACTED = "[redacted]";
+
+/** How much of a long line to keep on each side of the first redaction. */
+const CONTEXT_CHARS = 120;
+
+/**
+ * The line a secret was found on, with every matched value on it replaced,
+ * so an agent can judge the finding without seeing the value
+ * (BUILD_PLAN §5.4). Overlapping matches are replaced as one, so no part of
+ * either survives. null when the secret isn't on the line as matched, such
+ * as a key that spans lines.
+ */
+export function redactLine(
+  line: string,
+  secret: string,
+  values: readonly string[],
+): string | null {
+  if (secret === "" || !line.includes(secret)) return null;
+  const ranges: [number, number][] = [];
+  for (const value of new Set([secret, ...values])) {
+    if (value === "") continue;
+    for (
+      let at = line.indexOf(value);
+      at !== -1;
+      at = line.indexOf(value, at + 1)
+    ) {
+      ranges.push([at, at + value.length]);
+    }
+  }
+  ranges.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+
+  let redacted = "";
+  let firstStart = -1;
+  let pos = 0;
+  for (const [start, end] of ranges) {
+    if (start < pos) {
+      pos = Math.max(pos, end);
+      continue;
+    }
+    redacted += line.slice(pos, start);
+    if (firstStart === -1) firstStart = redacted.length;
+    redacted += REDACTED;
+    pos = end;
+  }
+  redacted += line.slice(pos);
+
+  // Cut only after redacting, so a cut can never leave part of a value.
+  const from = Math.max(0, firstStart - CONTEXT_CHARS);
+  const to = Math.min(
+    redacted.length,
+    firstStart + REDACTED.length + CONTEXT_CHARS,
+  );
+  const prefix = from > 0 ? "…" : "";
+  const suffix = to < redacted.length ? "…" : "";
+  return `${prefix}${redacted.slice(from, to)}${suffix}`.trim();
 }
 
 /** `<check>:<rule>:<path>:<commit first 12>:<line or 0>` (BUILD_PLAN §5.3). */
@@ -72,6 +131,7 @@ export async function makeFinding(
     preview,
     sensitiveContent: SENSITIVE_CHECKS.has(source.check),
     host: source.host ?? null,
+    redactedLine: source.redactedLine ?? null,
     fingerprint: findingFingerprint(source),
   };
 }

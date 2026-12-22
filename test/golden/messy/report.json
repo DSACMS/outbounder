@@ -5,7 +5,7 @@
       "fix": null,
       "id": "history.data-files",
       "level": "blocking",
-      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
+      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see `history.pull-request-refs`), so this can't pass yet.",
       "section": "commit-history",
       "status": "couldnt_check",
       "title": "No data files in the history"
@@ -25,7 +25,7 @@
       "fix": null,
       "id": "history.internal-hosts",
       "level": "blocking",
-      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
+      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see `history.pull-request-refs`), so this can't pass yet.",
       "section": "commit-history",
       "status": "couldnt_check",
       "title": "No internal URLs or IP addresses in the history"
@@ -35,7 +35,7 @@
       "fix": null,
       "id": "history.pii",
       "level": "blocking",
-      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
+      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see `history.pull-request-refs`), so this can't pass yet.",
       "section": "commit-history",
       "status": "couldnt_check",
       "title": "No PII numbers in the history"
@@ -63,7 +63,7 @@
       "fix": null,
       "id": "history.secrets",
       "level": "blocking",
-      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
+      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see `history.pull-request-refs`), so this can't pass yet.",
       "section": "commit-history",
       "status": "couldnt_check",
       "title": "No passwords, keys or tokens in the history"
@@ -73,7 +73,7 @@
       "fix": null,
       "id": "history.sensitive-files",
       "level": "blocking",
-      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
+      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see `history.pull-request-refs`), so this can't pass yet.",
       "section": "commit-history",
       "status": "couldnt_check",
       "title": "No credential files were ever committed"
@@ -83,7 +83,7 @@
       "fix": null,
       "id": "history.suppressions",
       "level": "info",
-      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.",
+      "message": "Nothing turned up in the history that was scanned, but the scan didn't cover everything (see `history.pull-request-refs`), so this can't pass yet.",
       "section": "commit-history",
       "status": "couldnt_check",
       "title": "gitleaks suppressions in the repo"
@@ -882,7 +882,7 @@
     "tags": 0
   },
   "findings": [],
-  "fingerprint": "sha256:3209d3516a483fa181c77b30111ba678d8f988eea26cd381144a1427ccfb6f4a",
+  "fingerprint": "sha256:d011072bc839afbf1564055c3a1621513395f63a548dc9885756b5a264c2fbc3",
   "hosts": {
     "flagged": [],
     "ignored": 1,

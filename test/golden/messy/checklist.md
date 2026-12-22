@@ -15,7 +15,7 @@ outbounder checks only committed changes. Commit your fixes before you run it ag
 - **Tier:** 1
 - **Checks:** 10 pass, 40 fail, 0 need a person, 8 couldn't check
 - **Versions:** outbounder 0.1.0, rules repo-scaffolder@172e445ce022, gitleaks 8.30.1, codejson-core 0.3.0, linguist-js 3.0.4, tldts 7.6.6
-- **Fingerprint:** `sha256:3209d3516a483fa181c77b30111ba678d8f988eea26cd381144a1427ccfb6f4a`
+- **Fingerprint:** `sha256:d011072bc839afbf1564055c3a1621513395f63a548dc9885756b5a264c2fbc3`
 
 **Blocking items**
 
@@ -238,7 +238,7 @@ Secret scanning used gitleaks 8.30.1 with its built-in rules plus the CMS rules,
 
 ⚠️ **No passwords, keys or tokens in the history**: Couldn't check (`history.secrets`)
 
-Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
+Nothing turned up in the history that was scanned, but the scan didn't cover everything (see `history.pull-request-refs`), so this can't pass yet.
 
 <!-- outbounder:end code-analysis -->
 
@@ -311,15 +311,15 @@ Scanned 1 commit across 1 branch, 0 tags and 0 old pull requests.
 
 ⚠️ **No data files in the history**: Couldn't check (`history.data-files`)
 
-Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
+Nothing turned up in the history that was scanned, but the scan didn't cover everything (see `history.pull-request-refs`), so this can't pass yet.
 
 ⚠️ **No internal URLs or IP addresses in the history**: Couldn't check (`history.internal-hosts`)
 
-Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
+Nothing turned up in the history that was scanned, but the scan didn't cover everything (see `history.pull-request-refs`), so this can't pass yet.
 
 ⚠️ **No PII numbers in the history**: Couldn't check (`history.pii`)
 
-Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
+Nothing turned up in the history that was scanned, but the scan didn't cover everything (see `history.pull-request-refs`), so this can't pass yet.
 
 ⚠️ **The scan covers old pull requests**: Couldn't check (`history.pull-request-refs`)
 
@@ -330,17 +330,17 @@ The local copy has no old pull requests, so they weren't scanned. outbounder can
 
 ⚠️ **No passwords, keys or tokens in the history**: Couldn't check (`history.secrets`)
 
-Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
+Nothing turned up in the history that was scanned, but the scan didn't cover everything (see `history.pull-request-refs`), so this can't pass yet.
 
 ⚠️ **No credential files were ever committed**: Couldn't check (`history.sensitive-files`)
 
-Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
+Nothing turned up in the history that was scanned, but the scan didn't cover everything (see `history.pull-request-refs`), so this can't pass yet.
 
 **For your information (1)**
 
 ⚠️ **gitleaks suppressions in the repo**: Couldn't check (`history.suppressions`)
 
-Nothing turned up in the history that was scanned, but the scan didn't cover everything (see the scan coverage checks), so this can't pass yet.
+Nothing turned up in the history that was scanned, but the scan didn't cover everything (see `history.pull-request-refs`), so this can't pass yet.
 
 **Passed (1)**
 

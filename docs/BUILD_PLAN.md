@@ -9,7 +9,8 @@ Chunks 00–20 are built and committed. Their step-by-step details were removed 
 | Chunk | Title | Builds on | Milestone |
 |---|---|---|---|
 | 00–20 | Built: scaffold, contracts, git layer, rules, hygiene, code.json, history scans, decisions, remediation, local repos only, Tiers 1–4 | | M1–M4 |
-| 21 | Docs and release readiness | 20 | **M5: ready to publish** |
+| 21a | Secrets deduplicated by matched text (D19) and `redactedLine` (D20), so the skill has stable fingerprints and a safe way to judge false positives | 20 | |
+| 21 | Docs and release readiness | 21a | **M5: ready to publish** |
 | 22 | Outbound skill (in the **ospo-skills** repo) | 21 | |
 | S1 | repo-scaffolder Appendix A changes (in the **repo-scaffolder** repo), then resync | 03 | any time before 21 |
 
@@ -48,6 +49,8 @@ The spec doesn't settle these. The maintainer should confirm them before chunk 0
 | D16 | Tooling is **npm, Vitest, ESLint and Prettier**. CI runs on Linux and macOS. | These are standard choices, and the lint and format setup matches codejson-core. |
 | D17 | Only **github.com** origins are recognized. Tier 2 repos are released to github.cms.gov, so for them `codejson.repository-url` is "Couldn't check" (a person notes it in the checklist). | GitHub Enterprise support would need its own origin parsing. It's on the "Later" list (§7). |
 | D18 | `check` takes **only a local clone**. GitHub targets (`ORG/REPO`, `https://github.com/…`) were removed in chunk 18, and the GitHub API was removed after chunk 20. The tool never uses the network. | One kind of input to support and test. The person running the review already has the repo cloned (SPEC §3), and no token is ever needed to clone. |
+| D19 | A secret matched by a built-in rule and a CMS rule is **one finding**, under the built-in rule. Matches are compared by gitleaks' `Match` (the whole matched text), not `Secret`. | One secret should be counted and rotated once. A CMS rule with a capture group and no `secretGroup` reports only that group as `Secret`, so the two rules' `Secret` values differ for the same key. |
+| D20 | Each secret finding carries a **`redactedLine`**: its line with every value any rule matched on that line replaced by `[redacted]`. It's null when the secret isn't on that line, or when the file has a finding marked `sensitiveContent`. | The agent can suggest false positives without the value ever reaching the model (SPEC §8). Other matches are redacted too, because a line can hold PII or a second secret. |
 
 **Known risk:** gitleaks is now "feature complete," and its author ships only security patches; the author has moved to a new project, Betterleaks. All gitleaks code lives in `src/tools/gitleaks.ts` and `src/history/gitleaks-*.ts`, so swapping it out later stays contained.
 
@@ -202,6 +205,7 @@ Every finding records these fields:
 - **preview:** null except for secrets (§5.4)
 - **sensitiveContent:** boolean
 - **host:** for host findings only
+- **redactedLine:** for secrets only (§5.4)
 - **fingerprint**
 
 How `location` is decided:
@@ -212,16 +216,25 @@ How `location` is decided:
 
 **Fingerprint:** `<check>:<rule>:<path>:<commit first 12>:<line or 0>`. Data-file and sensitive-file findings use `0` for the line.
 
+**Deduplication.** One rule keeps one match per line. For secrets, matches of different rules with the same matched text on a line become one finding, under the built-in rule (D19). So a secret's fingerprint names the built-in rule, such as `github-pat`, never its `cms-` twin.
+
 **Sort order:** check, then path, then line, then commit, then rule, all by code point.
 
 ### 5.4 Redaction
 
 | Finding type | What the outputs show |
 |---|---|
-| Secret | Its first 4 characters plus "…" if the secret is 16 or more characters long; otherwise just "…" |
+| Secret | Its first 4 characters plus "…" if the secret is 16 or more characters long; otherwise just "…". In `report.json` only, also `redactedLine` (below) |
 | PII number | The type and location only |
 | Data file | The path, and for CSVs, the column names only |
 | Host or IP | The value itself (a reviewer needs it to decide) |
+
+**`redactedLine`** (D20) is built in memory from the line at that commit:
+
+- Every `Secret` and `Match` of every gitleaks match on that line, from any rule, is replaced by `[redacted]`. Overlapping matches are replaced as one, so no part of either survives. `Match` matters: for some CMS rules `Secret` is only a prefix of the key.
+- A long line keeps at most 120 characters on each side of the first `[redacted]`, cut after redacting, never before.
+- It's null when the secret isn't found on the line (such as a key that spans lines), and for any path that has a `sensitiveContent` finding, since the rest of that line could be real data no rule matched.
+- It never appears in the checklist or the terminal.
 
 Raw values exist only in memory during a run. The `Finding` object never holds them. gitleaks' report file lives inside the run's 0700 temp folder next to the mirror, which already holds the same data. It's deleted right after parsing.
 
@@ -251,9 +264,10 @@ Every object's keys are written sorted, with 2-space indent and a trailing newli
   }],
   "findings": [{
     "id": "F0001", "check": "history.secrets", "rule": "aws-access-token",
-    "path": "deploy/old.env", "line": 3, "commit": "<40 hex>", "location": "history_only",
+    "path": "deploy/settings.py", "line": 3, "commit": "<40 hex>", "location": "history_only",
     "preview": "AKIA…", "sensitiveContent": false, "host": null,
-    "fingerprint": "history.secrets:aws-access-token:deploy/old.env:a1b2c3d4e5f6:3"
+    "redactedLine": "AWS_KEY_ID = \"[redacted]\"",
+    "fingerprint": "history.secrets:aws-access-token:deploy/settings.py:a1b2c3d4e5f6:3"
   }],
   "hosts": { "flagged": [{ "host": "buildserver", "occurrences": 3, "reason": "single-word hostname" }],
              "skim": [{ "host": "data.cms.gov", "occurrences": 4 }], "ignored": 37 },
@@ -337,18 +351,39 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
 
 ### Chunk 22: Outbound skill (in a clone of DSACMS/ospo-skills)
 
-**Goal:** the agent layer from SPEC §2, §3 and §8. The same chunk-and-review rule applies in that repo.
+**Goal:** the agent layer from SPEC §2, §3 and §8. The CLI is the source of truth. The skill fixes what it can, adds AI review on top of the CLI's results, and stops to ask a person at every critical point. The same chunk-and-review rule applies in that repo.
 
 **Build:**
 - **Where it goes:** `skills/outbound/SKILL.md`, plus `references/` files, following that repo's README conventions: frontmatter with only `name` and `description`, a short SKILL.md, and detail in references.
   - **Note in the handoff:** `main` currently has an empty placeholder at `outbounding/SKILLS.md`, while the README describes `skills/outbound/`. Follow the README.
 - **Workflow:**
-  1. Check that git and gitleaks are installed, then install and run the CLI.
-  2. Read `report.json`.
-  3. Fix problems by check type.
-  4. Open one pull request with **one commit per checklist section**, each with the trailer `Outbound-Agent: ospo-skills/outbound`.
-  5. Rerun the CLI after each round, until the result is clear or only people steps remain.
-  6. Put the final `tierN-checklist.md` in the PR description. If it's over 60,000 characters, use the summary block and attach the file.
+  1. Check that git and gitleaks are installed. Run the CLI from the npm package, or from a local build until it's published. A person gives the tier; the skill never picks it.
+  2. Read `report.json` **before reading anything in the repo**, and build the do-not-read list (below).
+  3. Stop at any hard stop (below) that applies before going on.
+  4. Fix problems by check type. Hygiene and code.json fixes use each check's `fix` (`file`, `snippet`). Template text in a snippet is filled in only with facts found in the repo; anything else stays a placeholder for a person.
+  5. Do the AI review (below).
+  6. Open one pull request with **one commit per checklist section**, each with the trailer `Outbound-Agent: ospo-skills/outbound`.
+  7. Rerun the CLI after each round, until the result is clear or only people steps remain.
+  8. Put the final `tierN-checklist.md` in the PR description. If it's over 60,000 characters, use the summary block and attach the file.
+  9. End with "ready for a person": a list of what's left for people, by check ID and finding fingerprint. The skill never declares the outbound done.
+- **Do-not-read list.** Built from `report.json` before the agent opens any repo file:
+  - every path with a `sensitiveContent: true` finding, at any commit, always;
+  - every path with a `history.secrets` finding at `location: "head"`, until a person confirms the secret was rotated and removed.
+  
+  Code review, code analysis and fixes all skip these files. The agent never runs a command that prints their contents.
+- **Hard stops.** These come from report fields, not from the model's judgment. The skill can always ask more often.
+  - a `remediation` step of kind `rotate`: a person confirms rotation before any secret is removed;
+  - any `history.secrets` finding at `head`, before the agent touches that file;
+  - any check with status `needs_person` (such as deciding on each flagged host);
+  - any check with status `couldnt_check`, or `versions.gitleaksPinned: false`, or `coverage.fullHistory: false`;
+  - `remediation.history` of `clean_up` or `fresh_history`: the agent prepares it on a local copy and checks it with the CLI; a person pushes;
+  - any fact the agent can't find in the repo, such as team members, contacts, FISMA level or contract numbers.
+- **AI review.** Every result is a suggestion for a person, never a status.
+  - **False positives:** the agent suggests whether a secret is a test value or a false alarm using only `redactedLine`, `path`, `rule`, `commit` and `location`. A `null` `redactedLine` means ask a person; never open the file to look.
+  - **Code analysis:** run a real static analysis tool, such as CodeQL or Semgrep, and have the AI explain and triage its results. An AI read of the code alone doesn't count as code analysis.
+  - **Code review:** review the code for anything a reviewer should know before release, skipping the do-not-read list.
+- **Recording.** AI suggestions go in the checklist outside the `outbounder:begin`/`outbounder:end` markers, labeled as AI suggestions, so reruns keep them. A person accepts or rejects each one, with a reason and their name; an accepted one is the override SPEC §3 describes. The agent never changes anything inside the markers.
+- **Tracking findings.** Use `fingerprint` across reruns, never the `F0001` IDs (they change), and never match on message text (it can change in any release).
 - **Hard rules from SPEC §8:**
   - Never open findings marked `sensitiveContent: true`.
   - Never make a person's call: overrides, false positives and whether a host is internal are recorded in the checklist by a person.
@@ -356,6 +391,7 @@ Each chunk lists what to build, which tests to write, and how to know it's done.
   - Never force-push, change repo settings or make the repo public.
   - Remove secrets only after a person confirms the key was rotated.
   - Run history cleanup only on a local copy, and verify it with the CLI before handing it to a person.
+- **Open question for CMS, not the skill:** `report.json` lists hostnames, including internal ones (`hosts`), and the agent reading it sends them to the model provider. Whether that's acceptable is a data-handling decision; the skill should name it in its README.
 
 **Commit (in ospo-skills):** `chunk 22: outbound skill`
 

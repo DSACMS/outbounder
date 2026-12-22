@@ -20,6 +20,7 @@ const FINDING: FindingInput = {
   preview: "…",
   sensitiveContent: false,
   host: null,
+  redactedLine: null,
   fingerprint: "f",
 };
 
@@ -68,6 +69,13 @@ describe("finalizeHistory", () => {
       expect(checks.at(-1)?.status).toBe(status);
     },
   );
+
+  it("names only the coverage checks that didn't pass", () => {
+    const [fullHistory, pullRequestRefs] = coverage("pass");
+    const gap = { ...pullRequestRefs!, status: "couldnt_check" } as const;
+    const check = finalizeHistory([fullHistory!, gap], [scan({})]).at(-1);
+    expect(check?.message).toContain("(see `history.pull-request-refs`)");
+  });
 
   it("gives needs_person for checks whose findings go to a person", () => {
     const [check] = finalizeHistory(

@@ -24,9 +24,8 @@ export interface ExpectedFinding {
 const secret = (
   path: string,
   location: FindingLocation,
-  rules = ["aws-access-token", "cms-aws-access-key"],
-): ExpectedFinding[] =>
-  rules.map((rule) => ({ check: "history.secrets", rule, path, location }));
+  rule = "aws-access-token",
+): ExpectedFinding => ({ check: "history.secrets", rule, path, location });
 
 const pii = (type: string): ExpectedFinding => ({
   check: "history.pii",
@@ -55,13 +54,13 @@ const file = (
  * a missing one is a missed problem, an extra one a false alarm.
  */
 export const EXPECTED_BLOCKING: ExpectedFinding[] = [
-  // Each secret matches a built-in gitleaks rule and a CMS rule (BUILD_PLAN D5).
-  ...secret("config/current.ts", "head"),
-  ...secret("allowed.ts", "head"),
-  ...secret("old/deleted.ts", "history_only", ["github-pat", "cms-github-pat"]),
-  ...secret("side.txt", "history_only"),
-  ...secret("release.txt", "history_only"),
-  ...secret("pr.txt", "pr_ref_only"),
+  // Each secret also matches a CMS rule (BUILD_PLAN D5), but one secret is one finding.
+  secret("config/current.ts", "head"),
+  secret("allowed.ts", "head"),
+  secret("old/deleted.ts", "history_only", "github-pat"),
+  secret("side.txt", "history_only"),
+  secret("release.txt", "history_only"),
+  secret("pr.txt", "pr_ref_only"),
   ...["ssn", "mbi", "hicn", "npi", "credit-card", "itin", "dea"].map(pii),
   host("ipv4", "10.20.30.40"),
   host("name", "jenkins.corp"),
