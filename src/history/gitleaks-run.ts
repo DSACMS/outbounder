@@ -1,5 +1,5 @@
 import { readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { z } from "zod";
 import { compareCodePoints } from "../core/sort.ts";
 import { GitleaksError, runGitleaks } from "../git/exec.ts";
@@ -27,7 +27,7 @@ const reportSchema = z.array(
   z.object({
     RuleID: z.string(),
     File: z.string(),
-    Commit: z.string().regex(/^[0-9a-f]{40}$/),
+    Commit: z.string(),
     StartLine: z.int().positive(),
     Secret: z.string(),
     Match: z.string(),
@@ -45,12 +45,12 @@ async function readReport(path: string): Promise<unknown> {
 }
 
 /**
- * Scans every commit in the mirror. The report file
+ * Scans either the mirror's diffs or the exported commit messages. The report file
  * sits in the run's private folder and is deleted as soon as it's read.
  */
 export async function scanWithGitleaks(
   tool: GitleaksTool,
-  repo: Repo,
+  source: { repo: Repo } | { messageDir: string },
   runDir: RunDir,
   config: string,
 ): Promise<Leak[]> {
@@ -60,20 +60,22 @@ export async function scanWithGitleaks(
   const ignorePath = join(runDir.path, "gitleaks-ignore");
   await writeFile(configPath, config);
   await writeFile(ignorePath, "");
+  const messages = "messageDir" in source;
+  const args = messages
+    ? ["dir", source.messageDir]
+    : ["git", source.repo.gitDir, "--log-opts=--all"];
   try {
     await runGitleaks(
       runDir,
       tool.binary,
       [
-        "git",
-        repo.gitDir,
+        ...args,
         "--config",
         configPath,
         "--report-format",
         "json",
         "--report-path",
         reportPath,
-        "--log-opts=--all",
         "--no-banner",
         "--no-color",
         "--exit-code",
@@ -93,14 +95,22 @@ export async function scanWithGitleaks(
         "gitleaks wrote a report outbounder couldn't read.",
       );
     }
-    return parsed.data.map((leak) => ({
-      rule: leak.RuleID,
-      path: leak.File,
-      commit: leak.Commit,
-      line: leak.StartLine,
-      secret: leak.Secret,
-      match: leak.Match,
-    }));
+    return parsed.data.map((leak) => {
+      const commit = messages ? basename(leak.File, ".txt") : leak.Commit;
+      if (!/^[0-9a-f]{40}$/.test(commit)) {
+        throw new GitleaksError(
+          "gitleaks returned an invalid commit reference.",
+        );
+      }
+      return {
+        rule: leak.RuleID,
+        path: messages ? "" : leak.File,
+        commit,
+        line: leak.StartLine,
+        secret: leak.Secret,
+        match: leak.Match,
+      };
+    });
   } finally {
     await rm(reportPath, { force: true });
   }

@@ -79,11 +79,17 @@ export async function languagesCheck(
     steps.push(`Add ${quoted(unlisted)} to \`languages\` in code.json.`);
   }
   if (undetected.length > 0) {
+    // The schema accepts arbitrary strings here. Report positions, never
+    // unverified values from code.json.
+    const unknownNames = new Set(undetected);
+    const fields = codeJson.data.languages.flatMap((name, i) =>
+      unknownNames.has(name) ? [`languages[${i}]`] : [],
+    );
     problems.push(
-      `code.json lists ${quoted(undetected)}, but outbounder didn't find ${undetected.length === 1 ? "it" : "them"} in the repo.`,
+      `outbounder didn't detect the languages listed at ${quoted(fields)} in code.json.`,
     );
     steps.push(
-      `Remove ${quoted(undetected)} from \`languages\` in code.json, or check the spelling against the names GitHub shows for the repo's languages.`,
+      `Check ${quoted(fields)} against the language names GitHub shows for the repo. Correct the spelling or remove the entries that don't apply.`,
     );
   }
   return {

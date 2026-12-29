@@ -15,7 +15,7 @@ outbounder checks only committed changes. Commit your fixes before you run it ag
 - **Tier:** 1
 - **Checks:** 10 pass, 40 fail, 0 need a person, 8 couldn't check
 - **Versions:** outbounder 0.1.0, rules repo-scaffolder@172e445ce022, gitleaks 8.30.1, codejson-core 0.3.0, linguist-js 3.0.4, tldts 7.6.6
-- **Fingerprint:** `sha256:d011072bc839afbf1564055c3a1621513395f63a548dc9885756b5a264c2fbc3`
+- **Fingerprint:** `sha256:29aa1a0b064ecbdc6e6872023aa1419996f753f3ae69b551cff6b04197966eb8`
 
 **Blocking items**
 
@@ -962,7 +962,7 @@ outbounder doesn't recognize the license text in license.md, so a person needs t
 
 ❌ **code.json's repositoryURL matches the repo**: Fail (`codejson.repository-url`)
 
-code.json's `repositoryURL` is https://github.com/DSACMS/some-other-repo, but the repo is https://github.com/DSACMS/messy-example.
+The `repositoryURL` in code.json doesn't match the repo's GitHub origin.
 
 1. Set `repositoryURL` in code.json to https://github.com/DSACMS/messy-example.
 2. If the repo moves at outbound, a person notes that in the checklist.
@@ -992,9 +992,9 @@ These required code.json fields are still blank: `contractNumber`.
 
 ❌ **code.json's languages match the repo**: Fail (`codejson.languages`)
 
-code.json lists `Python`, but outbounder didn't find it in the repo.
+outbounder didn't detect the languages listed at `languages[0]` in code.json.
 
-1. Remove `Python` from `languages` in code.json, or check the spelling against the names GitHub shows for the repo's languages.
+1. Check `languages[0]` against the language names GitHub shows for the repo. Correct the spelling or remove the entries that don't apply.
 
 **Passed (1)**
 

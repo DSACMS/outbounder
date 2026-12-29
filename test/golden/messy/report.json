@@ -788,13 +788,13 @@
         "file": "code.json",
         "snippet": null,
         "steps": [
-          "Remove `Python` from `languages` in code.json, or check the spelling against the names GitHub shows for the repo's languages."
+          "Check `languages[0]` against the language names GitHub shows for the repo. Correct the spelling or remove the entries that don't apply."
         ],
         "summary": "Make code.json's languages match the repo."
       },
       "id": "codejson.languages",
       "level": "warning",
-      "message": "code.json lists `Python`, but outbounder didn't find it in the repo.",
+      "message": "outbounder didn't detect the languages listed at `languages[0]` in code.json.",
       "section": "metadata",
       "status": "fail",
       "title": "code.json's languages match the repo"
@@ -822,7 +822,7 @@
       },
       "id": "codejson.repository-url",
       "level": "blocking",
-      "message": "code.json's `repositoryURL` is https://github.com/DSACMS/some-other-repo, but the repo is https://github.com/DSACMS/messy-example.",
+      "message": "The `repositoryURL` in code.json doesn't match the repo's GitHub origin.",
       "section": "metadata",
       "status": "fail",
       "title": "code.json's repositoryURL matches the repo"
@@ -882,7 +882,7 @@
     "tags": 0
   },
   "findings": [],
-  "fingerprint": "sha256:d011072bc839afbf1564055c3a1621513395f63a548dc9885756b5a264c2fbc3",
+  "fingerprint": "sha256:29aa1a0b064ecbdc6e6872023aa1419996f753f3ae69b551cff6b04197966eb8",
   "hosts": {
     "flagged": [],
     "ignored": 1,

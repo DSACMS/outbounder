@@ -44,6 +44,10 @@ The CMS Open Source Program Office (OSPO), part of the Digital Service at CMS (D
 
 A list of core team members responsible for the code and documentation in this repository can be found in [COMMUNITY.md](COMMUNITY.md).
 
+## Codeowners
+
+For changes to the CLI, review rules or documentation, request a review from the maintainer listed in [CODEOWNERS.md](.github/CODEOWNERS.md).
+
 ## Table of Contents
 
 - [Installing](#installing)
@@ -174,7 +178,7 @@ If code.json is missing, the fix points you to the [code.json generator](https:/
 
 ### Commit history
 
-outbounder scans every commit on every branch and tag, plus old pull requests, including files that were deleted later.
+outbounder scans file changes and commit messages on every local branch, tag and fetched pull request, including changes to files that were deleted later. It checks messages for secrets, PII and internal hosts. Message findings give the commit and line number and omit the message text.
 
 | What it looks for | How it's reported |
 |---|---|
@@ -224,7 +228,7 @@ outbounder always shows what it found. It doesn't store a person's decisions, su
 
 "Nothing is blocking" means no blocking item is failing, couldn't be checked, or is waiting on a person.
 
-If you're working with the agent, it reads `report.json`. Findings in files that may hold real data are marked `sensitiveContent: true`, and the agent never opens those files, so that data never goes to an AI model. Each secret comes with its line of code with the value replaced by `[redacted]` (`redactedLine`), so the agent can suggest whether it's a false positive without seeing the secret. A person still decides. The full format of `report.json`, and what may change between releases, is described in [docs/REPORT.md](docs/REPORT.md).
+If you're working with the agent, it reads `report.json`. Findings in files that may hold real data are marked `sensitiveContent: true`, and the agent never opens those files, so that data never goes to an AI model. When safe to include, a secret finding comes with its line of code with the value replaced by `[redacted]` (`redactedLine`), so the agent can suggest whether it's a false positive without seeing the secret. A person still decides. The full format of `report.json`, and what may change between releases, is described in [docs/REPORT.md](docs/REPORT.md).
 
 ## How it works
 
@@ -232,9 +236,9 @@ outbounder follows three rules every time:
 
 1. **Same input, same result.** The rules and tool versions are fixed for each release, and outbounder never uses today's date. The report lists every version it used and includes a fingerprint, so two people can compare reports at a glance. If you have a different gitleaks version installed, outbounder still runs and notes the version in the report.
 2. **Never fake a pass.** A missing tool, missing access, incomplete history or an error inside a check means "Couldn't check," never "Pass."
-3. **Never show secrets.** For a secret, the report shows only where it is and, for secrets 16 or more characters long, its first four characters. `report.json` also gives the line the secret is on, with everything any rule matched on that line replaced by `[redacted]`. It leaves that line out for files that may hold real data. PII is shown as its type and location only. Finding values never appear in logs or error messages.
+3. **Never show secrets.** For a secret, the report shows only where it is and, for secrets 16 or more characters long, its first four characters. `report.json` also gives the line the secret is on, with everything any rule matched on that line replaced by `[redacted]`. It leaves that line out for commit messages, the root `code.json` and files that may hold real data. PII is shown as its type and location only. Finding values never appear in logs or error messages.
 
-outbounder never writes to the repo it's checking. It makes a temporary mirror clone, even for a copy on your computer, does all its work there, and deletes it when it's done. git and gitleaks run with your personal git config switched off, so settings like signing or URL rewrites can't change the results. Results go only to the output folder.
+outbounder never writes to the repo it's checking. It creates a private temporary folder for a mirror clone, a copy of each commit message and the raw scanner results. It removes the folder when the scan finishes. git and gitleaks run with your personal git config switched off, so settings like signing or URL rewrites can't change the results. Results go only to the output folder.
 
 ## Limits
 

@@ -33,13 +33,15 @@
     "LICENSE"
   ],
   "scripts": {
+    "prebuild": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.check.json",
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
     "sync-rules": "node scripts/sync-rules.ts",
-    "prepublishOnly": "npm run lint && npm run typecheck && npm test && npm run build"
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run lint && npm run typecheck && npm test"
   },
   "dependencies": {
     "codejson-core": "0.3.0",

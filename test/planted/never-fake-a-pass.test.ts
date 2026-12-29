@@ -12,7 +12,10 @@ import {
 } from "vitest";
 import { main } from "../../src/cli/main.ts";
 import type { Report, Status } from "../../src/core/types.ts";
+import { GitleaksError } from "../../src/git/exec.ts";
+import * as scanner from "../../src/history/gitleaks-run.ts";
 import type { FixtureRepo } from "../helpers/fixture-repo.ts";
+import { itWithGitleaks } from "../helpers/gitleaks.ts";
 import { createGoodFixture } from "../helpers/good-fixture.ts";
 
 // SPEC §7 rule 2: something in the way means Couldn't check, never Pass. Each
@@ -84,7 +87,34 @@ describe("never fake a pass", () => {
   });
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
+
+  itWithGitleaks(
+    "blocks a clean diff scan if the commit-message scan fails",
+    async () => {
+      const scan = vi
+        .spyOn(scanner, "scanWithGitleaks")
+        .mockResolvedValueOnce([])
+        .mockRejectedValueOnce(new GitleaksError("private scanner details"));
+      const out = join(outRoot, "message-failure");
+      const code = await main(
+        ["check", fixture.path, "--tier", "1", "--out", out],
+        { out: () => {}, err: () => {}, progress: () => {}, color: false },
+      );
+      const json = await readFile(join(out, "report.json"), "utf8");
+      expect(code).toBe(1);
+      expect(scan.mock.calls[1]?.[1]).toHaveProperty("messageDir");
+      expect(json).not.toContain("private scanner details");
+      const report = JSON.parse(json) as Report;
+      for (const id of GITLEAKS_CHECKS) {
+        expect(report.checks.find((c) => c.id === id)?.status).toBe(
+          "couldnt_check",
+        );
+      }
+    },
+    30_000,
+  );
 
   it.each(CASES)(
     "shows Couldn't check, and exits 1, when %s",

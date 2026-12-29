@@ -43,5 +43,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+        env:
+          OUTBOUNDER_PACK_TEST: "1"
       - run: npm run build
       - run: node dist/cli/main.js --version

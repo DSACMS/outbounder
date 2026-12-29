@@ -1,3 +1,5 @@
+import { rm } from "node:fs/promises";
+import { join } from "node:path";
 import type { CheckInput, FindingInput } from "../core/report.ts";
 import { counted, formatCount } from "../core/format.ts";
 import type { Fix, Hosts } from "../core/types.ts";
@@ -30,7 +32,7 @@ import {
   readSensitiveFiles,
   scanInventory,
 } from "./inventory.ts";
-import { scanCommitMessages } from "./messages.ts";
+import { scanCommitMessages, writeCommitMessages } from "./messages.ts";
 import { scanSuppressions } from "./metadata.ts";
 import { PII_KINDS, piiType, screenPii } from "./pii.ts";
 
@@ -120,51 +122,59 @@ export interface HistoryResult {
   hosts: Hosts | null;
 }
 
-type GitleaksPass =
-  | { leaks: Map<string, Leak[]>; unavailable: null }
-  | { leaks: null; unavailable: NonNullable<ContentScan["unavailable"]> };
+interface GitleaksPass {
+  leaks: Map<string, Leak[]>;
+  unavailable: ContentScan["unavailable"];
+}
 
-/**
- * Runs gitleaks once, and sorts its matches by the check they belong to.
- * Each check deduplicates its own, since PII has to be validated first.
- */
+/** Use the same rules for diffs and commit messages. Keep any findings
+ * from a completed pass, but never pass a check if either scan failed. */
 async function gitleaksPass(
   context: HistoryContext,
   toolRules: readonly ToolRule[],
 ): Promise<GitleaksPass> {
-  if (!context.gitleaks.found) {
+  const { repo, runDir, gitleaks } = context;
+  const leaks = new Map<string, Leak[]>();
+  const add = (matches: Leak[]) => {
+    for (const leak of matches) {
+      const check = checkForRule(leak.rule);
+      const group = leaks.get(check) ?? [];
+      group.push(leak);
+      leaks.set(check, group);
+    }
+  };
+  if (!gitleaks.found) {
+    add(await scanCommitMessages(repo, HOST_RULES));
     return {
-      leaks: null,
+      leaks,
       unavailable: {
-        message: `${context.gitleaks.reason} So this part of the history scan didn't run.`,
+        message: `${gitleaks.reason} So this part of the history scan didn't run.`,
         fix: INSTALL_GITLEAKS,
       },
     };
   }
-  let leaks: Leak[];
+
+  const config = gitleaksConfig(readCmsGitleaksRules(), toolRules);
+  const messageDir = join(runDir.path, "messages");
   try {
-    leaks = await scanWithGitleaks(
-      context.gitleaks.tool,
-      context.repo,
-      context.runDir,
-      gitleaksConfig(readCmsGitleaksRules(), toolRules),
-    );
+    add(await scanWithGitleaks(gitleaks.tool, { repo }, runDir, config));
+    await writeCommitMessages(repo, messageDir);
+    add(await scanWithGitleaks(gitleaks.tool, { messageDir }, runDir, config));
+    return { leaks, unavailable: null };
   } catch (error) {
     if (!(error instanceof GitleaksError)) throw error;
+    add(await scanCommitMessages(repo, HOST_RULES));
     return {
-      leaks: null,
+      leaks,
       unavailable: {
-        message: `gitleaks couldn't finish the scan, so this part of the history scan didn't run. ${error.message}`,
+        message:
+          "gitleaks couldn't finish scanning file changes and commit messages. Check the installation and rerun the scan.",
         fix: null,
       },
     };
+  } finally {
+    await rm(messageDir, { recursive: true, force: true });
   }
-  const byCheck = new Map<string, Leak[]>();
-  for (const leak of leaks) {
-    const check = checkForRule(leak.rule);
-    byCheck.set(check, [...(byCheck.get(check) ?? []), leak]);
-  }
-  return { leaks: byCheck, unavailable: null };
 }
 
 function findingsFrom(
@@ -204,9 +214,15 @@ function lineReader(repo: Repo): (leak: Leak) => Promise<string> {
     const key = `${leak.commit}:${leak.path}`;
     let lines = files.get(key);
     if (lines === undefined) {
-      lines = readFileAt(repo, leak.commit, leak.path).then((b) =>
-        b.toString("utf8").split("\n"),
-      );
+      const text =
+        leak.path === ""
+          ? repo.git.run(["show", "-s", "--format=%B", leak.commit], {
+              cwd: repo.gitDir,
+            })
+          : readFileAt(repo, leak.commit, leak.path).then((b) =>
+              b.toString("utf8"),
+            );
+      lines = text.then((s) => s.split("\n"));
       files.set(key, lines);
     }
     return (await lines)[leak.line - 1] ?? "";
@@ -223,11 +239,11 @@ async function secretsScan(
   pass: GitleaksPass,
 ): Promise<ContentScan> {
   const meta = HISTORY_CHECKS.secrets;
-  const leaks = dedupeSecretLeaks(dedupeLeaks(pass.leaks?.get(meta.id) ?? []));
+  const leaks = dedupeSecretLeaks(dedupeLeaks(pass.leaks.get(meta.id) ?? []));
   // Everything any rule matched, so a redacted line hides PII and hosts too.
   // `match` holds the whole secret even when `secret` holds only part of it.
   const valuesByLine = new Map<string, string[]>();
-  for (const leak of [...(pass.leaks?.values() ?? [])].flat()) {
+  for (const leak of [...pass.leaks.values()].flat()) {
     const key = lineKey(leak);
     valuesByLine.set(key, [
       ...(valuesByLine.get(key) ?? []),
@@ -239,11 +255,16 @@ async function secretsScan(
   const sources = await Promise.all(
     leaks.map(async (leak) => ({
       ...sourceOf(meta.id, leak),
-      redactedLine: redactLine(
-        await lineOf(leak),
-        leak.secret,
-        valuesByLine.get(lineKey(leak)) ?? [],
-      ),
+      // Free-form messages and metadata can contain unrelated sensitive
+      // values on the same line. Never include their surrounding text.
+      redactedLine:
+        leak.path === "" || leak.path === "code.json"
+          ? null
+          : redactLine(
+              await lineOf(leak),
+              leak.secret,
+              valuesByLine.get(lineKey(leak)) ?? [],
+            ),
     })),
   );
   return {
@@ -274,7 +295,7 @@ async function piiScan(
 ): Promise<ContentScan> {
   const meta = HISTORY_CHECKS.pii;
   const { found, testValues } = await screenPii(
-    pass.leaks?.get(meta.id) ?? [],
+    pass.leaks.get(meta.id) ?? [],
     lineReader(repo),
   );
   return {
@@ -307,11 +328,10 @@ async function piiScan(
 async function hostsScan(
   index: HistoryIndex,
   pass: GitleaksPass,
-  messages: readonly Leak[],
 ): Promise<{ scan: ContentScan; hosts: Hosts }> {
   const meta = HISTORY_CHECKS.internalHosts;
   const { flagged, hosts } = groupHosts(
-    dedupeHostLeaks([...(pass.leaks?.get(meta.id) ?? []), ...messages]),
+    dedupeHostLeaks(pass.leaks.get(meta.id) ?? []),
   );
   const scan: ContentScan = {
     meta,
@@ -451,13 +471,12 @@ export async function evaluateHistory(
     fullHistory: repo.fullHistory,
     pullRequestRefs: repo.facts.pullRequestRefs,
   });
-  const [index, pass, messages, versions] = await Promise.all([
+  const [index, pass, versions] = await Promise.all([
     buildHistoryIndex(repo),
     gitleaksPass(context, [
       ...PII_KINDS.map((kind) => kind.rule),
       ...HOST_RULES,
     ]),
-    scanCommitMessages(repo, HOST_RULES),
     listFileVersions(repo),
   ]);
   const [inventory, suppressions] = await Promise.all([
@@ -465,7 +484,7 @@ export async function evaluateHistory(
     scanSuppressions(repo, versions),
   ]);
   const [hosts, ...scans] = await Promise.all([
-    hostsScan(index, pass, messages),
+    hostsScan(index, pass),
     secretsScan(repo, index, pass),
     piiScan(repo, index, pass),
     sensitiveFilesScan(index, inventory),

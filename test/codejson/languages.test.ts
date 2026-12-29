@@ -60,7 +60,7 @@ describe("languagesCheck", () => {
     }));
     expect(check.status).toBe("fail");
     expect(check.message).toBe(
-      "The repo is at least 10% `TypeScript`, but code.json doesn't list it. code.json lists `Python`, but outbounder didn't find it in the repo.",
+      "The repo is at least 10% `TypeScript`, but code.json doesn't list it. outbounder didn't detect the languages listed at `languages[0]` in code.json.",
     );
   });
 });

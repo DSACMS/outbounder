@@ -144,13 +144,13 @@ function repositoryUrlCheck(data: Data, origin: string | null): CheckInput {
   ) {
     return pass(meta, null);
   }
-  const what =
-    listed === ""
-      ? "code.json has no `repositoryURL`"
-      : `code.json's \`repositoryURL\` is ${listed}`;
+  // The supplied URL may contain credentials in its userinfo, path or query.
+  // Only the normalized GitHub origin is safe to suggest as a replacement.
   return fail(
     meta,
-    `${what}, but the repo is https://${origin}.`,
+    listed === ""
+      ? "code.json has no `repositoryURL`."
+      : "The `repositoryURL` in code.json doesn't match the repo's GitHub origin.",
     "Set code.json's repositoryURL to the repo's URL.",
     [
       `Set \`repositoryURL\` in code.json to https://${origin}.`,

@@ -92,7 +92,14 @@ function spawnIsolated(
     const stderr: Buffer[] = [];
     let stopped = false;
     child.stdout.on("data", (chunk: Buffer) => {
-      if (stopped || onStdout(chunk) !== STOP) return;
+      if (stopped) return;
+      try {
+        if (onStdout(chunk) !== STOP) return;
+      } catch (error) {
+        // A streaming consumer can fail (for example, a full temp volume).
+        // Reject the scan instead of throwing from the event handler.
+        reject(error);
+      }
       stopped = true;
       child.stdout.destroy();
       child.kill();

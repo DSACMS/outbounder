@@ -47,4 +47,13 @@ describe("createGit", () => {
       });
     });
   });
+
+  it("rejects a streamed git command when a record handler fails", async () => {
+    await withRunDir(async (runDir) => {
+      const records = createGit(runDir).records(["--version"], "\n", () => {
+        throw new Error("Could not write a record");
+      });
+      await expect(records).rejects.toThrow("Could not write a record");
+    });
+  });
 });

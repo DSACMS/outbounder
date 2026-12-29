@@ -1,5 +1,14 @@
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,7 +25,28 @@ import { goodFixtureFiles } from "./helpers/good-fixture.ts";
 
 const run = promisify(execFile);
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const SHIPPED = /^(dist|rules|schema)\/|^(package\.json|README\.md|LICENSE)$/;
+const METADATA = ["package.json", "README.md", "LICENSE"];
+
+async function expectedFiles(): Promise<string[]> {
+  const sources = await readdir(join(ROOT, "src"), { recursive: true });
+  const source = JSON.parse(
+    await readFile(join(ROOT, "rules/SOURCE.json"), "utf8"),
+  ) as {
+    files: Record<string, string>;
+  };
+  return [
+    ...METADATA,
+    ...sources
+      .filter((p) => p.endsWith(".ts"))
+      .map((p) => `dist/${p.slice(0, -3)}.js`),
+    ...Object.keys(source.files).map((p) => `rules/${p}`),
+    "rules/SOURCE.json",
+    "rules/cloud-internal-hosts.txt",
+    "rules/internal-host-words.txt",
+    "rules/public-hosts.txt",
+    "rules/sensitive-files.json",
+  ].sort();
+}
 
 describe.skipIf(process.env.OUTBOUNDER_PACK_TEST !== "1")(
   "the npm package",
@@ -30,20 +60,32 @@ describe.skipIf(process.env.OUTBOUNDER_PACK_TEST !== "1")(
       const temp = await mkdtemp(join(tmpdir(), "outbounder-pack-"));
       cleanups.push(() => rm(temp, { recursive: true, force: true }));
 
-      await run("npm", ["run", "build"], { cwd: ROOT });
+      // No compiled CLI and one orphan from a prior build. Packing alone
+      // must build the current source and discard the orphan.
+      const project = join(temp, "project");
+      await mkdir(join(project, "dist"), { recursive: true });
+      await writeFile(join(project, "dist/obsolete.js"), "// removed command");
+      for (const name of [...METADATA, "tsconfig.json", "src", "rules"]) {
+        await cp(join(ROOT, name), join(project, name), { recursive: true });
+      }
+      await symlink(
+        join(ROOT, "node_modules"),
+        join(project, "node_modules"),
+        "dir",
+      );
       const { stdout } = await run(
         "npm",
         ["pack", "--json", "--pack-destination", temp],
-        { cwd: ROOT },
+        { cwd: project },
       );
       const [packed] = JSON.parse(stdout) as {
         filename: string;
         files: { path: string }[];
       }[];
       if (packed === undefined) throw new Error("npm pack listed no package.");
-      expect(
-        packed.files.map((f) => f.path).filter((p) => !SHIPPED.test(p)),
-      ).toEqual([]);
+      expect(packed.files.map((f) => f.path).sort()).toEqual(
+        await expectedFiles(),
+      );
 
       const prefix = join(temp, "install");
       await run(
@@ -54,6 +96,7 @@ describe.skipIf(process.env.OUTBOUNDER_PACK_TEST !== "1")(
           prefix,
           "--no-audit",
           "--no-fund",
+          "--ignore-scripts",
           join(temp, packed.filename),
         ],
         { cwd: temp },
@@ -61,8 +104,7 @@ describe.skipIf(process.env.OUTBOUNDER_PACK_TEST !== "1")(
       const bin = join(prefix, "node_modules", ".bin", "outbounder");
       expect((await run(bin, ["--version"])).stdout.trim()).toBe(readVersion());
 
-      // No GitHub origin, so the check doesn't call the GitHub API. That makes
-      // the repo URL and topics Couldn't check, so the result is Blocked.
+      // This local clone has neither an origin nor old pull request refs.
       const repo = await createFixtureRepo({
         commits: [
           {
