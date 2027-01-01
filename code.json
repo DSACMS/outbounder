@@ -1,5 +1,6 @@
 {
   "name": "outbounder",
+  "version": "",
   "description": "A CLI that checks a repository against the CMS OSPO outbound checklist and returns the checklist with the results filled in.",
   "longDescription": "outbounder checks a repository before it goes public. It reviews repository hygiene (required files and sections), validates code.json against the CMS schema and checks that it agrees with the repo, and scans the full commit history, including old pull requests, for secrets, internal URLs and IP addresses, PII/PHI, data files and files that shouldn't be there. It writes tierN-checklist.md, the official outbound checklist with results and plain fix instructions filled in, and report.json for agents. It only reads the repository, gives the same result to everyone who runs it, never reports a pass it couldn't check, and never shows secrets.",
   "status": "Development",
@@ -10,32 +11,62 @@
         "URL": "https://github.com/DSACMS/outbounder/blob/main/LICENSE"
       }
     ],
-    "usageType": ["openSource"],
+    "usageType": [
+      "openSource"
+    ],
     "exemptionText": ""
   },
   "organization": "Centers for Medicare & Medicaid Services",
   "repositoryURL": "https://github.com/DSACMS/outbounder",
   "repositoryHost": "github.com/DSACMS",
   "repositoryVisibility": "public",
+  "homepageURL": "",
+  "downloadURL": "",
+  "disclaimerURL": "",
+  "disclaimerText": "",
   "vcs": "git",
-  "laborHours": 0,
+  "laborHours": 8265,
   "reuseFrequency": {
     "forks": 0,
     "clones": 0
   },
-  "platforms": ["linux", "mac", "windows"],
-  "categories": ["healthcare"],
+  "platforms": [
+    "linux",
+    "mac",
+    "windows"
+  ],
+  "categories": [
+    "healthcare"
+  ],
   "softwareType": "standalone/other",
-  "languages": ["TypeScript"],
+  "languages": [
+    "TypeScript"
+  ],
   "maintenance": "internal",
   "contractNumber": [],
   "SBOM": "https://github.com/DSACMS/outbounder/network/dependencies",
+  "relatedCode": [],
+  "reusedCode": [
+    {
+      "name": "codejson-core (CMS Digital Service)",
+      "URL": "https://github.com/dsacms/codejson-core"
+    }
+  ],
+  "partners": [],
   "date": {
-    "created": "2026-12-02T19:39:58Z",
-    "lastModified": "2026-12-02T19:55:36Z",
-    "metadataLastUpdated": "2026-12-02T19:55:36Z"
+    "created": "2026-12-02T20:35:08Z",
+    "lastModified": "2026-12-04T17:19:18Z",
+    "metadataLastUpdated": "2027-01-01T05:49:20.142Z"
   },
-  "tags": ["ospo", "outbound", "open-source", "cli", "compliance", "secret-scanning", "code-json"],
+  "tags": [
+    "ospo",
+    "outbound",
+    "open-source",
+    "cli",
+    "compliance",
+    "secret-scanning",
+    "code-json"
+  ],
   "contact": {
     "email": "opensource@cms.hhs.gov",
     "name": "CMS Open Source Program Office"
@@ -49,7 +80,11 @@
   "group": "CMS/OA/DSAC",
   "projects": [],
   "systems": [],
-  "subsetInHealthcare": ["operational"],
-  "userType": ["government"],
+  "subsetInHealthcare": [
+    "operational"
+  ],
+  "userType": [
+    "government"
+  ],
   "maturityModelTier": 2
 }
